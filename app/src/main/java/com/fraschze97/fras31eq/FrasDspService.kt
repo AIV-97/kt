@@ -207,21 +207,25 @@ class FrasDspService : Service() {
             }
         }
 
-        // 2. Fallback atau Pendamping: Standard Android Equalizer + BassBoost + Virtualizer
+        // 2. Fallback Equalizer jika DynamicsProcessing tidak didukung
         if (!attached) {
             try {
                 effects.eq = Equalizer(Int.MAX_VALUE, sessionId).apply { enabled = dspEnabled }
                 attached = true
             } catch (_: Exception) {
             }
-            try {
-                effects.bb = BassBoost(Int.MAX_VALUE, sessionId).apply { enabled = dspEnabled }
-            } catch (_: Exception) {
-            }
-            try {
-                effects.virt = Virtualizer(Int.MAX_VALUE, sessionId).apply { enabled = dspEnabled }
-            } catch (_: Exception) {
-            }
+        }
+
+        // 3. Selalu pasang BassBoost & Virtualizer (3D Stereo Widener) agar tab Clarity & FX terasa maksimal
+        try {
+            effects.bb = BassBoost(Int.MAX_VALUE, sessionId).apply { enabled = dspEnabled }
+            attached = true
+        } catch (_: Exception) {
+        }
+        try {
+            effects.virt = Virtualizer(Int.MAX_VALUE, sessionId).apply { enabled = dspEnabled }
+            attached = true
+        } catch (_: Exception) {
         }
 
         if (attached) {
@@ -304,16 +308,20 @@ class FrasDspService : Service() {
                 dp.enabled = dspEnabled
                 dp.setInputGainAllChannelsTo(if (dspEnabled) masterEqGain else 0f)
 
-                val subBoostDb = (bassBoostPercent / 100f) * 7.5f
-                val airBoostDb = (clarityPercent / 100f) * 7.5f
+                val subBoostDb = (bassBoostPercent / 100f) * 9.5f
+                val airBoostDb = (clarityPercent / 100f) * 11.0f
 
                 for (i in 0 until 31) {
                     val freq = isoFrequencies[i]
                     val highCutoff = if (i == 30) 20000f else (freq + isoFrequencies[i + 1]) * 0.5f
 
                     var extraDb = 0f
-                    if (freq <= 80f) extraDb += subBoostDb * (1f - (freq / 100f))
-                    if (freq >= 4000f) extraDb += airBoostDb * ((freq - 3000f) / 17000f).coerceIn(0f, 1f)
+                    if (freq <= 100f) {
+                        extraDb += subBoostDb * (1f - (freq / 120f)).coerceIn(0f, 1f)
+                    }
+                    if (freq >= 2500f) {
+                        extraDb += airBoostDb * ((freq - 2000f) / 14000f).coerceIn(0f, 1f)
+                    }
 
                     val totalGain = (bandGains[i] + extraDb).coerceIn(-15f, 15f)
                     val band = DynamicsProcessing.EqBand(true, highCutoff, totalGain)
@@ -331,36 +339,46 @@ class FrasDspService : Service() {
                     0f
                 )
                 dp.setLimiterAllChannelsTo(limiter)
-                return
+            } catch (_: Exception) {
+            }
+        } else {
+            // Fallback Equalizer jika DynamicsProcessing tidak tersedia
+            try {
+                effects.eq?.let { eq ->
+                    eq.enabled = dspEnabled
+                    val numBands = eq.numberOfBands.toInt()
+                    val range = eq.bandLevelRange
+                    val minMb = range[0].toFloat()
+                    val maxMb = range[1].toFloat()
+
+                    for (b in 0 until numBands) {
+                        val centerHz = eq.getCenterFreq(b.toShort()) / 1000f
+                        val nearestIdx = isoFrequencies.indices.minByOrNull { kotlin.math.abs(isoFrequencies[it] - centerHz) } ?: 0
+                        var extraDb = 0f
+                        if (centerHz <= 120f) extraDb += (bassBoostPercent / 100f) * 6f
+                        if (centerHz >= 3000f) extraDb += (clarityPercent / 100f) * 7f
+                        val targetDb = (bandGains[nearestIdx] + masterEqGain + extraDb).coerceIn(-12f, 12f)
+                        val targetMb = ((targetDb / 12f) * maxMb).coerceIn(minMb, maxMb).toInt().toShort()
+                        eq.setBandLevel(b.toShort(), targetMb)
+                    }
+                }
             } catch (_: Exception) {
             }
         }
 
-        // Fallback Equalizer + BassBoost + Virtualizer
+        // Terapkan Native BassBoost & 3D Stereo Virtualizer secara paralel untuk efek Sub-Bass & Stereo Width
         try {
-            effects.eq?.let { eq ->
-                eq.enabled = dspEnabled
-                val numBands = eq.numberOfBands.toInt()
-                val range = eq.bandLevelRange
-                val minMb = range[0].toFloat()
-                val maxMb = range[1].toFloat()
-
-                for (b in 0 until numBands) {
-                    val centerHz = eq.getCenterFreq(b.toShort()) / 1000f
-                    val nearestIdx = isoFrequencies.indices.minByOrNull { kotlin.math.abs(isoFrequencies[it] - centerHz) } ?: 0
-                    val targetDb = (bandGains[nearestIdx] + masterEqGain).coerceIn(-12f, 12f)
-                    val targetMb = ((targetDb / 12f) * maxMb).coerceIn(minMb, maxMb).toInt().toShort()
-                    eq.setBandLevel(b.toShort(), targetMb)
-                }
-            }
             effects.bb?.let { bb ->
-                bb.enabled = dspEnabled
+                bb.enabled = dspEnabled && bassBoostPercent > 0
                 if (bb.strengthSupported) {
                     bb.setStrength((bassBoostPercent * 10).coerceIn(0, 1000).toShort())
                 }
             }
+        } catch (_: Exception) {
+        }
+        try {
             effects.virt?.let { virt ->
-                virt.enabled = dspEnabled
+                virt.enabled = dspEnabled && stereoWidthPercent != 100
                 if (virt.strengthSupported) {
                     val virtStrength = (((stereoWidthPercent - 100).coerceAtLeast(0)) * 20).coerceIn(0, 1000).toShort()
                     virt.setStrength(virtStrength)
