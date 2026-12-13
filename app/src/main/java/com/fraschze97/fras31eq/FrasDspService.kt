@@ -198,7 +198,7 @@ class FrasDspService : Service() {
                     true // Brickwall Limiter aktif
                 ).build()
 
-                val dp = DynamicsProcessing(100, sessionId, config)
+                val dp = DynamicsProcessing(Int.MAX_VALUE, sessionId, config)
                 dp.enabled = dspEnabled
                 effects.dp = dp
                 attached = true
@@ -210,16 +210,16 @@ class FrasDspService : Service() {
         // 2. Fallback atau Pendamping: Standard Android Equalizer + BassBoost + Virtualizer
         if (!attached) {
             try {
-                effects.eq = Equalizer(100, sessionId).apply { enabled = dspEnabled }
+                effects.eq = Equalizer(Int.MAX_VALUE, sessionId).apply { enabled = dspEnabled }
                 attached = true
             } catch (_: Exception) {
             }
             try {
-                effects.bb = BassBoost(100, sessionId).apply { enabled = dspEnabled }
+                effects.bb = BassBoost(Int.MAX_VALUE, sessionId).apply { enabled = dspEnabled }
             } catch (_: Exception) {
             }
             try {
-                effects.virt = Virtualizer(100, sessionId).apply { enabled = dspEnabled }
+                effects.virt = Virtualizer(Int.MAX_VALUE, sessionId).apply { enabled = dspEnabled }
             } catch (_: Exception) {
             }
         }
