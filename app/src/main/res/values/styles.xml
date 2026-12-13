@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Fras31EQ" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#22D3EE</item>
+        <item name="colorPrimaryVariant">#060811</item>
+        <item name="colorOnPrimary">#060811</item>
+        <item name="colorSecondary">#8B5CF6</item>
+        <item name="android:windowBackground">#060811</item>
+        <item name="android:statusBarColor">#060811</item>
+        <item name="android:navigationBarColor">#060811</item>
+    </style>
+</resources>

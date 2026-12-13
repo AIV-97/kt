@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fras-31EQ Studio Pro • Android Liquid Glass Audio Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg-obsidian: #060811;
+            --glass-bg: rgba(18, 24, 42, 0.56);
+            --glass-bg-elevated: rgba(26, 35, 60, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.14);
+            --glass-highlight: rgba(255, 255, 255, 0.28);
+            --accent-cyan: #22d3ee;
+            --accent-violet: #8b5cf6;
+            --accent-emerald: #10b981;
+            --accent-rose: #f43f5e;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #030408;
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Android Mobile Viewport Shell */
+        .android-shell {
+            width: 100%;
+            max-width: 440px;
+            height: 100vh;
+            max-height: 920px;
+            background: var(--bg-obsidian);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 80px -15px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08);
+        }
+
+        @media (min-width: 480px) {
+            .android-shell {
+                height: 94vh;
+                border-radius: 38px;
+                border: 1.5px solid rgba(255, 255, 255, 0.14);
+            }
+        }
+
+        /* Ambient Liquid Glass Orbs */
+        .ambient-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(65px);
+            opacity: 0.45;
+            pointer-events: none;
+            z-index: 0;
+            animation: floatOrb 14s ease-in-out infinite alternate;
+        }
+
+        .orb-1 {
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(circle, #06b6d4, #3b82f6);
+            top: -50px;
+            left: -60px;
+        }
+
+        .orb-2 {
+            width: 260px;
+            height: 260px;
+            background: radial-gradient(circle, #8b5cf6, #ec4899);
+            bottom: 80px;
+            right: -80px;
+            animation-delay: -5s;
+        }
+
+        .orb-3 {
+            width: 190px;
+            height: 190px;
+            background: radial-gradient(circle, #10b981, #0ea5e9);
+            top: 42%;
+            left: 25%;
+            opacity: 0.22;
+            animation-delay: -9s;
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(18px, -22px) scale(1.08); }
+            100% { transform: translate(-15px, 18px) scale(0.95); }
+        }
+
+        /* Liquid Glass Card Surface */
+        .liquid-glass {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.09) 0%, rgba(17, 24, 39, 0.62) 100%);
+            backdrop-filter: blur(24px) saturate(160%);
+            -webkit-backdrop-filter: blur(24px) saturate(160%);
+            border: 1px solid var(--glass-border);
+            border-top-color: var(--glass-highlight);
+            border-left-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
+        }
+
+        .liquid-pill {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-top-color: rgba(255, 255, 255, 0.28);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Hide Scrollbars Cleanly */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Custom Horizontal Range Sliders */
+        input[type="range"].glass-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 999px;
+            outline: none;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        input[type="range"].glass-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ffffff 0%, #a5f3fc 50%, #22d3ee 100%);
+            border: 2px solid #0f172a;
+            box-shadow: 0 0 14px rgba(34, 211, 238, 0.8), inset 0 2px 3px rgba(255, 255, 255, 0.9);
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+
+        input[type="range"].glass-slider::-webkit-slider-thumb:active {
+            transform: scale(1.22);
+        }
+
+        /* 31-Band Vertical Custom Touch Faders */
+        .eq-band-column {
+            flex: 0 0 44px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            height: 100%;
+            padding: 4px 0;
+            position: relative;
+        }
+
+        .eq-track-wrapper {
+            position: relative;
+            width: 34px;
+            height: 176px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            touch-action: pan-x;
+            cursor: ns-resize;
+        }
+
+        .eq-track-rail {
+            width: 5px;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .eq-track-fill {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(180deg, #22d3ee, #8b5cf6);
+            border-radius: 999px;
+            transition: height 0.04s linear, top 0.04s linear;
+        }
+
+        .eq-zero-tick {
+            position: absolute;
+            top: 50%;
+            left: 4px;
+            right: 4px;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.25);
+            pointer-events: none;
+        }
+
+        .eq-thumb-cap {
+            position: absolute;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px;
+            height: 15px;
+            border-radius: 6px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(186, 230, 253, 0.85) 100%);
+            border: 1px solid #ffffff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6), 0 0 10px rgba(34, 211, 238, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+
+        .eq-thumb-cap::after {
+            content: '';
+            width: 12px;
+            height: 2px;
+            background: #0f172a;
+            border-radius: 2px;
+            opacity: 0.65;
+        }
+
+        .eq-track-wrapper.active .eq-thumb-cap {
+            transform: translate(-50%, -50%) scale(1.18);
+            background: linear-gradient(180deg, #67e8f9 0%, #22d3ee 100%);
+            box-shadow: 0 0 18px rgba(34, 211, 238, 0.95);
+        }
+
+        /* Floating Bottom Navigation */
+        .bottom-nav-glass {
+            background: linear-gradient(180deg, rgba(22, 30, 52, 0.82) 0%, rgba(10, 14, 26, 0.94) 100%);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-top-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+        }
+
+        .nav-tab-btn {
+            position: relative;
+            z-index: 2;
+            transition: color 0.25s ease, transform 0.2s ease;
+        }
+
+        .nav-tab-btn.active {
+            color: #ffffff;
+        }
+
+        /* Expandable FAB Speed Dial */
+        .fab-main-btn {
+            background: linear-gradient(135deg, rgba(34, 211, 238, 0.9) 0%, rgba(139, 92, 246, 0.92) 100%);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            box-shadow: 0 10px 28px rgba(34, 211, 238, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.6);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+        }
+
+        .fab-main-btn.open {
+            transform: rotate(135deg);
+            background: linear-gradient(135deg, #f43f5e 0%, #8b5cf6 100%);
+            box-shadow: 0 10px 28px rgba(244, 63, 94, 0.45);
+        }
+
+        .fab-menu-item {
+            opacity: 0;
+            transform: translateY(18px) scale(0.85);
+            pointer-events: none;
+            transition: all 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .fab-container.open .fab-menu-item {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .fab-container.open .fab-menu-item:nth-child(1) { transition-delay: 0.12s; }
+        .fab-container.open .fab-menu-item:nth-child(2) { transition-delay: 0.09s; }
+        .fab-container.open .fab-menu-item:nth-child(3) { transition-delay: 0.06s; }
+        .fab-container.open .fab-menu-item:nth-child(4) { transition-delay: 0.03s; }
+        .fab-container.open .fab-menu-item:nth-child(5) { transition-delay: 0.00s; }
+
+        /* Pulse animation for Limiter / Engine LED */
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.55; transform: scale(0.92); }
+        }
+        .led-active {
+            animation: pulseGlow 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+<div class="android-shell" id="appShell">
+    <!-- Ambient Liquid Orbs -->
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+
+    <!-- Android Status & App Header -->
+    <header class="relative z-20 px-4 pt-3 pb-2 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-2xl liquid-pill flex items-center justify-center relative overflow-hidden">
+                <div class="absolute inset-0 bg-gradient-to-tr from-cyan-500/30 to-violet-500/30"></div>
+                <i class="fa-solid fa-wave-square text-cyan-300 text-sm relative z-10"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-1.5">
+                    <h1 class="text-sm font-extrabold tracking-tight text-white">Fras-31EQ</h1>
+                    <span class="text-[9px] font-mono-tech font-bold px-1.5 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">STUDIO PRO</span>
+                </div>
+                <div class="flex items-center gap-2 text-[10px] font-mono-tech text-slate-400">
+                    <span class="flex items-center gap-1">
+                        <span id="engineLed" class="w-1.5 h-1.5 rounded-full bg-emerald-400 led-active"></span>
+                        48kHz/24b
+                    </span>
+                    <span>•</span>
+                    <span id="limiterBadge" class="text-emerald-400 flex items-center gap-1">
+                        <i class="fa-solid fa-shield-halved text-[9px]"></i> SAFE LIMITER
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Master DSP Power Bypass Switch -->
+        <button id="dspPowerBtn" onclick="toggleDspBypass()" class="liquid-pill px-3 py-1.5 rounded-2xl flex items-center gap-2 transition active:scale-95">
+            <span id="dspPowerDot" class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+            <span id="dspPowerLabel" class="text-[11px] font-bold tracking-wide text-cyan-200">DSP ON</span>
+        </button>
+    </header>
+
+    <!-- Compact Liquid Glass Audio Deck & Spectrum Analyzer -->
+    <section class="relative z-10 px-3.5 space-y-2.5">
+        <!-- Real-Time Spectrum Analyzer Card -->
+        <div class="liquid-glass rounded-3xl p-2.5 relative overflow-hidden">
+            <div class="flex items-center justify-between px-1 mb-1">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-300">RTA Spectrum</span>
+                    <span id="activePresetBadge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/25">Flat (Reference)</span>
+                </div>
+                <div id="liveBandReadout" class="text-[10px] font-mono-tech font-bold text-cyan-300 opacity-0 transition-opacity">
+                    1kHz: +0.0 dB
+                </div>
+            </div>
+            <div class="relative w-full h-[154px] rounded-2xl bg-slate-950/60 border border-white/5 overflow-hidden">
+                <canvas id="rtaCanvas" class="w-full h-full block"></canvas>
+                <!-- Frequency Scale Overlay -->
+                <div class="absolute bottom-1 inset-x-2 flex justify-between text-[8px] font-mono-tech text-slate-400/80 pointer-events-none">
+                    <span>20Hz</span>
+                    <span>100Hz</span>
+                    <span>500Hz</span>
+                    <span>2kHz</span>
+                    <span>8kHz</span>
+                    <span>20kHz</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Integrated Audio Player -->
+        <div class="liquid-glass rounded-3xl px-3 py-2.5">
+            <div class="flex items-center justify-between gap-2.5">
+                <!-- Play / Pause Button -->
+                <button type="button" id="playPauseBtn" onclick="togglePlayAudio()" class="w-9 h-9 rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-500 text-slate-950 font-bold flex items-center justify-center shadow-lg shadow-cyan-500/25 active:scale-90 transition shrink-0">
+                    <i id="playPauseIcon" class="fa-solid fa-play text-xs ml-0.5"></i>
+                </button>
+
+                <!-- Track Info & Progress -->
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between text-[11px] mb-1">
+                        <span id="trackTitle" class="font-semibold text-white truncate pr-2">Built-in Studio Beat Loop (Bass & Vocal Synth)</span>
+                        <span id="trackTime" class="font-mono-tech text-[10px] text-slate-400 shrink-0">00:00</span>
+                    </div>
+                    <input type="range" id="seekSlider" min="0" max="100" value="0" step="0.1" class="glass-slider h-1.5">
+                </div>
+
+                <!-- Source Selector: Test Beat vs Upload Audio -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="switchToBuiltInBeat()" id="beatSourceBtn" title="Built-in Test Loop" class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center text-cyan-300 border-cyan-400/40 active:scale-90 transition">
+                        <i class="fa-solid fa-drum text-xs"></i>
+                    </button>
+                    <label title="Buka Lagu dari HP" class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center text-slate-200 active:scale-90 transition cursor-pointer">
+                        <i class="fa-solid fa-folder-open text-xs"></i>
+                        <input type="file" id="audioFileInput" accept="audio/*" class="hidden" onchange="handleFileUpload(event)">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Scrollable Content Area -->
+    <main class="relative z-10 flex-1 overflow-y-auto no-scrollbar px-3.5 pt-2.5 pb-28">
+
+        <!-- TAB 1: 31-BAND ISO GRAPHIC EQUALIZER -->
+        <section id="tab-eq" class="tab-panel space-y-2.5">
+            <div class="liquid-glass rounded-3xl p-3 relative overflow-hidden">
+                <div class="flex items-center justify-between px-1 mb-2">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-cyan-300 text-xs"></i>
+                        <h2 class="text-xs font-bold text-white">31-Band ISO Graphic EQ</h2>
+                    </div>
+                    <span class="text-[10px] font-mono-tech text-slate-400">Tap 2x = 0dB</span>
+                </div>
+
+                <!-- EQ Viewport with Non-Obstructing Left & Right Side Arrows -->
+                <div class="flex items-center gap-1">
+                    <!-- Left Side Scroll Arrow -->
+                    <button type="button" id="eqSideArrowLeft" aria-label="Geser EQ ke Kiri" class="w-7 h-28 rounded-2xl liquid-pill flex items-center justify-center text-cyan-300 active:scale-90 transition shrink-0 cursor-pointer">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+
+                    <!-- Master EQ Gain Column (- / + & Vertical Fader) -->
+                    <div class="flex flex-col items-center justify-between py-1 pr-1.5 mr-1 border-r border-white/15 shrink-0 select-none">
+                        <span id="masterEqVal" class="text-[9px] font-mono-tech font-extrabold text-amber-300">0dB</span>
+                        <button type="button" onclick="stepMasterEq(1)" aria-label="Naikkan Master EQ (+1dB)" class="w-6 h-5 rounded-lg liquid-pill flex items-center justify-center text-cyan-300 hover:text-white active:scale-90 transition cursor-pointer mt-0.5">
+                            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                        </button>
+                        <div class="eq-track-wrapper my-0.5" id="masterEqTrack" style="height: 124px; width: 28px;" title="Master EQ Gain (Tap 2x = 0dB)">
+                            <div class="eq-track-rail">
+                                <div id="masterEqFill" class="eq-track-fill" style="top: 50%; height: 0%; background: linear-gradient(180deg, #facc15, #f59e0b);"></div>
+                            </div>
+                            <div class="eq-zero-tick"></div>
+                            <div id="masterEqThumb" class="eq-thumb-cap" style="top: 50%; width: 22px; height: 13px; border-color: #fde047;"></div>
+                        </div>
+                        <button type="button" onclick="stepMasterEq(-1)" aria-label="Turunkan Master EQ (-1dB)" class="w-6 h-5 rounded-lg liquid-pill flex items-center justify-center text-rose-300 hover:text-white active:scale-90 transition cursor-pointer mb-0.5">
+                            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
+                        </button>
+                        <span class="text-[8px] font-mono-tech font-extrabold text-amber-300 tracking-tighter">MSTR</span>
+                    </div>
+
+                    <!-- dB Scale + Scrollable 31-Band Faders -->
+                    <div class="flex-1 min-w-0 flex items-stretch relative">
+                        <div class="flex flex-col justify-between py-5 pr-1.5 text-[9px] font-mono-tech font-bold text-slate-400 select-none shrink-0 border-r border-white/10">
+                            <span class="text-cyan-300">+12</span>
+                            <span>+6</span>
+                            <span class="text-white">0dB</span>
+                            <span>-6</span>
+                            <span class="text-rose-400">-12</span>
+                        </div>
+                        <div id="eqBandsContainer" class="flex-1 flex items-center overflow-x-auto no-scrollbar pl-1.5 py-1">
+                            <!-- 31-Band Vertical Faders Injected via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Right Side Scroll Arrow -->
+                    <button type="button" id="eqSideArrowRight" aria-label="Geser EQ ke Kanan" class="w-7 h-28 rounded-2xl liquid-pill flex items-center justify-center text-cyan-300 active:scale-90 transition shrink-0 cursor-pointer">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: PITCH SHIFTER (KARAOKE & LIVE STREAM KEY CHANGER) -->
+        <section id="tab-pitch" class="tab-panel hidden space-y-3">
+            <div class="liquid-glass rounded-3xl p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                            <svg class="w-4 h-4 text-violet-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 18V5l12-2v13"/>
+                                <circle cx="6" cy="18" r="3"/>
+                                <circle cx="18" cy="16" r="3"/>
+                            </svg>
+                            Karaoke & Live Key Shifter
+                        </h2>
+                        <p class="text-[11px] text-slate-400">Ubah nada dasar real-time untuk YouTube & Karaoke</p>
+                    </div>
+                    <button type="button" onclick="resetPitchShift()" class="liquid-pill px-3 py-1.5 rounded-xl text-[10px] font-bold text-cyan-300 active:scale-95 transition cursor-pointer">Reset 0</button>
+                </div>
+
+                <!-- Large Semitone Readout & Tactile +/- Stepper -->
+                <div class="flex items-center justify-between bg-slate-950/65 border border-white/10 rounded-2xl p-3.5">
+                    <button type="button" onclick="stepPitch(-1)" aria-label="Turunkan 1 Semitone" class="w-12 h-12 rounded-2xl liquid-pill flex items-center justify-center text-white font-bold active:scale-90 transition cursor-pointer">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
+                    </button>
+                    <div class="text-center">
+                        <div id="pitchSemitoneVal" class="font-mono-tech text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-violet-300">0 st</div>
+                        <div id="pitchKeyNote" class="text-[11px] font-medium text-slate-300 mt-0.5">Original Key (Nada Asli)</div>
+                    </div>
+                    <button type="button" onclick="stepPitch(1)" aria-label="Naikkan 1 Semitone" class="w-12 h-12 rounded-2xl liquid-pill flex items-center justify-center text-white font-bold active:scale-90 transition cursor-pointer">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    </button>
+                </div>
+
+                <!-- Smooth Semitone Slider (-12 to +12) -->
+                <div class="space-y-2">
+                    <div class="flex justify-between text-[10px] font-mono-tech text-slate-400">
+                        <span>-12 st (1 Oktav Turun)</span>
+                        <span>0</span>
+                        <span>+12 st (1 Oktav Naik)</span>
+                    </div>
+                    <input type="range" id="pitchSlider" min="-12" max="12" step="1" value="0" class="glass-slider" oninput="updatePitchShift(this.value)">
+                </div>
+
+                <!-- Instant Karaoke Key Presets (-3 to +3 Semitones) -->
+                <div class="pt-2 border-t border-white/10 space-y-2">
+                    <div class="flex items-center justify-between text-[10px] text-slate-400">
+                        <span class="font-semibold text-slate-300">Quick Karaoke Key Jump</span>
+                        <span class="font-mono-tech text-cyan-300">1-Tap Key</span>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1.5">
+                        <button type="button" onclick="updatePitchShift(-3)" class="pitch-quick-btn liquid-pill py-2 rounded-xl font-mono-tech text-[11px] font-bold text-slate-200 active:scale-90 transition cursor-pointer">-3</button>
+                        <button type="button" onclick="updatePitchShift(-2)" class="pitch-quick-btn liquid-pill py-2 rounded-xl font-mono-tech text-[11px] font-bold text-slate-200 active:scale-90 transition cursor-pointer">-2</button>
+                        <button type="button" onclick="updatePitchShift(-1)" class="pitch-quick-btn liquid-pill py-2 rounded-xl font-mono-tech text-[11px] font-bold text-slate-200 active:scale-90 transition cursor-pointer">-1</button>
+                        <button type="button" onclick="updatePitchShift(0)" class="pitch-quick-btn liquid-pill py-2 rounded-xl font-mono-tech text-[11px] font-bold text-cyan-300 border-cyan-400/50 active:scale-90 transition cursor-pointer">0</button>
+                        <button type="button" onclick="updatePitchShift(1)" class="pitch-quick-btn liquid-pill py-2 rounded-xl font-mono-tech text-[11px] font-bold text-slate-200 active:scale-90 transition cursor-pointer">+1</button>
+                        <button type="button" onclick="updatePitchShift(2)" class="pitch-quick-btn liquid-pill py-2 rounded-xl font-mono-tech text-[11px] font-bold text-slate-200 active:scale-90 transition cursor-pointer">+2</button>
+                        <button type="button" onclick="updatePitchShift(3)" class="pitch-quick-btn liquid-pill py-2 rounded-xl font-mono-tech text-[11px] font-bold text-slate-200 active:scale-90 transition cursor-pointer">+3</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: CLARITY, SUB-BASS & SPATIAL FX -->
+        <section id="tab-fx" class="tab-panel hidden space-y-3">
+            <!-- Crystal Clarity & Vocal Exciter Card -->
+            <div class="liquid-glass rounded-3xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-2xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center text-cyan-300 shrink-0">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+                                <path d="M20 3v4"/><path d="M22 5h-4"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-bold text-white">Crystal Clarity & Vocal Exciter</h3>
+                            <p class="text-[10px] text-slate-400">Harmonic presence & air detail (3.5kHz - 14kHz)</p>
+                        </div>
+                    </div>
+                    <span id="clarityVal" class="font-mono-tech text-sm font-bold text-cyan-300">25%</span>
+                </div>
+                <input type="range" id="claritySlider" min="0" max="100" value="25" class="glass-slider" oninput="updateClarity(this.value)">
+            </div>
+
+            <!-- Sub-Bass Punch Enhancer Card -->
+            <div class="liquid-glass rounded-3xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-2xl bg-violet-500/20 border border-violet-400/30 flex items-center justify-center text-violet-300 shrink-0">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-bold text-white">Sub-Bass Punch (Gler & Jedug)</h3>
+                            <p class="text-[10px] text-slate-400">Dynamic low-end reinforcement (45Hz - 85Hz)</p>
+                        </div>
+                    </div>
+                    <span id="bassBoostVal" class="font-mono-tech text-sm font-bold text-violet-300">20%</span>
+                </div>
+                <input type="range" id="bassBoostSlider" min="0" max="100" value="20" class="glass-slider" oninput="updateBassBoost(this.value)">
+            </div>
+
+            <!-- 3D Stereo Widener & Safe Limiter -->
+            <div class="liquid-glass rounded-3xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-bold text-white">3D Stereo Spatial Widener</h3>
+                            <p class="text-[10px] text-slate-400">Mid-Side (M/S) stereo soundstage expansion</p>
+                        </div>
+                    </div>
+                    <span id="stereoWidthVal" class="font-mono-tech text-sm font-bold text-emerald-300">100%</span>
+                </div>
+                <input type="range" id="stereoWidthSlider" min="0" max="150" value="100" class="glass-slider" oninput="updateStereoWidth(this.value)">
+
+                <!-- Anti-Clip Protection Status -->
+                <div class="pt-2.5 border-t border-white/10 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+                            <path d="m9 12 2 2 4-4"/>
+                        </svg>
+                        <span class="text-[11px] font-medium text-slate-200">Brickwall Speaker Limiter (-1.0 dB)</span>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="limiterToggle" checked onchange="toggleLimiter(this.checked)" class="sr-only peer">
+                        <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: SMART AUDIO PRESETS -->
+        <section id="tab-presets" class="tab-panel hidden space-y-3 pb-12">
+            <div class="flex items-center justify-between px-1">
+                <div>
+                    <h2 class="text-sm font-bold text-white">Pro Mixing & Mastering Presets</h2>
+                    <p class="text-[11px] text-slate-400">Kurva kalibrasi akustik standar studio mastering</p>
+                </div>
+                <button type="button" onclick="openSavePresetModal()" class="liquid-pill px-3 py-1.5 rounded-xl text-[11px] font-bold text-cyan-300 flex items-center gap-1.5 active:scale-95 transition cursor-pointer">
+                    <i class="fa-solid fa-plus"></i> Simpan
+                </button>
+            </div>
+
+            <!-- Category Filter Pills for Pro Presets -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" id="presetCategoryBar">
+                <button type="button" onclick="filterPresets('ALL')" data-cat="ALL" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-bold text-cyan-300 border-cyan-400/50 whitespace-nowrap active:scale-95 transition">Semua (12)</button>
+                <button type="button" onclick="filterPresets('MASTERING')" data-cat="MASTERING" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-semibold text-slate-300 whitespace-nowrap active:scale-95 transition">Mastering</button>
+                <button type="button" onclick="filterPresets('MIXING')" data-cat="MIXING" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-semibold text-slate-300 whitespace-nowrap active:scale-95 transition">Mixing Bus</button>
+                <button type="button" onclick="filterPresets('LIVE_BASS')" data-cat="LIVE_BASS" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-semibold text-slate-300 whitespace-nowrap active:scale-95 transition">Sub & Live</button>
+                <button type="button" onclick="filterPresets('CUSTOM')" data-cat="CUSTOM" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-semibold text-slate-300 whitespace-nowrap active:scale-95 transition">Custom</button>
+            </div>
+
+            <div id="presetGrid" class="grid grid-cols-2 gap-2.5 relative z-20">
+                <!-- Preset cards dynamically rendered via JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- EXPANDABLE MODERN FLOATING ACTION BUTTON (FAB) SPEED-DIAL MENU -->
+    <div id="fabContainer" class="fab-container fixed sm:absolute bottom-24 right-4 z-40 flex flex-col items-end gap-2.5 pointer-events-none">
+        <!-- Speed Dial Items -->
+        <button type="button" onclick="fabAction('reset')" class="fab-menu-item flex items-center gap-2.5 group">
+            <span class="liquid-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white shadow-lg">Reset Flat 0dB</span>
+            <span class="w-10 h-10 rounded-2xl liquid-glass flex items-center justify-center text-cyan-300 shadow-lg">
+                <i class="fa-solid fa-arrows-to-dot text-xs"></i>
+            </span>
+        </button>
+
+        <button type="button" onclick="fabAction('saved_profiles')" class="fab-menu-item flex items-center gap-2.5 group">
+            <span class="liquid-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white shadow-lg">Saved Profil Kustom</span>
+            <span class="w-10 h-10 rounded-2xl liquid-glass flex items-center justify-center text-violet-300 shadow-lg">
+                <i class="fa-solid fa-folder-heart fa-solid fa-star text-xs"></i>
+            </span>
+        </button>
+
+        <button type="button" onclick="fabAction('save')" class="fab-menu-item flex items-center gap-2.5 group">
+            <span class="liquid-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white shadow-lg">Save Custom Preset</span>
+            <span class="w-10 h-10 rounded-2xl liquid-glass flex items-center justify-center text-emerald-300 shadow-lg">
+                <i class="fa-solid fa-bookmark text-xs"></i>
+            </span>
+        </button>
+
+        <button type="button" onclick="fabAction('export')" class="fab-menu-item flex items-center gap-2.5 group">
+            <span class="liquid-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white shadow-lg">Copy DSP JSON</span>
+            <span class="w-10 h-10 rounded-2xl liquid-glass flex items-center justify-center text-pink-300 shadow-lg">
+                <i class="fa-solid fa-share-nodes text-xs"></i>
+            </span>
+        </button>
+
+        <button type="button" onclick="fabAction('about')" class="fab-menu-item flex items-center gap-2.5 group">
+            <span class="liquid-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white shadow-lg">About Fras-31EQ</span>
+            <span class="w-10 h-10 rounded-2xl liquid-glass flex items-center justify-center text-amber-300 shadow-lg">
+                <i class="fa-solid fa-circle-info text-xs"></i>
+            </span>
+        </button>
+
+        <!-- Main Liquid Glass FAB Trigger (pointer-events-auto so container doesn't block underlying cards!) -->
+        <button type="button" id="fabMainBtn" onclick="toggleFabMenu()" aria-label="Quick DSP Menu" class="fab-main-btn pointer-events-auto w-[52px] h-[52px] rounded-2xl flex items-center justify-center text-white text-lg">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+        </button>
+    </div>
+
+    <!-- MODERN FLOATING BOTTOM NAVIGATION BAR -->
+    <nav class="fixed sm:absolute bottom-3.5 inset-x-3.5 z-30 bottom-nav-glass rounded-3xl p-1.5">
+        <div class="grid grid-cols-4 gap-1 relative" id="bottomNavGrid">
+            <!-- Animated Sliding Active Pill -->
+            <div id="navActivePill" class="absolute top-0 bottom-0 left-0 w-1/4 rounded-2xl bg-gradient-to-tr from-cyan-500/25 to-violet-500/30 border border-white/20 shadow-inner transition-transform duration-300 ease-out pointer-events-none"></div>
+
+            <button onclick="switchTab('eq', 0)" class="nav-tab-btn active py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400">
+                <i class="fa-solid fa-sliders text-sm"></i>
+                <span class="text-[10px] font-bold tracking-tight">31-Band EQ</span>
+            </button>
+
+            <button onclick="switchTab('pitch', 1)" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400">
+                <i class="fa-solid fa-music text-sm"></i>
+                <span class="text-[10px] font-bold tracking-tight">Pitch & Key</span>
+            </button>
+
+            <button onclick="switchTab('fx', 2)" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400">
+                <!-- Custom Inline SVG Clarity Sparkles Icon -->
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+                    <path d="M20 3v4"/>
+                    <path d="M22 5h-4"/>
+                </svg>
+                <span class="text-[10px] font-bold tracking-tight">Clarity & FX</span>
+            </button>
+
+            <button onclick="switchTab('presets', 3)" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400">
+                <i class="fa-solid fa-layer-group text-sm"></i>
+                <span class="text-[10px] font-bold tracking-tight">Presets</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Custom Glass Modal for Saving Preset -->
+    <div id="savePresetModal" class="hidden fixed sm:absolute inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-5">
+        <div class="liquid-glass w-full max-w-sm rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Simpan Preset Kustom</h3>
+                <button onclick="closeSavePresetModal()" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <input type="text" id="newPresetNameInput" placeholder="Contoh: Bas Horeg Mantap..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950/70 border border-white/15 text-xs text-white focus:outline-none focus:border-cyan-400">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeSavePresetModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5">Batal</button>
+                <button onclick="confirmSavePreset()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-400 to-violet-500 text-slate-950">Simpan Preset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Glass Modal for About App (Tentang Fras-31EQ) -->
+    <div id="aboutAppModal" class="hidden fixed sm:absolute inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-5">
+        <div class="liquid-glass w-full max-w-sm rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-cyan-500/30 to-violet-500/30 border border-cyan-400/40 flex items-center justify-center text-cyan-300">
+                        <i class="fa-solid fa-wave-square text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-extrabold text-white">Fras-31EQ Studio Pro</h3>
+                        <p class="text-[10px] font-mono-tech text-cyan-300">Version 3.1.0 • Liquid Glass DSP</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAboutModal()" class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Aplikasi pemroses audio presisi tinggi yang dirancang untuk perangkat Android. Menggabungkan kontrol akustik kelas studio dengan antarmuka kaca modern yang responsif.
+            </p>
+
+            <!-- Developer & Social Info -->
+            <div class="bg-gradient-to-r from-cyan-500/10 to-violet-500/10 border border-cyan-400/25 rounded-2xl p-3 space-y-2 text-[11px]">
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-code text-cyan-300 text-[10px]"></i> Created By
+                    </span>
+                    <span class="font-mono-tech font-bold text-white">fraschze97</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-400 flex items-center gap-1.5">
+                        <i class="fa-brands fa-telegram text-sky-400 text-xs"></i> Telegram
+                    </span>
+                    <a href="https://t.me/noob_permanently" target="_blank" rel="noopener noreferrer" class="font-mono-tech font-semibold text-sky-300 hover:underline">@noob_permanently</a>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-400 flex items-center gap-1.5">
+                        <i class="fa-brands fa-tiktok text-pink-400 text-xs"></i> TikTok
+                    </span>
+                    <a href="https://www.tiktok.com/@prastxyz1" target="_blank" rel="noopener noreferrer" class="font-mono-tech font-semibold text-pink-300 hover:underline">@prastxyz1</a>
+                </div>
+            </div>
+
+            <div class="bg-slate-950/60 border border-white/10 rounded-2xl p-3 space-y-2 text-[11px]">
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-400">Equalizer Engine</span>
+                    <span class="font-mono-tech font-semibold text-white">31-Band ISO (20Hz–20kHz)</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-400">Karaoke Key Shifter</span>
+                    <span class="font-mono-tech font-semibold text-cyan-300">±12 Semitones Real-Time</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-400">Spectrum Analyzer</span>
+                    <span class="font-mono-tech font-semibold text-amber-300">FabFilter-Style RTA + EQ Curve</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-400">Dynamic Protection</span>
+                    <span class="font-mono-tech font-semibold text-emerald-400">Brickwall Limiter (-1.0 dB)</span>
+                </div>
+            </div>
+
+            <div class="pt-1 flex items-center justify-between">
+                <span class="text-[10px] font-mono-tech text-slate-400">© 2026 fraschze97 • Fras-31EQ</span>
+                <button type="button" onclick="closeAboutModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-400 to-violet-500 text-slate-950 active:scale-95 transition">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Non-Intrusive Toast Notification -->
+    <div id="toastNotification" class="fixed sm:absolute top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-[-10px]">
+        <div class="liquid-pill px-4 py-2 rounded-2xl flex items-center gap-2 shadow-2xl border-cyan-400/40">
+            <i class="fa-solid fa-circle-check text-cyan-300 text-xs"></i>
+            <span id="toastMessage" class="text-[11px] font-semibold text-white whitespace-nowrap">Preset Applied</span>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * AURA DSP 31 • PRO AUDIO ENGINE
+ * Complete Web Audio API 31-Band ISO Graphic Equalizer, Real-Time Pitch Shifter,
+ * Clarity Harmonic Exciter, Sub-Bass Enhancer, 3D Stereo Widener & Brickwall Limiter.
+ */
+
+// 1. ISO Standard 31-Band Center Frequencies (1/3 Octave)
+const ISO_FREQUENCIES = [
+    20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160,
+    200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600,
+    2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000
+];
+
+const FREQ_LABELS = [
+    "20", "25", "31.5", "40", "50", "63", "80", "100", "125", "160",
+    "200", "250", "315", "400", "500", "630", "800", "1k", "1.25k", "1.6k",
+    "2k", "2.5k", "3.15k", "4k", "5k", "6.3k", "8k", "10k", "12.5k", "16k", "20k"
+];
+
+// Pro Mixing & Mastering Studio Presets Database (31-Band Calibrated Curves)
+const BUILTIN_PRESETS = [
+    {
+        name: "Flat (Reference)",
+        tag: "MASTERING",
+        badge: "STUDIO REF",
+        desc: "Respon linear 0.0 dB akurat untuk monitoring referensi",
+        gains: new Array(31).fill(0),
+        clarity: 0,
+        bass: 0,
+        width: 100
+    },
+    {
+        name: "Harman Target 2024",
+        tag: "MASTERING",
+        badge: "HARMAN PRO",
+        desc: "Kurva akustik standar industri dengan sub-bass hangat & vokal jernih",
+        gains: [4.5, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, 0, -0.5, -0.5, 0, 0, 0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0],
+        clarity: 25,
+        bass: 20,
+        width: 105
+    },
+    {
+        name: "Abbey Road Analog Master",
+        tag: "MASTERING",
+        badge: "TAPE WARM",
+        desc: "Saturasi hangat konsol analog klasik dengan high-end halus",
+        gains: [2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 1.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.0, 0],
+        clarity: 30,
+        bass: 25,
+        width: 112
+    },
+    {
+        name: "Baxandall Air & Sub Master",
+        tag: "MASTERING",
+        badge: "HI-FI AIR",
+        desc: "Kemiringan halus frekuensi rendah & udara ultra-tinggi 16kHz",
+        gains: [3.5, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.0, 4.5],
+        clarity: 40,
+        bass: 20,
+        width: 115
+    },
+    {
+        name: "Loudness Streaming (-14 LUFS)",
+        tag: "MASTERING",
+        badge: "SPOTIFY/YT",
+        desc: "Optimasi kontur V-curve seimbang untuk pemutaran volume rendah-sedang",
+        gains: [5.0, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.0, -1.5, -1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 3.0, 3.0, 3.5, 3.5, 4.0, 4.0, 4.5, 4.0, 3.5, 3.0, 2.5],
+        clarity: 35,
+        bass: 30,
+        width: 110
+    },
+    {
+        name: "SSL Bus Glue & Punch",
+        tag: "MIXING",
+        badge: "MIX BUS",
+        desc: "Menyatukan kick, snare, dan vokal dengan artikulasi mid-punch",
+        gains: [1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.0, 0, -1.0, -1.5, -1.5, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.5, 2.5, 3.0, 3.0, 2.5, 2.0, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5],
+        clarity: 32,
+        bass: 25,
+        width: 108
+    },
+    {
+        name: "Studio Vocal Presence",
+        tag: "MIXING",
+        badge: "KARAOKE PRO",
+        desc: "Mempertegas kejernihan suara penyanyi & mengurangi frekuensi mendem",
+        gains: [-3.0, -2.5, -2.0, -1.0, 0, 0, 0, -0.5, -1.5, -2.0, -2.5, -2.0, -1.0, 0, 1.0, 2.0, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5],
+        clarity: 55,
+        bass: 10,
+        width: 115
+    },
+    {
+        name: "De-Mud & Boxiness Cut",
+        tag: "MIXING",
+        badge: "CLEAN MIX",
+        desc: "Membersihkan penumpukan frekuensi 200-400Hz agar instrumen terpisah jelas",
+        gains: [1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 0, -1.5, -3.0, -4.0, -4.5, -4.0, -3.0, -1.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0],
+        clarity: 38,
+        bass: 15,
+        width: 112
+    },
+    {
+        name: "Acoustic, Jazz & Orchestra",
+        tag: "MIXING",
+        badge: "AUDIOPHILE",
+        desc: "Ruang panggung luas alami untuk petikan gitar, piano, dan instrumen akustik",
+        gains: [1.5, 2.0, 2.0, 1.5, 1.0, 0.5, 0, 0, -0.5, -0.5, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5],
+        clarity: 42,
+        bass: 10,
+        width: 125
+    },
+    {
+        name: "EDM Festival & Club Master",
+        tag: "LIVE_BASS",
+        badge: "CLUB PA",
+        desc: "Dentuman sub-bass solid dan kilau synth tajam untuk musik elektronik",
+        gains: [6.0, 6.5, 6.0, 5.5, 4.5, 3.5, 2.0, 0.5, -1.0, -2.0, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 4.5, 5.0, 5.0, 5.5, 5.0, 4.5, 4.0, 3.5],
+        clarity: 48,
+        bass: 65,
+        width: 122
+    },
+    {
+        name: "Bas Jedug (Horeg Punch Pro)",
+        tag: "LIVE_BASS",
+        badge: "KICK PUNCH",
+        desc: "Fokus tendangan kick 50-80Hz bertenaga tanpa membuat speaker pecah",
+        gains: [4.5, 5.5, 6.5, 7.5, 8.0, 7.5, 6.0, 4.0, 1.5, -1.0, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 3.5, 3.0, 2.5, 2.0],
+        clarity: 35,
+        bass: 80,
+        width: 115
+    },
+    {
+        name: "Bas Gler (Deep Sub 35Hz)",
+        tag: "LIVE_BASS",
+        badge: "SUB GLER",
+        desc: "Getaran sub-bass dalam 25-45Hz lembut dan panjang dengan vokal tetap bening",
+        gains: [7.5, 8.5, 9.0, 8.0, 6.5, 4.5, 2.5, 0.5, -1.0, -2.0, -2.0, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0],
+        clarity: 40,
+        bass: 90,
+        width: 118
+    }
+];
+
+// Global DSP Application State
+const state = {
+    dspEnabled: true,
+    limiterEnabled: true,
+    isPlaying: false,
+    sourceMode: 'beat',
+    gains: new Array(31).fill(0),
+    masterEqGain: 0,
+    pitchSemitones: 0,
+    clarity: 25,
+    bassBoost: 20,
+    stereoWidth: 100,
+    masterVolume: 0.80,
+    activePreset: "Flat (Reference)",
+    presetFilter: "ALL",
+    customPresets: JSON.parse(localStorage.getItem('aura_dsp_custom_presets') || '[]')
+};
+
+// Web Audio API Nodes
+let audioCtx = null;
+let sourceGainNode = null;
+let dryBypassGain = null;
+let wetDspGain = null;
+let masterEqPreampNode = null;
+let eqFilters = [];
+let bassEnhancerFilter = null;
+let clarityShelfFilter = null;
+let stereoSplitter = null;
+let stereoMerger = null;
+let midGainNode = null;
+let sideGainNode = null;
+let limiterNode = null;
+let masterGainNode = null;
+let analyserNode = null;
+
+// Audio Playback & Pitch Shifter Engine
+let fileAudioEl = null;
+let fileMediaSource = null;
+let beatInterval = null;
+let beatStep = 0;
+let trackSeconds = 0;
+let timeTimer = null;
+let pitchShifterNode = null;
+
+/**
+ * Initialize Web Audio API DSP Graph
+ */
+function initAudioEngine() {
+    if (audioCtx) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return;
+    }
+
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioContextClass();
+
+    sourceGainNode = audioCtx.createGain();
+    sourceGainNode.gain.value = 0.85;
+
+    // Real-Time Karaoke Pitch Shifter (Raised-Cosine Crossfade Delay Line)
+    const postPitchNode = createRealtimePitchShifter(audioCtx, sourceGainNode);
+
+    // Master DSP Bypass Routing (Dry vs Wet)
+    dryBypassGain = audioCtx.createGain();
+    wetDspGain = audioCtx.createGain();
+    dryBypassGain.gain.value = state.dspEnabled ? 0.0 : 1.0;
+    wetDspGain.gain.value = state.dspEnabled ? 1.0 : 0.0;
+
+    postPitchNode.connect(dryBypassGain);
+
+    // Master EQ Preamp Gain Node (-12dB to +12dB)
+    masterEqPreampNode = audioCtx.createGain();
+    masterEqPreampNode.gain.value = Math.pow(10, state.masterEqGain / 20);
+    postPitchNode.connect(masterEqPreampNode);
+
+    // 31-Band ISO Peaking Filters
+    let prevNode = masterEqPreampNode;
+    eqFilters = ISO_FREQUENCIES.map((freq, idx) => {
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'peaking';
+        filter.frequency.value = freq;
+        filter.Q.value = 4.32;
+        filter.gain.value = state.gains[idx];
+        prevNode.connect(filter);
+        prevNode = filter;
+        return filter;
+    });
+
+    // Sub-Bass Punch Filter (60Hz LowShelf)
+    bassEnhancerFilter = audioCtx.createBiquadFilter();
+    bassEnhancerFilter.type = 'lowshelf';
+    bassEnhancerFilter.frequency.value = 65;
+    bassEnhancerFilter.gain.value = (state.bassBoost / 100) * 8;
+    prevNode.connect(bassEnhancerFilter);
+
+    // Crystal Clarity Exciter Filter (6.5kHz HighShelf)
+    clarityShelfFilter = audioCtx.createBiquadFilter();
+    clarityShelfFilter.type = 'highshelf';
+    clarityShelfFilter.frequency.value = 6500;
+    clarityShelfFilter.gain.value = (state.clarity / 100) * 8.5;
+    bassEnhancerFilter.connect(clarityShelfFilter);
+
+    // Mid-Side (M/S) 3D Stereo Spatial Widener
+    stereoSplitter = audioCtx.createChannelSplitter(2);
+    stereoMerger = audioCtx.createChannelMerger(2);
+    const midSumL = audioCtx.createGain();
+    const midSumR = audioCtx.createGain();
+    const sideDiffL = audioCtx.createGain();
+    const sideDiffR = audioCtx.createGain();
+
+    midSumL.gain.value = 0.5;
+    midSumR.gain.value = 0.5;
+    sideDiffL.gain.value = 0.5;
+    sideDiffR.gain.value = -0.5;
+
+    midGainNode = audioCtx.createGain();
+    sideGainNode = audioCtx.createGain();
+    midGainNode.gain.value = 1.0;
+    sideGainNode.gain.value = state.stereoWidth / 100;
+
+    clarityShelfFilter.connect(stereoSplitter);
+    stereoSplitter.connect(midSumL, 0);
+    stereoSplitter.connect(midSumR, 1);
+    stereoSplitter.connect(sideDiffL, 0);
+    stereoSplitter.connect(sideDiffR, 1);
+
+    midSumL.connect(midGainNode);
+    midSumR.connect(midGainNode);
+    sideDiffL.connect(sideGainNode);
+    sideDiffR.connect(sideGainNode);
+
+    const outLeftFromSide = audioCtx.createGain();
+    const outRightFromSide = audioCtx.createGain();
+    outLeftFromSide.gain.value = 1.0;
+    outRightFromSide.gain.value = -1.0;
+
+    sideGainNode.connect(outLeftFromSide);
+    sideGainNode.connect(outRightFromSide);
+
+    midGainNode.connect(stereoMerger, 0, 0);
+    outLeftFromSide.connect(stereoMerger, 0, 0);
+    midGainNode.connect(stereoMerger, 0, 1);
+    outRightFromSide.connect(stereoMerger, 0, 1);
+
+    stereoMerger.connect(wetDspGain);
+
+    // Brickwall Speaker Limiter (-1.0 dB)
+    limiterNode = audioCtx.createDynamicsCompressor();
+    limiterNode.threshold.value = state.limiterEnabled ? -1.5 : 0;
+    limiterNode.knee.value = 0;
+    limiterNode.ratio.value = state.limiterEnabled ? 20 : 1;
+    limiterNode.attack.value = 0.002;
+    limiterNode.release.value = 0.08;
+
+    dryBypassGain.connect(limiterNode);
+    wetDspGain.connect(limiterNode);
+
+    // Master Volume & RTA Spectrum Analyser
+    masterGainNode = audioCtx.createGain();
+    masterGainNode.gain.value = state.masterVolume;
+
+    analyserNode = audioCtx.createAnalyser();
+    analyserNode.fftSize = 2048;
+    analyserNode.smoothingTimeConstant = 0.82;
+
+    limiterNode.connect(masterGainNode);
+    masterGainNode.connect(analyserNode);
+    analyserNode.connect(audioCtx.destination);
+}
+
+/**
+ * Low-Latency Raised-Cosine Window Pitch Shifter for Karaoke & Live Audio
+ */
+function createRealtimePitchShifter(ctx, inputNode) {
+    const bufferSize = 2048;
+    const node = ctx.createScriptProcessor(bufferSize, 2, 2);
+    const delayLen = ctx.sampleRate * 0.12;
+    const bufL = new Float32Array(delayLen);
+    const bufR = new Float32Array(delayLen);
+    let writeIdx = 0;
+    let phase = 0;
+    const windowSamples = Math.floor(ctx.sampleRate * 0.06);
+
+    node.onaudioprocess = (e) => {
+        const inL = e.inputBuffer.getChannelData(0);
+        const inR = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : inL;
+        const outL = e.outputBuffer.getChannelData(0);
+        const outR = e.outputBuffer.getChannelData(1);
+
+        const pitchFactor = Math.pow(2, state.pitchSemitones / 12);
+        if (Math.abs(pitchFactor - 1.0) < 0.0001 || !state.dspEnabled) {
+            outL.set(inL);
+            outR.set(inR);
+            return;
+        }
+
+        const phasorStep = (1.0 - pitchFactor) / windowSamples;
+
+        for (let i = 0; i < bufferSize; i++) {
+            bufL[writeIdx] = inL[i];
+            bufR[writeIdx] = inR[i];
+
+            phase += phasorStep;
+            if (phase >= 1.0) phase -= 1.0;
+            if (phase < 0.0) phase += 1.0;
+
+            const phase2 = (phase + 0.5) % 1.0;
+            const delay1 = phase * windowSamples;
+            const delay2 = phase2 * windowSamples;
+
+            const gain1 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase));
+            const gain2 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase2));
+
+            const read1 = (writeIdx - delay1 + delayLen) % delayLen;
+            const read2 = (writeIdx - delay2 + delayLen) % delayLen;
+
+            const r1Floor = Math.floor(read1);
+            const r1Next = (r1Floor + 1) % delayLen;
+            const r1Frac = read1 - r1Floor;
+
+            const r2Floor = Math.floor(read2);
+            const r2Next = (r2Floor + 1) % delayLen;
+            const r2Frac = read2 - r2Floor;
+
+            const sampleL1 = bufL[r1Floor] * (1 - r1Frac) + bufL[r1Next] * r1Frac;
+            const sampleL2 = bufL[r2Floor] * (1 - r2Frac) + bufL[r2Next] * r2Frac;
+
+            const sampleR1 = bufR[r1Floor] * (1 - r1Frac) + bufR[r1Next] * r1Frac;
+            const sampleR2 = bufR[r2Floor] * (1 - r2Frac) + bufR[r2Next] * r2Frac;
+
+            outL[i] = sampleL1 * gain1 + sampleL2 * gain2;
+            outR[i] = sampleR1 * gain1 + sampleR2 * gain2;
+
+            writeIdx = (writeIdx + 1) % delayLen;
+        }
+    };
+
+    inputNode.connect(node);
+    pitchShifterNode = node;
+    return node;
+}
+
+/**
+ * Built-in Studio Beat Synthesizer (For Instant Live DSP Testing)
+ */
+function triggerStudioBeatStep() {
+    if (!audioCtx || !state.isPlaying || state.sourceMode !== 'beat') return;
+    const now = audioCtx.currentTime;
+    const step = beatStep % 16;
+
+    // Punchy Kick on 0, 4, 8, 12
+    if (step % 4 === 0) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(135, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+        gain.gain.setValueAtTime(0.95, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.connect(gain);
+        gain.connect(sourceGainNode);
+        osc.start(now);
+        osc.stop(now + 0.34);
+    }
+
+    // Sub Bassline on 0, 3, 6, 8, 11, 14
+    const bassNotes = [55, 55, 65.41, 73.42, 55, 55, 82.41, 65.41];
+    if (step % 2 === 0) {
+        const subOsc = audioCtx.createOscillator();
+        const subGain = audioCtx.createGain();
+        subOsc.type = 'triangle';
+        subOsc.frequency.setValueAtTime(bassNotes[(step / 2) % bassNotes.length], now);
+        subGain.gain.setValueAtTime(0.42, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        subOsc.connect(subGain);
+        subGain.connect(sourceGainNode);
+        subOsc.start(now);
+        subOsc.stop(now + 0.25);
+    }
+
+    // Crisp Hi-Hat on off-beats
+    if (step % 2 === 1) {
+        const bufferSize = audioCtx.sampleRate * 0.045;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+
+        const whiteNoise = audioCtx.createBufferSource();
+        whiteNoise.buffer = noiseBuffer;
+        const hpFilter = audioCtx.createBiquadFilter();
+        hpFilter.type = 'highpass';
+        hpFilter.frequency.value = 7500;
+        const hatGain = audioCtx.createGain();
+        hatGain.gain.setValueAtTime(0.16, now);
+        hatGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+        whiteNoise.connect(hpFilter);
+        hpFilter.connect(hatGain);
+        hatGain.connect(sourceGainNode);
+        whiteNoise.start(now);
+    }
+
+    // Warm Pad Chord on 0 and 8
+    if (step === 0 || step === 8) {
+        const chord = step === 0 ? [220, 261.63, 329.63, 392.0] : [174.61, 220, 261.63, 349.23];
+        chord.forEach((freq) => {
+            const padOsc = audioCtx.createOscillator();
+            const padGain = audioCtx.createGain();
+            padOsc.type = 'sawtooth';
+            padOsc.frequency.setValueAtTime(freq, now);
+            const lp = audioCtx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 1600;
+            padGain.gain.setValueAtTime(0.06, now);
+            padGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+            padOsc.connect(lp);
+            lp.connect(padGain);
+            padGain.connect(sourceGainNode);
+            padOsc.start(now);
+            padOsc.stop(now + 0.95);
+        });
+    }
+
+    beatStep++;
+}
+
+function togglePlayAudio() {
+    initAudioEngine();
+    if (state.isPlaying) {
+        pauseAudio();
+    } else {
+        playAudio();
+    }
+}
+
+function playAudio() {
+    initAudioEngine();
+    state.isPlaying = true;
+    const icon = document.getElementById('playPauseIcon');
+    if (icon) icon.className = 'fa-solid fa-pause text-xs';
+
+    if (state.sourceMode === 'file' && fileAudioEl) {
+        fileAudioEl.play();
+    } else {
+        clearInterval(beatInterval);
+        triggerStudioBeatStep();
+        beatInterval = setInterval(triggerStudioBeatStep, 125);
+    }
+
+    clearInterval(timeTimer);
+    timeTimer = setInterval(() => {
+        if (state.sourceMode === 'file' && fileAudioEl && !isNaN(fileAudioEl.duration)) {
+            const cur = fileAudioEl.currentTime;
+            const dur = fileAudioEl.duration || 1;
+            const seekSlider = document.getElementById('seekSlider');
+            const trackTime = document.getElementById('trackTime');
+            if (seekSlider) seekSlider.value = (cur / dur) * 100;
+            if (trackTime) trackTime.textContent = formatTime(cur);
+        } else {
+            trackSeconds++;
+            const seekSlider = document.getElementById('seekSlider');
+            const trackTime = document.getElementById('trackTime');
+            if (seekSlider) seekSlider.value = (trackSeconds % 60) * (100 / 60);
+            if (trackTime) trackTime.textContent = formatTime(trackSeconds);
+        }
+    }, 1000);
+}
+
+function pauseAudio() {
+    state.isPlaying = false;
+    const icon = document.getElementById('playPauseIcon');
+    if (icon) icon.className = 'fa-solid fa-play text-xs ml-0.5';
+    clearInterval(beatInterval);
+    clearInterval(timeTimer);
+    if (fileAudioEl) fileAudioEl.pause();
+}
+
+function switchToBuiltInBeat() {
+    if (fileAudioEl) fileAudioEl.pause();
+    state.sourceMode = 'beat';
+    const titleEl = document.getElementById('trackTitle');
+    if (titleEl) titleEl.textContent = 'Built-in Studio Beat Loop (Bass & Vocal Synth)';
+    if (state.isPlaying) playAudio();
+    showToast('Sumber Audio: Studio Beat Loop');
+}
+
+function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    initAudioEngine();
+    clearInterval(beatInterval);
+
+    if (!fileAudioEl) {
+        fileAudioEl = new Audio();
+        fileAudioEl.crossOrigin = 'anonymous';
+        fileMediaSource = audioCtx.createMediaElementSource(fileAudioEl);
+        fileMediaSource.connect(sourceGainNode);
+        fileAudioEl.addEventListener('ended', () => {
+            pauseAudio();
+            const seekSlider = document.getElementById('seekSlider');
+            if (seekSlider) seekSlider.value = 0;
+        });
+    }
+
+    fileAudioEl.src = URL.createObjectURL(file);
+    state.sourceMode = 'file';
+    const titleEl = document.getElementById('trackTitle');
+    if (titleEl) titleEl.textContent = file.name;
+    playAudio();
+    showToast('Memutar: ' + file.name);
+}
+
+function setupSeekSlider() {
+    const seekSlider = document.getElementById('seekSlider');
+    if (!seekSlider) return;
+    seekSlider.addEventListener('input', (e) => {
+        const pct = parseFloat(e.target.value) || 0;
+        if (state.sourceMode === 'file' && fileAudioEl && !isNaN(fileAudioEl.duration)) {
+            fileAudioEl.currentTime = (pct / 100) * fileAudioEl.duration;
+            const trackTime = document.getElementById('trackTime');
+            if (trackTime) trackTime.textContent = formatTime(fileAudioEl.currentTime);
+        } else {
+            trackSeconds = Math.round((pct / 100) * 60);
+            const trackTime = document.getElementById('trackTime');
+            if (trackTime) trackTime.textContent = formatTime(trackSeconds);
+        }
+    });
+}
+
+function formatTime(sec) {
+    const m = Math.floor(sec / 60).toString().padStart(2, '0');
+    const s = Math.floor(sec % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+}
+
+/**
+ * Build 31-Band ISO Graphic EQ Fader Columns
+ */
+function build31BandUI() {
+    const container = document.getElementById('eqBandsContainer');
+    if (!container) return;
+    container.innerHTML = '';
+
+    ISO_FREQUENCIES.forEach((freq, index) => {
+        const col = document.createElement('div');
+        col.className = 'eq-band-column';
+        col.innerHTML = `
+            <span id="bandVal-${index}" class="text-[9px] font-mono-tech font-bold text-slate-400">0</span>
+            <div class="eq-track-wrapper" id="bandTrack-${index}" data-index="${index}">
+                <div class="eq-track-rail">
+                    <div id="bandFill-${index}" class="eq-track-fill" style="top: 50%; height: 0%;"></div>
+                </div>
+                <div class="eq-zero-tick"></div>
+                <div id="bandThumb-${index}" class="eq-thumb-cap" style="top: 50%;"></div>
+            </div>
+            <span class="text-[9px] font-mono-tech font-semibold text-slate-300 tracking-tighter">${FREQ_LABELS[index]}</span>
+        `;
+        container.appendChild(col);
+        attachFaderTouchEvents(col.querySelector(`#bandTrack-${index}`), index);
+    });
+}
+
+function attachFaderTouchEvents(trackEl, index) {
+    if (!trackEl) return;
+    let isDragging = false;
+    let lastTap = 0;
+
+    const updateFromY = (clientY) => {
+        const rect = trackEl.getBoundingClientRect();
+        const relY = Math.max(0, Math.min(rect.height, clientY - rect.top));
+        const ratio = 1 - (relY / rect.height);
+        const gainDb = (ratio * 24) - 12;
+        setBandGain(index, gainDb, true);
+    };
+
+    trackEl.addEventListener('pointerdown', (e) => {
+        const now = Date.now();
+        if (now - lastTap < 280) {
+            setBandGain(index, 0, true);
+            lastTap = 0;
+            return;
+        }
+        lastTap = now;
+        isDragging = true;
+        trackEl.classList.add('active');
+        trackEl.setPointerCapture(e.pointerId);
+        updateFromY(e.clientY);
+    });
+
+    trackEl.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        updateFromY(e.clientY);
+    });
+
+    const endDrag = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        trackEl.classList.remove('active');
+    };
+
+    trackEl.addEventListener('pointerup', endDrag);
+    trackEl.addEventListener('pointercancel', endDrag);
+}
+
+function setBandGain(index, gainDb, showLiveReadout = false) {
+    const clamped = Math.max(-12, Math.min(12, Math.round(gainDb * 2) / 2));
+    state.gains[index] = clamped;
+
+    if (eqFilters[index] && audioCtx) {
+        eqFilters[index].gain.setTargetAtTime(clamped, audioCtx.currentTime, 0.015);
+    }
+
+    const pct = ((12 - clamped) / 24) * 100;
+    const valEl = document.getElementById(`bandVal-${index}`);
+    const fillEl = document.getElementById(`bandFill-${index}`);
+    const thumbEl = document.getElementById(`bandThumb-${index}`);
+
+    if (valEl) {
+        valEl.textContent = clamped > 0 ? `+${clamped.toFixed(0)}` : `${clamped.toFixed(0)}`;
+        valEl.className = `text-[9px] font-mono-tech font-bold ${clamped > 0 ? 'text-cyan-300' : clamped < 0 ? 'text-rose-400' : 'text-slate-400'}`;
+    }
+    if (fillEl) {
+        fillEl.style.top = `${Math.min(50, pct)}%`;
+        fillEl.style.height = `${Math.abs(pct - 50)}%`;
+    }
+    if (thumbEl) {
+        thumbEl.style.top = `${pct}%`;
+    }
+
+    if (showLiveReadout) {
+        const readout = document.getElementById('liveBandReadout');
+        if (readout) {
+            readout.textContent = `${FREQ_LABELS[index]}Hz: ${clamped > 0 ? '+' : ''}${clamped.toFixed(1)} dB`;
+            readout.style.opacity = '1';
+            clearTimeout(readout._hideTimer);
+            readout._hideTimer = setTimeout(() => {
+                readout.style.opacity = '0';
+            }, 1000);
+        }
+    }
+}
+
+/**
+ * Master EQ Gain Control (-12dB to +12dB with - / + Buttons & Vertical Fader)
+ */
+function setMasterEqGain(gainDb) {
+    const clamped = Math.max(-12, Math.min(12, Math.round(gainDb * 2) / 2));
+    state.masterEqGain = clamped;
+
+    if (masterEqPreampNode && audioCtx) {
+        const linearGain = Math.pow(10, clamped / 20);
+        masterEqPreampNode.gain.setTargetAtTime(linearGain, audioCtx.currentTime, 0.015);
+    }
+
+    const pct = ((12 - clamped) / 24) * 100;
+    const valEl = document.getElementById('masterEqVal');
+    const fillEl = document.getElementById('masterEqFill');
+    const thumbEl = document.getElementById('masterEqThumb');
+
+    if (valEl) {
+        valEl.textContent = clamped > 0 ? `+${clamped.toFixed(0)}dB` : `${clamped.toFixed(0)}dB`;
+        valEl.className = `text-[9px] font-mono-tech font-extrabold ${clamped > 0 ? 'text-amber-300' : clamped < 0 ? 'text-rose-300' : 'text-amber-300'}`;
+    }
+    if (fillEl) {
+        fillEl.style.top = `${Math.min(50, pct)}%`;
+        fillEl.style.height = `${Math.abs(pct - 50)}%`;
+    }
+    if (thumbEl) {
+        thumbEl.style.top = `${pct}%`;
+    }
+
+    const readout = document.getElementById('liveBandReadout');
+    if (readout) {
+        readout.textContent = `Master EQ: ${clamped > 0 ? '+' : ''}${clamped.toFixed(1)} dB`;
+        readout.style.opacity = '1';
+        clearTimeout(readout._hideTimer);
+        readout._hideTimer = setTimeout(() => {
+            readout.style.opacity = '0';
+        }, 1000);
+    }
+}
+
+function stepMasterEq(delta) {
+    setMasterEqGain(state.masterEqGain + delta);
+}
+
+function setupMasterEqFader() {
+    const trackEl = document.getElementById('masterEqTrack');
+    if (!trackEl) return;
+
+    let isDragging = false;
+    let lastTapTime = 0;
+
+    const updateFromClientY = (clientY) => {
+        const rect = trackEl.getBoundingClientRect();
+        const relY = Math.max(0, Math.min(rect.height, clientY - rect.top));
+        const ratio = 1 - (relY / rect.height);
+        const db = (ratio * 24) - 12;
+        setMasterEqGain(db);
+    };
+
+    trackEl.addEventListener('pointerdown', (e) => {
+        const now = Date.now();
+        if (now - lastTapTime < 280) {
+            setMasterEqGain(0);
+            lastTapTime = 0;
+            return;
+        }
+        lastTapTime = now;
+        isDragging = true;
+        trackEl.classList.add('active');
+        trackEl.setPointerCapture(e.pointerId);
+        updateFromClientY(e.clientY);
+    });
+
+    trackEl.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        updateFromClientY(e.clientY);
+    });
+
+    const endDrag = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        trackEl.classList.remove('active');
+    };
+
+    trackEl.addEventListener('pointerup', endDrag);
+    trackEl.addEventListener('pointercancel', endDrag);
+}
+
+/**
+ * Left & Right Side Arrows for Smooth 31-Band EQ Scrolling
+ */
+function setupEqSideArrows() {
+    const container = document.getElementById('eqBandsContainer');
+    const leftBtn = document.getElementById('eqSideArrowLeft');
+    const rightBtn = document.getElementById('eqSideArrowRight');
+    if (!container || !leftBtn || !rightBtn) return;
+
+    let holdTimer = null;
+
+    const scrollByStep = (dir) => {
+        container.scrollBy({ left: dir * 176, behavior: 'smooth' });
+    };
+
+    const startHold = (dir) => {
+        scrollByStep(dir);
+        clearInterval(holdTimer);
+        holdTimer = setInterval(() => {
+            container.scrollLeft += dir * 24;
+        }, 30);
+    };
+
+    const stopHold = () => {
+        clearInterval(holdTimer);
+    };
+
+    leftBtn.addEventListener('pointerdown', () => startHold(-1));
+    leftBtn.addEventListener('pointerup', stopHold);
+    leftBtn.addEventListener('pointerleave', stopHold);
+    leftBtn.addEventListener('pointercancel', stopHold);
+
+    rightBtn.addEventListener('pointerdown', () => startHold(1));
+    rightBtn.addEventListener('pointerup', stopHold);
+    rightBtn.addEventListener('pointerleave', stopHold);
+    rightBtn.addEventListener('pointercancel', stopHold);
+}
+
+/**
+ * Karaoke Pitch Shifter Controls
+ */
+function updatePitchShift(val) {
+    const st = Math.max(-12, Math.min(12, parseInt(val, 10) || 0));
+    state.pitchSemitones = st;
+
+    const slider = document.getElementById('pitchSlider');
+    const readout = document.getElementById('pitchSemitoneVal');
+    const keyNote = document.getElementById('pitchKeyNote');
+
+    if (slider) slider.value = st;
+    if (readout) readout.textContent = `${st > 0 ? '+' : ''}${st} st`;
+    if (keyNote) {
+        if (st === 0) keyNote.textContent = 'Original Key (Nada Asli)';
+        else if (st > 0) keyNote.textContent = `Naik +${st} Semitone (Nada Lebih Tinggi)`;
+        else keyNote.textContent = `Turun ${st} Semitone (Nada Lebih Rendah)`;
+    }
+
+    document.querySelectorAll('.pitch-quick-btn').forEach((btn) => {
+        const btnVal = parseInt(btn.textContent.trim(), 10);
+        if (btnVal === st) {
+            btn.classList.add('text-cyan-300', 'border-cyan-400/50');
+            btn.classList.remove('text-slate-200');
+        } else {
+            btn.classList.remove('text-cyan-300', 'border-cyan-400/50');
+            btn.classList.add('text-slate-200');
+        }
+    });
+}
+
+function stepPitch(delta) {
+    updatePitchShift(state.pitchSemitones + delta);
+}
+
+function resetPitchShift() {
+    updatePitchShift(0);
+    showToast('Pitch Shifter direset ke 0 st');
+}
+
+/**
+ * Clarity, Sub-Bass, Stereo Widener & Limiter Controls
+ */
+function updateClarity(val) {
+    state.clarity = parseInt(val, 10);
+    const el = document.getElementById('clarityVal');
+    if (el) el.textContent = `${state.clarity}%`;
+    if (clarityShelfFilter && audioCtx) {
+        clarityShelfFilter.gain.setTargetAtTime((state.clarity / 100) * 8.5, audioCtx.currentTime, 0.02);
+    }
+}
+
+function updateBassBoost(val) {
+    state.bassBoost = parseInt(val, 10);
+    const el = document.getElementById('bassBoostVal');
+    if (el) el.textContent = `${state.bassBoost}%`;
+    if (bassEnhancerFilter && audioCtx) {
+        bassEnhancerFilter.gain.setTargetAtTime((state.bassBoost / 100) * 8.0, audioCtx.currentTime, 0.02);
+    }
+}
+
+function updateStereoWidth(val) {
+    state.stereoWidth = parseInt(val, 10);
+    const el = document.getElementById('stereoWidthVal');
+    if (el) el.textContent = `${state.stereoWidth}%`;
+    if (sideGainNode && audioCtx) {
+        sideGainNode.gain.setTargetAtTime(state.stereoWidth / 100, audioCtx.currentTime, 0.02);
+    }
+}
+
+function toggleLimiter(enabled) {
+    state.limiterEnabled = enabled;
+    const badge = document.getElementById('limiterBadge');
+    if (badge) {
+        badge.className = enabled ? 'text-emerald-400 flex items-center gap-1' : 'text-amber-400 flex items-center gap-1';
+        badge.innerHTML = enabled
+            ? '<i class="fa-solid fa-shield-halved text-[9px]"></i> SAFE LIMITER'
+            : '<i class="fa-solid fa-triangle-exclamation text-[9px]"></i> LIMITER OFF';
+    }
+    if (limiterNode && audioCtx) {
+        limiterNode.threshold.setTargetAtTime(enabled ? -1.5 : 0, audioCtx.currentTime, 0.02);
+        limiterNode.ratio.setTargetAtTime(enabled ? 20 : 1, audioCtx.currentTime, 0.02);
+    }
+}
+
+function updateMasterVolume(val) {
+    const pct = parseInt(val, 10);
+    state.masterVolume = pct / 100;
+    const label = document.getElementById('masterVolumeVal');
+    if (label) label.textContent = `${pct}%`;
+    if (masterGainNode && audioCtx) {
+        masterGainNode.gain.setTargetAtTime(state.masterVolume, audioCtx.currentTime, 0.02);
+    }
+}
+
+function toggleDspBypass() {
+    state.dspEnabled = !state.dspEnabled;
+    const dot = document.getElementById('dspPowerDot');
+    const label = document.getElementById('dspPowerLabel');
+    if (dot) {
+        dot.className = state.dspEnabled
+            ? 'w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]'
+            : 'w-2 h-2 rounded-full bg-slate-500';
+    }
+    if (label) {
+        label.textContent = state.dspEnabled ? 'DSP ON' : 'BYPASS';
+        label.className = state.dspEnabled
+            ? 'text-[11px] font-bold tracking-wide text-cyan-200'
+            : 'text-[11px] font-bold tracking-wide text-slate-400';
+    }
+    if (dryBypassGain && wetDspGain && audioCtx) {
+        dryBypassGain.gain.setTargetAtTime(state.dspEnabled ? 0.0 : 1.0, audioCtx.currentTime, 0.02);
+        wetDspGain.gain.setTargetAtTime(state.dspEnabled ? 1.0 : 0.0, audioCtx.currentTime, 0.02);
+    }
+    showToast(state.dspEnabled ? 'DSP Audio Engine Aktif' : 'DSP Bypass (Suara Asli)');
+}
+
+/**
+ * Pro Studio Presets Management
+ */
+function filterPresets(category) {
+    state.presetFilter = category;
+    document.querySelectorAll('.preset-cat-btn').forEach((btn) => {
+        if (btn.dataset.cat === category) {
+            btn.classList.add('text-cyan-300', 'border-cyan-400/50', 'font-bold');
+            btn.classList.remove('text-slate-300', 'font-semibold');
+        } else {
+            btn.classList.remove('text-cyan-300', 'border-cyan-400/50', 'font-bold');
+            btn.classList.add('text-slate-300', 'font-semibold');
+        }
+    });
+    renderPresetsGrid();
+}
+
+function renderPresetsGrid() {
+    const grid = document.getElementById('presetGrid');
+    if (!grid) return;
+
+    const allPresets = [...BUILTIN_PRESETS, ...state.customPresets];
+    const filtered = state.presetFilter === 'ALL'
+        ? allPresets
+        : allPresets.filter((p) => p.tag === state.presetFilter);
+
+    grid.innerHTML = '';
+    if (filtered.length === 0) {
+        grid.innerHTML = '<div class="col-span-2 text-center py-8 text-xs text-slate-400">Belum ada preset di kategori ini.</div>';
+        return;
+    }
+
+    filtered.forEach((preset) => {
+        const isActive = state.activePreset === preset.name;
+        const isCustom = preset.tag === 'CUSTOM';
+        const card = document.createElement('div');
+        card.role = 'button';
+        card.tabIndex = 0;
+        card.className = `liquid-glass rounded-2xl p-3 text-left transition active:scale-95 touch-manipulation cursor-pointer flex flex-col justify-between ${isActive ? 'border-cyan-400/70 bg-cyan-500/10' : ''}`;
+        card.onclick = () => applyPresetObject(preset);
+
+        card.innerHTML = `
+            <div>
+                <div class="flex items-center justify-between gap-1 mb-1.5">
+                    <span class="text-[9px] font-mono-tech font-bold px-1.5 py-0.5 rounded-md ${isActive ? 'bg-cyan-400/25 text-cyan-200' : 'bg-white/10 text-slate-300'}">${preset.badge || 'CUSTOM'}</span>
+                    <div class="flex items-center gap-1.5">
+                        ${isActive ? '<span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>' : ''}
+                        ${isCustom ? `<button type="button" onclick="deleteCustomPreset(event, '${preset.name.replace(/'/g, "\\'")}')" title="Hapus Preset" class="text-rose-400 hover:text-rose-300 px-1"><i class="fa-solid fa-trash-can text-[10px]"></i></button>` : ''}
+                    </div>
+                </div>
+                <h3 class="text-xs font-bold text-white leading-snug mb-1">${preset.name}</h3>
+                <p class="text-[10px] text-slate-400 line-clamp-2 leading-relaxed">${preset.desc}</p>
+            </div>
+            <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[9px] font-mono-tech text-slate-400">
+                <span>Clarity ${preset.clarity}%</span>
+                <span>Sub ${preset.bass}%</span>
+            </div>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+function deleteCustomPreset(event, name) {
+    event.stopPropagation();
+    state.customPresets = state.customPresets.filter((p) => p.name !== name);
+    localStorage.setItem('aura_dsp_custom_presets', JSON.stringify(state.customPresets));
+    if (state.activePreset === name) {
+        applyPresetByName('Flat (Reference)');
+    } else {
+        renderPresetsGrid();
+    }
+    showToast(`Preset "${name}" dihapus`);
+}
+
+function applyPresetByName(name) {
+    const all = [...BUILTIN_PRESETS, ...state.customPresets];
+    const found = all.find((p) => p.name === name);
+    if (found) applyPresetObject(found);
+}
+
+function applyPresetObject(preset) {
+    state.activePreset = preset.name;
+    preset.gains.forEach((g, idx) => setBandGain(idx, g, false));
+
+    const claritySlider = document.getElementById('claritySlider');
+    const bassSlider = document.getElementById('bassBoostSlider');
+    const widthSlider = document.getElementById('stereoWidthSlider');
+
+    if (claritySlider) claritySlider.value = preset.clarity;
+    if (bassSlider) bassSlider.value = preset.bass;
+    if (widthSlider) widthSlider.value = preset.width;
+
+    updateClarity(preset.clarity);
+    updateBassBoost(preset.bass);
+    updateStereoWidth(preset.width);
+
+    const badge = document.getElementById('activePresetBadge');
+    if (badge) badge.textContent = preset.name;
+
+    renderPresetsGrid();
+    showToast(`Preset: ${preset.name}`);
+}
+
+function openSavePresetModal() {
+    const modal = document.getElementById('savePresetModal');
+    const input = document.getElementById('newPresetNameInput');
+    if (modal) modal.classList.remove('hidden');
+    if (input) {
+        input.value = '';
+        input.focus();
+    }
+}
+
+function closeSavePresetModal() {
+    const modal = document.getElementById('savePresetModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+function confirmSavePreset() {
+    const input = document.getElementById('newPresetNameInput');
+    const name = (input ? input.value.trim() : '') || `Custom Mix #${state.customPresets.length + 1}`;
+    const newPreset = {
+        name,
+        tag: 'CUSTOM',
+        badge: 'USER PRO',
+        desc: 'Kurva kustom pengguna dengan pengaturan FX tersimpan',
+        gains: [...state.gains],
+        clarity: state.clarity,
+        bass: state.bassBoost,
+        width: state.stereoWidth
+    };
+    state.customPresets = state.customPresets.filter((p) => p.name !== name);
+    state.customPresets.push(newPreset);
+    localStorage.setItem('aura_dsp_custom_presets', JSON.stringify(state.customPresets));
+    state.activePreset = name;
+    const badge = document.getElementById('activePresetBadge');
+    if (badge) badge.textContent = name;
+    closeSavePresetModal();
+    renderPresetsGrid();
+    showToast(`Preset "${name}" tersimpan!`);
+}
+
+/**
+ * Navigation Tabs & Expandable FAB Menu
+ */
+function switchTab(tabId, index) {
+    document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.add('hidden'));
+    const target = document.getElementById(`tab-${tabId}`);
+    if (target) target.classList.remove('hidden');
+
+    document.querySelectorAll('.nav-tab-btn').forEach((btn, i) => {
+        if (i === index) btn.classList.add('active');
+        else btn.classList.remove('active');
+    });
+
+    const pill = document.getElementById('navActivePill');
+    if (pill) pill.style.transform = `translateX(${index * 100}%)`;
+}
+
+function toggleFabMenu() {
+    const container = document.getElementById('fabContainer');
+    const btn = document.getElementById('fabMainBtn');
+    if (!container || !btn) return;
+    const isOpen = container.classList.toggle('open');
+    btn.classList.toggle('open', isOpen);
+}
+
+function fabAction(type) {
+    toggleFabMenu();
+    if (type === 'reset') {
+        setMasterEqGain(0);
+        applyPresetByName('Flat (Reference)');
+    } else if (type === 'saved_profiles') {
+        switchTab('presets', 3);
+        filterPresets('CUSTOM');
+        showToast('Menampilkan Saved Profil Kustom');
+    } else if (type === 'save') {
+        openSavePresetModal();
+    } else if (type === 'export') {
+        const payload = JSON.stringify({
+            app: 'Fras-31EQ Studio Pro',
+            preset: state.activePreset,
+            masterEqDb: state.masterEqGain,
+            pitchSemitones: state.pitchSemitones,
+            clarity: state.clarity,
+            bassBoost: state.bassBoost,
+            stereoWidth: state.stereoWidth,
+            bands31: state.gains
+        });
+        const ta = document.createElement('textarea');
+        ta.value = payload;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Konfigurasi Fras-31EQ disalin ke Clipboard!');
+    } else if (type === 'about') {
+        openAboutModal();
+    }
+}
+
+function openAboutModal() {
+    const modal = document.getElementById('aboutAppModal');
+    if (modal) modal.classList.remove('hidden');
+}
+
+function closeAboutModal() {
+    const modal = document.getElementById('aboutAppModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+function showToast(msg) {
+    const toast = document.getElementById('toastNotification');
+    const text = document.getElementById('toastMessage');
+    if (!toast || !text) return;
+    text.textContent = msg;
+    toast.style.opacity = '1';
+    toast.style.transform = 'translate(-50%, 0)';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translate(-50%, -10px)';
+    }, 2000);
+}
+
+/**
+ * FabFilter Pro-Q Style RTA Spectrum Analyzer & Golden EQ Curve
+ */
+let rtaCanvas = null;
+let rtaCtx = null;
+let peakHoldArray = new Float32Array(128);
+
+function setupRtaCanvas() {
+    rtaCanvas = document.getElementById('rtaCanvas');
+    if (!rtaCanvas) return;
+    rtaCtx = rtaCanvas.getContext('2d');
+
+    const resize = () => {
+        const rect = rtaCanvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        rtaCanvas.width = rect.width * dpr;
+        rtaCanvas.height = rect.height * dpr;
+        rtaCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize);
+    requestAnimationFrame(drawRtaLoop);
+}
+
+function freqToX(freq, width) {
+    const minLog = Math.log10(20);
+    const maxLog = Math.log10(20000);
+    return ((Math.log10(freq) - minLog) / (maxLog - minLog)) * width;
+}
+
+function drawRtaLoop() {
+    requestAnimationFrame(drawRtaLoop);
+    if (!rtaCanvas || !rtaCtx) return;
+
+    const w = rtaCanvas.parentElement.clientWidth;
+    const h = rtaCanvas.parentElement.clientHeight;
+    const plotH = h - 16;
+    const midY = plotH * 0.5;
+    const maxSwing = plotH * 0.42;
+
+    rtaCtx.clearRect(0, 0, w, h);
+
+    // Subtle FabFilter Grid Lines
+    rtaCtx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    rtaCtx.lineWidth = 1;
+    [50, 100, 200, 500, 1000, 2000, 5000, 10000].forEach((f) => {
+        const gx = freqToX(f, w);
+        rtaCtx.beginPath();
+        rtaCtx.moveTo(gx, 0);
+        rtaCtx.lineTo(gx, plotH);
+        rtaCtx.stroke();
+    });
+
+    // 0dB Center Reference Line
+    rtaCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    rtaCtx.beginPath();
+    rtaCtx.moveTo(0, midY);
+    rtaCtx.lineTo(w, midY);
+    rtaCtx.stroke();
+
+    // Real-Time FFT Spectrum Area
+    const numPoints = 96;
+    let freqData = null;
+    if (analyserNode && state.isPlaying) {
+        freqData = new Uint8Array(analyserNode.frequencyBinCount);
+        analyserNode.getByteFrequencyData(freqData);
+    }
+
+    rtaCtx.beginPath();
+    rtaCtx.moveTo(0, plotH);
+
+    for (let i = 0; i < numPoints; i++) {
+        const norm = i / (numPoints - 1);
+        const freq = 20 * Math.pow(1000, norm);
+        const x = freqToX(freq, w);
+
+        let mag = 0;
+        if (freqData && audioCtx) {
+            const bin = Math.min(freqData.length - 1, Math.floor((freq / (audioCtx.sampleRate / 2)) * freqData.length));
+            const raw = freqData[bin] / 255;
+            const tilt = 0.72 + norm * 0.55;
+            mag = Math.min(1, raw * tilt);
+        } else {
+            mag = 0.04 + 0.02 * Math.sin(Date.now() * 0.003 + i * 0.3);
+        }
+
+        if (mag > peakHoldArray[i]) peakHoldArray[i] = mag;
+        else peakHoldArray[i] = Math.max(mag, peakHoldArray[i] - 0.008);
+
+        const y = plotH - mag * (plotH * 0.88);
+        rtaCtx.lineTo(x, y);
+    }
+
+    rtaCtx.lineTo(w, plotH);
+    rtaCtx.closePath();
+
+    const specGrad = rtaCtx.createLinearGradient(0, 0, 0, plotH);
+    specGrad.addColorStop(0, 'rgba(34, 211, 238, 0.35)');
+    specGrad.addColorStop(0.6, 'rgba(139, 92, 246, 0.16)');
+    specGrad.addColorStop(1, 'rgba(15, 23, 42, 0.02)');
+    rtaCtx.fillStyle = specGrad;
+    rtaCtx.fill();
+
+    // Peak-Hold Contour Trace
+    rtaCtx.beginPath();
+    for (let i = 0; i < numPoints; i++) {
+        const freq = 20 * Math.pow(1000, i / (numPoints - 1));
+        const x = freqToX(freq, w);
+        const y = plotH - peakHoldArray[i] * (plotH * 0.88);
+        if (i === 0) rtaCtx.moveTo(x, y);
+        else rtaCtx.lineTo(x, y);
+    }
+    rtaCtx.strokeStyle = 'rgba(103, 232, 249, 0.45)';
+    rtaCtx.lineWidth = 1.2;
+    rtaCtx.stroke();
+
+    // Filled EQ Curve tint
+    rtaCtx.beginPath();
+    rtaCtx.moveTo(0, midY);
+    ISO_FREQUENCIES.forEach((freq, idx) => {
+        const x = freqToX(freq, w);
+        const totalGain = state.dspEnabled ? Math.max(-12, Math.min(12, state.gains[idx] + state.masterEqGain)) : 0;
+        const y = midY - (totalGain / 12) * maxSwing;
+        if (idx === 0) {
+            rtaCtx.lineTo(x, y);
+        } else {
+            const prevX = freqToX(ISO_FREQUENCIES[idx - 1], w);
+            const prevGain = state.dspEnabled ? Math.max(-12, Math.min(12, state.gains[idx - 1] + state.masterEqGain)) : 0;
+            const prevY = midY - (prevGain / 12) * maxSwing;
+            const cpX = (prevX + x) * 0.5;
+            rtaCtx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
+        }
+    });
+    rtaCtx.lineTo(w, midY);
+    rtaCtx.closePath();
+
+    const eqGrad = rtaCtx.createLinearGradient(0, 0, 0, plotH);
+    eqGrad.addColorStop(0, 'rgba(250, 204, 21, 0.24)');
+    eqGrad.addColorStop(0.5, 'rgba(250, 204, 21, 0.04)');
+    eqGrad.addColorStop(1, 'rgba(244, 63, 94, 0.20)');
+    rtaCtx.fillStyle = eqGrad;
+    rtaCtx.fill();
+
+    // Bright Golden EQ Response Line
+    rtaCtx.beginPath();
+    ISO_FREQUENCIES.forEach((freq, idx) => {
+        const x = freqToX(freq, w);
+        const totalGain = state.dspEnabled ? Math.max(-12, Math.min(12, state.gains[idx] + state.masterEqGain)) : 0;
+        const y = midY - (totalGain / 12) * maxSwing;
+        if (idx === 0) {
+            rtaCtx.moveTo(x, y);
+        } else {
+            const prevX = freqToX(ISO_FREQUENCIES[idx - 1], w);
+            const prevGain = state.dspEnabled ? Math.max(-12, Math.min(12, state.gains[idx - 1] + state.masterEqGain)) : 0;
+            const prevY = midY - (prevGain / 12) * maxSwing;
+            const cpX = (prevX + x) * 0.5;
+            rtaCtx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
+        }
+    });
+    rtaCtx.strokeStyle = state.dspEnabled ? '#facc15' : 'rgba(148, 163, 184, 0.45)';
+    rtaCtx.lineWidth = 2;
+    rtaCtx.stroke();
+}
+
+// Initialize UI on Window Load
+window.addEventListener('DOMContentLoaded', () => {
+    build31BandUI();
+    setupMasterEqFader();
+    setupEqSideArrows();
+    setupSeekSlider();
+    renderPresetsGrid();
+    setupRtaCanvas();
+});
+</script>
+</body>
+</html>
