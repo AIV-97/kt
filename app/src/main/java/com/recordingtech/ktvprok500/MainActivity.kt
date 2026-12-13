@@ -86,24 +86,24 @@ object KtvDspState {
     var roomSpace by mutableStateOf(15f)       // 0 .. 100 %
     var reverbDecayMs by mutableStateOf(1500f) // 500 .. 3500 ms
 
-    // 14-Band Parametric EQ (Bank A: B1-B7, Bank B: B8-B14)
+    // 14-Band Parametric EQ (TERURUT NAIK SECARA KETAT 45Hz -> 18000Hz AGAR DITERIMA ANDROID DSP)
     val bands = mutableStateListOf(
-        // Bank A (B1 - B7)
-        ParametricBand(1, 60f, 45f, 4.5f, 0.8f),
-        ParametricBand(2, 150f, 110f, 2.0f, 1.2f),
-        ParametricBand(3, 400f, 280f, -2.5f, 1.5f),
-        ParametricBand(4, 1000f, 750f, -1.5f, 1.3f),
-        ParametricBand(5, 3000f, 2200f, 1.5f, 1.2f),
-        ParametricBand(6, 8000f, 6000f, 3.5f, 1.3f),
-        ParametricBand(7, 20000f, 12500f, 4.0f, 0.8f),
-        // Bank B (B8 - B14)
-        ParametricBand(8, 90f, 65f, 2.0f, 1.8f),
-        ParametricBand(9, 250f, 180f, -1.0f, 2.0f),
-        ParametricBand(10, 600f, 450f, -1.0f, 1.8f),
-        ParametricBand(11, 1800f, 1300f, 1.0f, 1.6f),
-        ParametricBand(12, 4800f, 3600f, 2.0f, 1.7f),
-        ParametricBand(13, 11000f, 8500f, 2.5f, 1.6f),
-        ParametricBand(14, 22000f, 15000f, 2.0f, 1.4f)
+        // Bank A (B1 - B7: Low & Low-Mid)
+        ParametricBand(1, 55f, 40f, 3.5f, 0.8f),
+        ParametricBand(2, 95f, 75f, 2.5f, 1.0f),
+        ParametricBand(3, 160f, 125f, 1.0f, 1.2f),
+        ParametricBand(4, 280f, 220f, -2.0f, 1.4f),
+        ParametricBand(5, 500f, 380f, -1.5f, 1.3f),
+        ParametricBand(6, 900f, 680f, -0.5f, 1.2f),
+        ParametricBand(7, 1600f, 1200f, 1.0f, 1.2f),
+        // Bank B (B8 - B14: High-Mid & Treble Air)
+        ParametricBand(8, 2600f, 2100f, 1.5f, 1.3f),
+        ParametricBand(9, 4000f, 3300f, 2.5f, 1.3f),
+        ParametricBand(10, 6000f, 5000f, 2.0f, 1.4f),
+        ParametricBand(11, 8800f, 7400f, 2.5f, 1.4f),
+        ParametricBand(12, 12000f, 10200f, 3.0f, 1.2f),
+        ParametricBand(13, 15500f, 13800f, 2.5f, 1.0f),
+        ParametricBand(14, 20000f, 17500f, 2.0f, 0.9f)
     )
 
     // Panel Tuner Presisi Saat Kenop Diketuk
@@ -119,37 +119,31 @@ object KtvDspState {
 class GlobalKtvAudioEngine {
     private var dynamicsProcessing: DynamicsProcessing? = null
     private var virtualizer: Virtualizer? = null
-    private var envReverb: EnvironmentalReverb? = null
 
     fun startGlobalSession() {
         try {
             release()
             val bandCount = 14
-            // Konfigurasi DynamicsProcessing pada Audio Session 0 (Global Output Android)
+            // Konfigurasi DynamicsProcessing bersih tanpa EnvironmentalReverb (mencegah suara menjerit)
             val config = DynamicsProcessing.Config.Builder(
                 DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
                 2,       // Stereo (L & R)
-                true,    // Pre-EQ aktif
+                false,   // Pre-EQ nonaktif (fokus ke 14-Band Post-EQ)
                 bandCount,
-                true,    // Multi-Band Compressor (MBC) aktif
+                true,    // Multi-Band Compressor (MBC) untuk Punch
                 bandCount,
                 true,    // Post-EQ aktif (14-Band Parametric)
                 bandCount,
                 true     // Output Limiter aktif
             ).build()
 
-            // Session ID = 0 mencegat seluruh audio sistem (YouTube, Spotify, Browser, dll)
-            dynamicsProcessing = DynamicsProcessing(0, 0, config).apply {
+            // Priority tinggi (Int.MAX_VALUE / 2) agar tidak dikalahkan EQ bawaan HP
+            dynamicsProcessing = DynamicsProcessing(1000, 0, config).apply {
                 enabled = KtvDspState.isDspEnabled
             }
 
             // Stereo Widener Global (Session 0)
-            virtualizer = Virtualizer(0, 0).apply {
-                enabled = KtvDspState.isDspEnabled
-            }
-
-            // KTV Room Ambience Global (Session 0)
-            envReverb = EnvironmentalReverb(0, 0).apply {
+            virtualizer = Virtualizer(1000, 0).apply {
                 enabled = KtvDspState.isDspEnabled
             }
 
@@ -163,41 +157,48 @@ class GlobalKtvAudioEngine {
         val dp = dynamicsProcessing ?: return
         try {
             dp.enabled = KtvDspState.isDspEnabled
-            dp.setInputGainAllChannelsTo(KtvDspState.musicPreGainDb)
+            // Pre-gain dikompensasi sedikit agar tidak clipping saat bass dinaikkan
+            val safeInputGain = (KtvDspState.musicPreGainDb - (KtvDspState.subBoostDb * 0.25f)).coerceIn(-15f, 12f)
+            dp.setInputGainAllChannelsTo(safeInputGain)
 
-            // Terapkan 14-Band Post-EQ + Sub-Bass & Clarity Boost
+            // Terapkan 14-Band Post-EQ (cutoffFrequency sudah terurut naik ketat B1..B14)
             KtvDspState.bands.forEachIndexed { index, band ->
                 var finalGain = band.gainDb
-                if (band.centerFreq <= KtvDspState.subFreqHz + 25f) {
-                    finalGain += KtvDspState.subBoostDb * 0.65f
+                if (band.centerFreq <= KtvDspState.subFreqHz + 30f) {
+                    finalGain += KtvDspState.subBoostDb * 0.75f
                 }
-                if (band.centerFreq in 2200f..4500f) {
-                    finalGain += KtvDspState.clarityDb * 0.5f
+                if (band.centerFreq in 2000f..5200f) {
+                    finalGain += KtvDspState.clarityDb * 0.55f
+                }
+                // Tambah kehangatan mid-bass halus jika Space dinaikkan
+                if (band.centerFreq in 180f..400f && KtvDspState.roomSpace > 0f) {
+                    finalGain += (KtvDspState.roomSpace / 100f) * 2.0f
                 }
                 finalGain = finalGain.coerceIn(-15f, 15f)
 
                 val eqBand = DynamicsProcessing.EqBand(true, band.cutoffFreq, finalGain)
                 dp.setPostEqBandAllChannelsTo(index, eqBand)
 
-                // Multi-band Punch Compressor
-                val ratio = 1.0f + (KtvDspState.punchRatio / 100f) * 3.5f
+                // Multi-band Punch Compressor (postGain = 0f agar tidak menjerit/distorsi!)
+                val punchActive = KtvDspState.punchRatio > 5f
+                val ratio = 1.0f + (KtvDspState.punchRatio / 100f) * 3.0f
                 val mbcBand = DynamicsProcessing.MbcBand(
-                    true,
+                    punchActive,
                     band.cutoffFreq,
-                    8f,
+                    10f,
                     120f,
                     ratio,
-                    -18f,
-                    6f,
-                    0f,
-                    0f,
+                    -16f,
+                    8f,
+                    0f,   // PreGain 0dB
+                    0f,   // PostGain 0dB (PENTING: mencegah suara melengking/clipping)
                     0f,
                     0f
                 )
                 dp.setMbcBandAllChannelsTo(index, mbcBand)
             }
 
-            // Output Limiter Anti-Distorsi
+            // Output Limiter Anti-Distorsi & Anti-Clipping
             val limiter = DynamicsProcessing.Limiter(
                 true,
                 KtvDspState.isLimiterEnabled,
@@ -205,25 +206,18 @@ class GlobalKtvAudioEngine {
                 1f,
                 60f,
                 if (KtvDspState.isLimiterEnabled) 20f else 1f,
-                -1.0f,
+                -1.5f,
                 0f
             )
             dp.setLimiterAllChannelsTo(limiter)
 
-            // Stereo Widener
+            // Stereo Widener (maksimal 75% agar fase stereo tetap bersih & tidak melengking)
             virtualizer?.let { virt ->
                 virt.enabled = KtvDspState.isDspEnabled && KtvDspState.stereoWide > 0f
                 if (virt.strengthSupported) {
-                    virt.setStrength((KtvDspState.stereoWide * 10f).toInt().toShort())
+                    val safeStrength = (KtvDspState.stereoWide * 7.5f).toInt().coerceIn(0, 750).toShort()
+                    virt.setStrength(safeStrength)
                 }
-            }
-
-            // KTV Room Space Reverb
-            envReverb?.let { rev ->
-                rev.enabled = KtvDspState.isDspEnabled && KtvDspState.roomSpace > 0f
-                rev.decayTime = KtvDspState.reverbDecayMs.toInt()
-                val roomLevelMb = (-4000 + (KtvDspState.roomSpace / 100f) * 3200).toInt().toShort()
-                rev.roomLevel = roomLevelMb
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -234,12 +228,10 @@ class GlobalKtvAudioEngine {
         try {
             dynamicsProcessing?.release()
             virtualizer?.release()
-            envReverb?.release()
         } catch (_: Exception) {
         }
         dynamicsProcessing = null
         virtualizer = null
-        envReverb = null
     }
 }
 
@@ -723,6 +715,7 @@ fun KtvProK500PortraitScreen(onSyncDsp: () -> Unit) {
                 onValueChange = { newVal ->
                     KtvDspState.selectedTunerValue = newVal
                     KtvDspState.onTunerValueChanged?.invoke(newVal)
+                    onSyncDsp()
                 },
                 onClose = { KtvDspState.selectedTunerTitle = null }
             )
@@ -947,25 +940,25 @@ fun applyPreset(code: String) {
         "U1" -> {
             KtvDspState.activePreset = "U1: KTV MUSIC"
             KtvDspState.subBoostDb = 4.5f
-            KtvDspState.stereoWide = 55f
+            KtvDspState.stereoWide = 50f
             KtvDspState.clarityDb = 3.0f
-            val gains = listOf(4.5f, 2.0f, -2.5f, -1.5f, 1.5f, 3.5f, 4.0f)
+            val gains = listOf(3.5f, 2.5f, 1.0f, -2.0f, -1.5f, -0.5f, 1.0f, 1.5f, 2.5f, 2.0f, 2.5f, 3.0f, 2.5f, 2.0f)
             gains.forEachIndexed { i, g -> KtvDspState.bands[i] = KtvDspState.bands[i].copy(gainDb = g) }
         }
         "U2" -> {
             KtvDspState.activePreset = "U2: CLUB SUB"
-            KtvDspState.subBoostDb = 9.5f
-            KtvDspState.stereoWide = 75f
-            KtvDspState.clarityDb = 4.5f
-            val gains = listOf(8.0f, 4.5f, -3.5f, -2.0f, 1.0f, 4.5f, 5.5f)
+            KtvDspState.subBoostDb = 8.5f
+            KtvDspState.stereoWide = 65f
+            KtvDspState.clarityDb = 4.0f
+            val gains = listOf(7.0f, 5.5f, 3.0f, -3.0f, -2.0f, -1.0f, 0.5f, 1.5f, 3.5f, 3.0f, 3.5f, 4.5f, 4.0f, 3.0f)
             gains.forEachIndexed { i, g -> KtvDspState.bands[i] = KtvDspState.bands[i].copy(gainDb = g) }
         }
         "U3" -> {
             KtvDspState.activePreset = "U3: HI-FI FLAT"
             KtvDspState.subBoostDb = 1.5f
-            KtvDspState.stereoWide = 35f
+            KtvDspState.stereoWide = 30f
             KtvDspState.clarityDb = 1.5f
-            val gains = listOf(1.5f, 0.5f, -0.5f, 0.0f, 0.5f, 1.5f, 2.0f)
+            val gains = listOf(1.5f, 1.0f, 0.5f, -0.5f, 0.0f, 0.0f, 0.5f, 0.5f, 1.0f, 1.0f, 1.5f, 2.0f, 1.5f, 1.0f)
             gains.forEachIndexed { i, g -> KtvDspState.bands[i] = KtvDspState.bands[i].copy(gainDb = g) }
         }
     }
