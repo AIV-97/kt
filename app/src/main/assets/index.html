@@ -346,6 +346,7 @@
                     <span id="limiterBadge" class="text-emerald-400 flex items-center gap-1">
                         <i class="fa-solid fa-shield-halved text-[9px]"></i> SAFE LIMITER
                     </span>
+                    <span id="globalDspBadge" class="hidden text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">GLOBAL EQ</span>
                 </div>
             </div>
         </div>
@@ -1469,6 +1470,7 @@ function setBandGain(index, gainDb, showLiveReadout = false) {
     if (eqFilters[index] && audioCtx) {
         eqFilters[index].gain.setTargetAtTime(clamped, audioCtx.currentTime, 0.015);
     }
+    syncNativeAndroidDsp();
 
     const pct = ((12 - clamped) / 24) * 100;
     const valEl = document.getElementById(`bandVal-${index}`);
@@ -1511,6 +1513,7 @@ function setMasterEqGain(gainDb) {
         const linearGain = Math.pow(10, clamped / 20);
         masterEqPreampNode.gain.setTargetAtTime(linearGain, audioCtx.currentTime, 0.015);
     }
+    syncNativeAndroidDsp();
 
     const pct = ((12 - clamped) / 24) * 100;
     const valEl = document.getElementById('masterEqVal');
@@ -1676,6 +1679,7 @@ function updateClarity(val) {
     if (clarityShelfFilter && audioCtx) {
         clarityShelfFilter.gain.setTargetAtTime((state.clarity / 100) * 8.5, audioCtx.currentTime, 0.02);
     }
+    syncNativeAndroidDsp();
 }
 
 function updateBassBoost(val) {
@@ -1685,6 +1689,7 @@ function updateBassBoost(val) {
     if (bassEnhancerFilter && audioCtx) {
         bassEnhancerFilter.gain.setTargetAtTime((state.bassBoost / 100) * 8.0, audioCtx.currentTime, 0.02);
     }
+    syncNativeAndroidDsp();
 }
 
 function updateStereoWidth(val) {
@@ -1694,6 +1699,7 @@ function updateStereoWidth(val) {
     if (sideGainNode && audioCtx) {
         sideGainNode.gain.setTargetAtTime(state.stereoWidth / 100, audioCtx.currentTime, 0.02);
     }
+    syncNativeAndroidDsp();
 }
 
 function toggleLimiter(enabled) {
@@ -1709,6 +1715,7 @@ function toggleLimiter(enabled) {
         limiterNode.threshold.setTargetAtTime(enabled ? -1.5 : 0, audioCtx.currentTime, 0.02);
         limiterNode.ratio.setTargetAtTime(enabled ? 20 : 1, audioCtx.currentTime, 0.02);
     }
+    syncNativeAndroidDsp();
 }
 
 function updateMasterVolume(val) {
@@ -1740,7 +1747,27 @@ function toggleDspBypass() {
         dryBypassGain.gain.setTargetAtTime(state.dspEnabled ? 0.0 : 1.0, audioCtx.currentTime, 0.02);
         wetDspGain.gain.setTargetAtTime(state.dspEnabled ? 1.0 : 0.0, audioCtx.currentTime, 0.02);
     }
+    syncNativeAndroidDsp();
     showToast(state.dspEnabled ? 'DSP Audio Engine Aktif' : 'DSP Bypass (Suara Asli)');
+}
+
+/**
+ * Bridge Sync ke Native Android Global DSP Service (YouTube, Spotify, dll.)
+ */
+function syncNativeAndroidDsp() {
+    if (window.AndroidDSP && typeof window.AndroidDSP.syncGlobalDsp === 'function') {
+        try {
+            window.AndroidDSP.syncGlobalDsp(
+                state.dspEnabled,
+                state.limiterEnabled,
+                state.masterEqGain,
+                state.clarity,
+                state.bassBoost,
+                state.stereoWidth,
+                JSON.stringify(state.gains)
+            );
+        } catch (err) {}
+    }
 }
 
 /**
@@ -2031,6 +2058,8 @@ function drawRtaLoop() {
     // Real-Time FFT Spectrum Area
     const numPoints = 96;
     let freqData = null;
+    const hasNativeFft = Array.isArray(window._nativeRtaBins) && window._nativeRtaBins.length > 0 && (Date.now() - (window._nativeRtaTime || 0) < 600);
+
     if (analyserNode && state.isPlaying) {
         freqData = new Uint8Array(analyserNode.frequencyBinCount);
         analyserNode.getByteFrequencyData(freqData);
@@ -2050,6 +2079,9 @@ function drawRtaLoop() {
             const raw = freqData[bin] / 255;
             const tilt = 0.72 + norm * 0.55;
             mag = Math.min(1, raw * tilt);
+        } else if (hasNativeFft) {
+            const nIdx = Math.min(window._nativeRtaBins.length - 1, Math.floor(norm * window._nativeRtaBins.length));
+            mag = Math.min(1, window._nativeRtaBins[nIdx] * 1.15);
         } else {
             mag = 0.04 + 0.02 * Math.sin(Date.now() * 0.003 + i * 0.3);
         }
@@ -2127,12 +2159,23 @@ function drawRtaLoop() {
             rtaCtx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
         }
     });
-    rtaCtx.strokeStyle = state.dspEnabled ? '#facc15' : 'rgba(148, 163, 184, 0.45)';
-    rtaCtx.lineWidth = 2;
+    rtaCtx.strokeStyle = state.dspEnabled ? '#facc15' : 'rgba(148, 163, 184, 0.5)';
+    rtaCtx.lineWidth = 2.2;
+    rtaCtx.shadowColor = state.dspEnabled ? 'rgba(250, 204, 21, 0.65)' : 'transparent';
+    rtaCtx.shadowBlur = 8;
     rtaCtx.stroke();
+    rtaCtx.shadowBlur = 0;
 }
 
-// Initialize UI on Window Load
+// Receiver data spektrum FFT langsung dari Android Visualizer (YouTube, Spotify, dll.)
+window.updateNativeRta = function(binsArray) {
+    window._nativeRtaBins = binsArray;
+    window._nativeRtaTime = Date.now();
+};
+
+/**
+ * Initialize All UI Components on Load
+ */
 window.addEventListener('DOMContentLoaded', () => {
     build31BandUI();
     setupMasterEqFader();
@@ -2140,6 +2183,12 @@ window.addEventListener('DOMContentLoaded', () => {
     setupSeekSlider();
     renderPresetsGrid();
     setupRtaCanvas();
+
+    if (window.AndroidDSP) {
+        const badge = document.getElementById('globalDspBadge');
+        if (badge) badge.classList.remove('hidden');
+        syncNativeAndroidDsp();
+    }
 });
 </script>
 </body>
