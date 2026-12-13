@@ -124,6 +124,7 @@ class MainActivity : AppCompatActivity() {
                         }
                         return true
                     }
+                    // Izinkan embed YouTube Karaoke dimuat di dalam WebView agar audio melewati DSP Pitch Shifter
                     return false
                 }
             }
