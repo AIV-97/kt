@@ -1,4 +1,4 @@
-package com.fras31eq.studiopro
+package com.fraschze97.fras31eq
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -9,38 +9,30 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.media.audiofx.Visualizer
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-
-import android.os.Build
-import android.os.Bundle
-import android.os.IBinder
-import android.webkit.JavascriptInterface
-import android.webkit.WebChromeClient
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import androidx.activity.ComponentActivity
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import org.json.JSONArray
 import kotlin.math.hypot
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var dspService: FrasDspService? = null
     private var isServiceBound = false
     private var visualizer: Visualizer? = null
@@ -50,12 +42,30 @@ class MainActivity : ComponentActivity() {
             val localBinder = binder as? FrasDspService.LocalBinder
             dspService = localBinder?.getService()
             isServiceBound = true
+            runOnUiThread {
+                if (::webView.isInitialized) {
+                    webView.evaluateJavascript("if(typeof syncNativeAndroidDsp==='function'){syncNativeAndroidDsp();}", null)
+                }
+            }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
             dspService = null
             isServiceBound = false
         }
+    }
+
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data
+        val results: Array<Uri>? = if (result.resultCode == RESULT_OK && data != null) {
+            data.data?.let { arrayOf(it) }
+        } else {
+            null
+        }
+        filePathCallback?.onReceiveValue(results)
+        filePathCallback = null
     }
 
     private val permissionLauncher = registerForActivityResult(
@@ -70,6 +80,10 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.statusBarColor = Color.parseColor("#060811")
+        window.navigationBarColor = Color.parseColor("#060811")
 
         try {
             val rootContainer = FrameLayout(this).apply {
@@ -98,12 +112,40 @@ class MainActivity : ComponentActivity() {
                 allowContentAccess = true
                 mediaPlaybackRequiresUserGesture = false
                 cacheMode = WebSettings.LOAD_DEFAULT
-                useWideViewPort = true
-                loadWithOverviewMode = true
+                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             }
 
-            webView.webViewClient = WebViewClient()
-            webView.webChromeClient = WebChromeClient()
+            webView.webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                    if (url != null && (url.startsWith("https://t.me") || url.startsWith("https://www.tiktok.com"))) {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        } catch (_: Exception) {
+                        }
+                        return true
+                    }
+                    return false
+                }
+            }
+
+            webView.webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(
+                    webView: WebView?,
+                    filePathCallback: ValueCallback<Array<Uri>>?,
+                    fileChooserParams: FileChooserParams?
+                ): Boolean {
+                    this@MainActivity.filePathCallback?.onReceiveValue(null)
+                    this@MainActivity.filePathCallback = filePathCallback
+
+                    val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "audio/*"
+                    }
+                    fileChooserLauncher.launch(Intent.createChooser(intent, "Pilih File Audio"))
+                    return true
+                }
+            }
+
             webView.addJavascriptInterface(AndroidDspBridge(), "AndroidDSP")
             webView.loadUrl("file:///android_asset/index.html")
         } catch (e: Exception) {
@@ -125,7 +167,6 @@ class MainActivity : ComponentActivity() {
                 bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE)
             }
         } catch (_: Exception) {
-            // Fallback: Bind saja tanpa foreground jika dibatasi oleh OS
             try {
                 val serviceIntent = Intent(this, FrasDspService::class.java)
                 if (!isServiceBound) {
@@ -162,68 +203,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        // Start & Bind Foreground Global DSP Service
-        val serviceIntent = Intent(this, FrasDspService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(serviceIntent)
-        } else {
-            startService(serviceIntent)
-        }
-        bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE)
-
-        // Configure WebView
-        webView = WebView(this)
-        setContentView(webView)
-
-        webView.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            databaseEnabled = true
-            allowFileAccess = true
-            allowContentAccess = true
-            mediaPlaybackRequiresUserGesture = false
-            cacheMode = WebSettings.LOAD_DEFAULT
-            useWideViewPort = true
-            loadWithOverviewMode = true
-        }
-
-        webView.webViewClient = WebViewClient()
-        webView.webChromeClient = WebChromeClient()
-        webView.addJavascriptInterface(AndroidDspBridge(), "AndroidDSP")
-        webView.loadUrl("file:///android_asset/index.html")
-
-        requestRequiredPermissions()
-    }
-
-    private fun requestRequiredPermissions() {
-        val needed = mutableListOf<String>()
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            needed.add(Manifest.permission.RECORD_AUDIO)
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                needed.add(Manifest.permission.READ_MEDIA_AUDIO)
-            }
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                needed.add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        } else {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                needed.add(Manifest.permission.READ_EXTERNAL_STORAGE)
-            }
-        }
-
-        if (needed.isNotEmpty()) {
-            permissionLauncher.launch(needed.toTypedArray())
-        } else {
-            setupGlobalRtaVisualizer()
-        }
-    }
-
     private fun setupGlobalRtaVisualizer() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             return
@@ -248,8 +227,10 @@ class MainActivity : ComponentActivity() {
                             normalized[i] = mag.coerceIn(0f, 1f)
                         }
                         val jsonBins = normalized.joinToString(prefix = "[", postfix = "]")
-                        webView.post {
-                            webView.evaluateJavascript("if(window.updateNativeRta){window.updateNativeRta($jsonBins);}", null)
+                        if (::webView.isInitialized) {
+                            webView.post {
+                                webView.evaluateJavascript("if(window.updateNativeRta){window.updateNativeRta($jsonBins);}", null)
+                            }
                         }
                     }
                 }, Visualizer.getMaxCaptureRate() / 2, false, true)
@@ -304,5 +285,14 @@ class MainActivity : ComponentActivity() {
             isServiceBound = false
         }
         super.onDestroy()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (::webView.isInitialized && webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            super.onBackPressed()
+        }
     }
 }
