@@ -75,9 +75,9 @@ object KtvDspState {
     var activeBank by mutableStateOf(0) // 0 = Bank A (B1-B7), 1 = Bank B (B8-B14)
 
     // 3 Kenop Utama
-    var subBoostDb by mutableStateOf(4.5f)     // 0 .. 15 dB
-    var stereoWide by mutableStateOf(55f)      // 0 .. 100 %
-    var musicPreGainDb by mutableStateOf(0f)   // -12 .. +12 dB
+    var subBoostDb by mutableStateOf(3.0f)     // 0 .. 12 dB (Aman untuk speaker)
+    var stereoWide by mutableStateOf(35f)      // 0 .. 100 %
+    var musicPreGainDb by mutableStateOf(0f)   // -24 .. 0 dB (Attenuator murni, tidak pernah melebihi volume asli HP)
 
     // Trimmer Sub & KTV Room Space
     var subFreqHz by mutableStateOf(65f)       // 35 .. 120 Hz
@@ -124,27 +124,28 @@ class GlobalKtvAudioEngine {
         try {
             release()
             val bandCount = 14
-            // Konfigurasi DynamicsProcessing bersih tanpa EnvironmentalReverb (mencegah suara menjerit)
+            // MURNI EQUALIZER (Post-EQ saja): MBC & Limiter dimatikan agar chip audio Android
+            // TIDAK melakukan auto-boost volume yang dapat merusak speaker!
             val config = DynamicsProcessing.Config.Builder(
                 DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
-                2,       // Stereo (L & R)
-                false,   // Pre-EQ nonaktif (fokus ke 14-Band Post-EQ)
+                2,          // Stereo (L & R)
+                false,      // Pre-EQ nonaktif
                 bandCount,
-                true,    // Multi-Band Compressor (MBC) untuk Punch
+                false,      // MBC nonaktif (mencegah auto-loudness boost bawaan hardware)
                 bandCount,
-                true,    // Post-EQ aktif (14-Band Parametric)
+                true,       // Post-EQ aktif (14-Band Parametric Equalizer murni)
                 bandCount,
-                true     // Output Limiter aktif
+                false       // Limiter hardware nonaktif (mencegah make-up gain berlebih)
             ).build()
 
-            // Priority tinggi (Int.MAX_VALUE / 2) agar tidak dikalahkan EQ bawaan HP
-            dynamicsProcessing = DynamicsProcessing(1000, 0, config).apply {
+            // Priority standar (0) agar menyatu alami dengan mixer audio bawaan sistem
+            dynamicsProcessing = DynamicsProcessing(0, 0, config).apply {
                 enabled = KtvDspState.isDspEnabled
             }
 
-            // Stereo Widener Global (Session 0)
-            virtualizer = Virtualizer(1000, 0).apply {
-                enabled = KtvDspState.isDspEnabled
+            // Stereo Widener halus
+            virtualizer = Virtualizer(0, 0).apply {
+                enabled = KtvDspState.isDspEnabled && KtvDspState.stereoWide > 0f
             }
 
             updateAllParameters()
@@ -157,65 +158,47 @@ class GlobalKtvAudioEngine {
         val dp = dynamicsProcessing ?: return
         try {
             dp.enabled = KtvDspState.isDspEnabled
-            // Pre-gain dikompensasi sedikit agar tidak clipping saat bass dinaikkan
-            val safeInputGain = (KtvDspState.musicPreGainDb - (KtvDspState.subBoostDb * 0.25f)).coerceIn(-15f, 12f)
-            dp.setInputGainAllChannelsTo(safeInputGain)
 
-            // Terapkan 14-Band Post-EQ (cutoffFrequency sudah terurut naik ketat B1..B14)
+            // Hitung puncak kenaikan EQ (positive peak) untuk kompensasi headroom otomatis
+            // agar total keluaran TIDAK PERNAH melebihi volume asli HP!
+            var maxPositiveBoost = 0f
+            val computedGains = FloatArray(14)
+
             KtvDspState.bands.forEachIndexed { index, band ->
                 var finalGain = band.gainDb
                 if (band.centerFreq <= KtvDspState.subFreqHz + 30f) {
-                    finalGain += KtvDspState.subBoostDb * 0.75f
+                    finalGain += KtvDspState.subBoostDb * 0.65f
                 }
                 if (band.centerFreq in 2000f..5200f) {
-                    finalGain += KtvDspState.clarityDb * 0.55f
+                    finalGain += KtvDspState.clarityDb * 0.5f
                 }
-                // Tambah kehangatan mid-bass halus jika Space dinaikkan
                 if (band.centerFreq in 180f..400f && KtvDspState.roomSpace > 0f) {
-                    finalGain += (KtvDspState.roomSpace / 100f) * 2.0f
+                    finalGain += (KtvDspState.roomSpace / 100f) * 1.5f
                 }
-                finalGain = finalGain.coerceIn(-15f, 15f)
-
-                val eqBand = DynamicsProcessing.EqBand(true, band.cutoffFreq, finalGain)
-                dp.setPostEqBandAllChannelsTo(index, eqBand)
-
-                // Multi-band Punch Compressor (postGain = 0f agar tidak menjerit/distorsi!)
-                val punchActive = KtvDspState.punchRatio > 5f
-                val ratio = 1.0f + (KtvDspState.punchRatio / 100f) * 3.0f
-                val mbcBand = DynamicsProcessing.MbcBand(
-                    punchActive,
-                    band.cutoffFreq,
-                    10f,
-                    120f,
-                    ratio,
-                    -16f,
-                    8f,
-                    0f,   // PreGain 0dB
-                    0f,   // PostGain 0dB (PENTING: mencegah suara melengking/clipping)
-                    0f,
-                    0f
-                )
-                dp.setMbcBandAllChannelsTo(index, mbcBand)
+                finalGain = finalGain.coerceIn(-15f, 12f)
+                computedGains[index] = finalGain
+                if (finalGain > maxPositiveBoost) {
+                    maxPositiveBoost = finalGain
+                }
             }
 
-            // Output Limiter Anti-Distorsi & Anti-Clipping
-            val limiter = DynamicsProcessing.Limiter(
-                true,
-                KtvDspState.isLimiterEnabled,
-                0,
-                1f,
-                60f,
-                if (KtvDspState.isLimiterEnabled) 20f else 1f,
-                -1.5f,
-                0f
-            )
-            dp.setLimiterAllChannelsTo(limiter)
+            // Auto-Headroom: jika ada band yang dinaikkan +6dB, inputGain otomatis diturunkan -6dB
+            // ditambah batas maksimal PRE-GAIN <= 0dB (aman 100% untuk speaker)
+            val safeInputGain = (KtvDspState.musicPreGainDb.coerceAtMost(0f) - maxPositiveBoost)
+                .coerceIn(-24f, 0f)
+            dp.setInputGainAllChannelsTo(safeInputGain)
 
-            // Stereo Widener (maksimal 75% agar fase stereo tetap bersih & tidak melengking)
+            // Terapkan 14-Band Post-EQ murni
+            KtvDspState.bands.forEachIndexed { index, band ->
+                val eqBand = DynamicsProcessing.EqBand(true, band.cutoffFreq, computedGains[index])
+                dp.setPostEqBandAllChannelsTo(index, eqBand)
+            }
+
+            // Stereo Widener halus (maksimal 50% agar tidak mengubah loudness)
             virtualizer?.let { virt ->
                 virt.enabled = KtvDspState.isDspEnabled && KtvDspState.stereoWide > 0f
                 if (virt.strengthSupported) {
-                    val safeStrength = (KtvDspState.stereoWide * 7.5f).toInt().coerceIn(0, 750).toShort()
+                    val safeStrength = (KtvDspState.stereoWide * 5.0f).toInt().coerceIn(0, 500).toShort()
                     virt.setStrength(safeStrength)
                 }
             }
@@ -518,7 +501,7 @@ fun KtvProK500PortraitScreen(onSyncDsp: () -> Unit) {
                     RotaryHardwareKnob(
                         label = "SUB BASS",
                         value = KtvDspState.subBoostDb,
-                        range = 0f..15f,
+                        range = 0f..12f,
                         size = 48.dp,
                         isTrimmer = false,
                         accentColor = Color(0xFFFFAA00),
@@ -542,13 +525,13 @@ fun KtvProK500PortraitScreen(onSyncDsp: () -> Unit) {
                         }
                     )
                     RotaryHardwareKnob(
-                        label = "PRE-GAIN",
+                        label = "ATTEN / VOL",
                         value = KtvDspState.musicPreGainDb,
-                        range = -10f..10f,
+                        range = -24f..0f,
                         size = 48.dp,
                         isTrimmer = false,
                         accentColor = Color(0xFF00FF66),
-                        displayText = "${if (KtvDspState.musicPreGainDb > 0) "+" else ""}${KtvDspState.musicPreGainDb.toInt()}dB",
+                        displayText = "${KtvDspState.musicPreGainDb.toInt()}dB",
                         onValueChange = {
                             KtvDspState.musicPreGainDb = it
                             onSyncDsp()

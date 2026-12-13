@@ -11,8 +11,24 @@ android {
         applicationId = "com.recordingtech.ktvprok500"
         minSdk = 28 // Android 9+ (Wajib untuk API DynamicsProcessing Multi-Band PEQ)
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 2
+        versionName = "1.${System.getenv("GITHUB_RUN_NUMBER") ?: "1"}"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = file("ktv-release.jks")
+            storePassword = "ktvprok500password"
+            keyAlias = "ktvprok500"
+            keyPassword = "ktvprok500password"
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
 
     compileOptions {
