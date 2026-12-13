@@ -184,7 +184,7 @@
         .eq-track-wrapper {
             position: relative;
             width: 34px;
-            height: 158px;
+            height: 176px;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -253,31 +253,31 @@
             box-shadow: 0 0 18px rgba(34, 211, 238, 0.95);
         }
 
-        /* Physical Analog Mixer Rotary Knob */
+        /* Physical Mixer Rotary Knob Styling */
         .mixer-knob-dial {
-            width: 38px;
-            height: 38px;
+            width: 44px;
+            height: 44px;
             border-radius: 50%;
-            background: radial-gradient(circle at 30% 30%, #334155 0%, #0f172a 75%, #020617 100%);
+            background: radial-gradient(circle at 32% 28%, rgba(51, 65, 85, 0.95), rgba(10, 15, 28, 0.98));
             border: 1.5px solid rgba(255, 255, 255, 0.22);
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.7), inset 0 1px 2px rgba(255, 255, 255, 0.25);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65), inset 0 2px 3px rgba(255, 255, 255, 0.18);
             position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .mixer-knob-pointer {
             position: absolute;
-            top: 3px;
+            top: 4px;
             left: 50%;
+            transform: translateX(-50%);
             width: 3px;
             height: 11px;
-            margin-left: -1.5px;
             border-radius: 999px;
-            transform-origin: 50% 16px;
-            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            background: var(--knob-color, #22d3ee);
+            box-shadow: 0 0 8px var(--knob-color, #22d3ee);
         }
 
         /* Floating Bottom Navigation */
@@ -302,7 +302,7 @@
 
         /* Expandable FAB Speed Dial */
         .fab-main-btn {
-            background: linear-gradient(135deg, rgba(34, 211, 238, 0.9) 0%, rgba(139, 92, 246, 0.92) 100%);
+            background: linear-gradient(135deg, rgba(34, 211, 238, 0.92) 0%, rgba(139, 92, 246, 0.94) 100%);
             backdrop-filter: blur(16px);
             border: 1px solid rgba(255, 255, 255, 0.45);
             box-shadow: 0 10px 28px rgba(34, 211, 238, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.6);
@@ -352,8 +352,8 @@
     <div class="ambient-orb orb-2"></div>
     <div class="ambient-orb orb-3"></div>
 
-    <!-- Android Status & App Header (Pinned Top, Shrink-0) -->
-    <header class="relative z-20 shrink-0 px-4 pt-3 pb-2 flex items-center justify-between bg-slate-950/40 backdrop-blur-md border-b border-white/5">
+    <!-- Android Status & App Header (Pinned Top) -->
+    <header class="relative z-20 shrink-0 px-4 pt-3 pb-2 flex items-center justify-between bg-slate-950/45 backdrop-blur-md border-b border-white/5">
         <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-9 h-9 rounded-2xl liquid-pill flex items-center justify-center relative overflow-hidden shrink-0">
                 <div class="absolute inset-0 bg-gradient-to-tr from-cyan-500/30 to-violet-500/30"></div>
@@ -361,46 +361,52 @@
             </div>
             <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
-                    <h1 class="text-sm font-extrabold tracking-tight text-white">Fras-31EQ</h1>
-                    <span class="text-[9px] font-mono-tech font-bold px-1.5 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">STUDIO PRO</span>
+                    <h1 class="text-sm font-extrabold tracking-tight text-white truncate">Fras-31EQ</h1>
+                    <span class="text-[9px] font-mono-tech font-bold px-1.5 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 shrink-0">STUDIO PRO</span>
                 </div>
-                <div class="flex items-center gap-1.5 text-[10px] font-mono-tech text-slate-400 truncate">
-                    <span class="flex items-center gap-1">
+                <div class="flex items-center gap-1.5 text-[10px] font-mono-tech text-slate-400">
+                    <span class="flex items-center gap-1 shrink-0">
                         <span id="engineLed" class="w-1.5 h-1.5 rounded-full bg-emerald-400 led-active"></span>
                         48kHz/24b
                     </span>
                     <span>•</span>
-                    <span id="limiterBadge" class="text-emerald-400 flex items-center gap-1">
+                    <span id="limiterBadge" class="text-emerald-400 flex items-center gap-1 truncate">
                         <i class="fa-solid fa-shield-halved text-[9px]"></i> SAFE LIMITER
                     </span>
-                    <span id="globalDspBadge" class="hidden text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">GLOBAL EQ</span>
+                    <span id="globalDspBadge" class="hidden text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">GLOBAL EQ</span>
                 </div>
             </div>
         </div>
 
         <!-- Master DSP Power Bypass Switch -->
-        <button id="dspPowerBtn" onclick="toggleDspBypass()" class="liquid-pill px-3 py-1.5 rounded-2xl flex items-center gap-2 transition active:scale-95 shrink-0 cursor-pointer">
+        <button type="button" id="dspPowerBtn" onclick="toggleDspBypass()" class="liquid-pill px-3 py-1.5 rounded-2xl flex items-center gap-2 transition active:scale-95 shrink-0">
             <span id="dspPowerDot" class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
             <span id="dspPowerLabel" class="text-[11px] font-bold tracking-wide text-cyan-200">DSP ON</span>
         </button>
     </header>
 
-    <!-- Unified Scrollable Workspace (Prevents Overlapping Between Player, EQ & Mixer Guide) -->
+    <!-- Unified Scrollable Workspace (Prevents Overlap on Small Android Screens) -->
     <div class="relative z-10 flex-1 overflow-y-auto no-scrollbar px-3.5 pt-2.5 pb-36 space-y-2.5">
 
-        <!-- Real-Time Spectrum Analyzer Card -->
-        <div class="liquid-glass rounded-3xl p-2.5 relative overflow-hidden">
+        <!-- Real-Time Spectrum Analyzer Card (FabFilter Pro-Q 4 Engine) -->
+        <section class="liquid-glass rounded-3xl p-2.5 relative overflow-hidden shrink-0">
             <div class="flex items-center justify-between px-1 mb-1">
-                <div class="flex items-center gap-1.5">
-                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-300">RTA Spectrum</span>
-                    <span id="activePresetBadge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/25">Flat (Reference)</span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-300 shrink-0">Pro-Q 4 RTA</span>
+                    <span id="activePresetBadge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/25 truncate">Flat (Reference)</span>
                 </div>
-                <div id="liveBandReadout" class="text-[10px] font-mono-tech font-bold text-cyan-300 opacity-0 transition-opacity">
+                <div id="liveBandReadout" class="text-[10px] font-mono-tech font-bold text-cyan-300 opacity-0 transition-opacity shrink-0">
                     1kHz: +0.0 dB
                 </div>
             </div>
-            <div class="relative w-full h-[138px] rounded-2xl bg-slate-950/60 border border-white/5 overflow-hidden">
-                <canvas id="rtaCanvas" class="w-full h-full block"></canvas>
+            <div class="relative w-full h-[146px] rounded-2xl bg-slate-950/75 border border-white/10 overflow-hidden touch-none">
+                <canvas id="rtaCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+                <!-- dB Scale Left Overlay -->
+                <div class="absolute left-1.5 top-1 bottom-4 flex flex-col justify-between text-[7px] font-mono-tech text-slate-500 pointer-events-none">
+                    <span>+12</span>
+                    <span>0dB</span>
+                    <span>-12</span>
+                </div>
                 <!-- Frequency Scale Overlay -->
                 <div class="absolute bottom-1 inset-x-2 flex justify-between text-[8px] font-mono-tech text-slate-400/80 pointer-events-none">
                     <span>20Hz</span>
@@ -411,13 +417,13 @@
                     <span>20kHz</span>
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- Integrated Audio Player -->
-        <div class="liquid-glass rounded-3xl px-3 py-2.5">
+        <section class="liquid-glass rounded-3xl px-3 py-2.5 shrink-0">
             <div class="flex items-center justify-between gap-2.5">
                 <!-- Play / Pause Button -->
-                <button type="button" id="playPauseBtn" onclick="togglePlayAudio()" class="w-9 h-9 rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-500 text-slate-950 font-bold flex items-center justify-center shadow-lg shadow-cyan-500/25 active:scale-90 transition shrink-0 cursor-pointer">
+                <button type="button" id="playPauseBtn" onclick="togglePlayAudio()" class="w-9 h-9 rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-500 text-slate-950 font-bold flex items-center justify-center shadow-lg shadow-cyan-500/25 active:scale-90 transition shrink-0">
                     <i id="playPauseIcon" class="fa-solid fa-play text-xs ml-0.5"></i>
                 </button>
 
@@ -432,7 +438,7 @@
 
                 <!-- Source Selector: Test Beat vs Upload Audio -->
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="switchToBuiltInBeat()" id="beatSourceBtn" title="Built-in Test Loop" class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center text-cyan-300 border-cyan-400/40 active:scale-90 transition cursor-pointer">
+                    <button type="button" onclick="switchToBuiltInBeat()" id="beatSourceBtn" title="Built-in Test Loop" class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center text-cyan-300 border-cyan-400/40 active:scale-90 transition">
                         <i class="fa-solid fa-drum text-xs"></i>
                     </button>
                     <label title="Buka Lagu dari HP" class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center text-slate-200 active:scale-90 transition cursor-pointer">
@@ -441,7 +447,7 @@
                     </label>
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- TAB 1: 31-BAND ISO GRAPHIC EQUALIZER + PHYSICAL MIXER RECOMMENDATION -->
         <section id="tab-eq" class="tab-panel space-y-2.5">
@@ -467,7 +473,7 @@
                         <button type="button" onclick="stepMasterEq(1)" aria-label="Naikkan Master EQ (+1dB)" class="w-6 h-5 rounded-lg liquid-pill flex items-center justify-center text-cyan-300 hover:text-white active:scale-90 transition cursor-pointer mt-0.5">
                             <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                         </button>
-                        <div class="eq-track-wrapper my-0.5" id="masterEqTrack" style="height: 112px; width: 28px;" title="Master EQ Gain (Tap 2x = 0dB)">
+                        <div class="eq-track-wrapper my-0.5" id="masterEqTrack" style="height: 124px; width: 28px;" title="Master EQ Gain (Tap 2x = 0dB)">
                             <div class="eq-track-rail">
                                 <div id="masterEqFill" class="eq-track-fill" style="top: 50%; height: 0%; background: linear-gradient(180deg, #facc15, #f59e0b);"></div>
                             </div>
@@ -501,53 +507,156 @@
                 </div>
             </div>
 
-            <!-- PHYSICAL ANALOG MIXER AUTO-TRACKING RECOMMENDATION GUIDE -->
-            <div class="liquid-glass rounded-3xl p-3 space-y-2.5">
-                <div class="flex items-center justify-between px-0.5 gap-2">
+            <!-- REKOMENDASI SETTING MIXER FISIK (AUTO-SYNC MUSIK & VOKAL KARAOKE) -->
+            <div class="liquid-glass rounded-3xl p-3.5 space-y-3" id="physicalMixerPanel">
+                <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-7 h-7 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
+                        <div class="w-7 h-7 rounded-xl bg-amber-500/20 border border-amber-400/35 flex items-center justify-center text-amber-300 shrink-0">
                             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>
+                                <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
                             </svg>
                         </div>
                         <div class="min-w-0">
                             <h3 class="text-xs font-bold text-white leading-tight truncate">Rekomendasi Mixer Fisik</h3>
-                            <p class="text-[10px] text-slate-400 truncate"><span id="mixerChannelDesc">Ch. Musik</span> → <span id="mixerGuidePresetName" class="text-cyan-300 font-semibold">Flat (Reference)</span></p>
+                            <p class="text-[10px] text-slate-400 truncate">
+                                <span id="mixerModeSubtitle">Ch. Musik</span> • <span id="mixerPresetRefName" class="text-cyan-300 font-semibold">Flat (Reference)</span>
+                            </p>
                         </div>
                     </div>
-                    <span id="mixerAutoBadge" class="text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-400/25 shrink-0">PRESET REF</span>
+                    <span id="mixerTrackingBadge" class="text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-400/30 shrink-0">PRESET REF</span>
                 </div>
 
-                <!-- Channel Selector: Channel Musik vs Channel Vokal Mic Karaoke -->
-                <div class="grid grid-cols-2 gap-1.5 bg-slate-950/60 p-1 rounded-2xl border border-white/10">
-                    <button type="button" id="mixerModeMusicBtn" onclick="setMixerChannelMode('music')" class="py-1.5 px-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 bg-gradient-to-r from-cyan-500/25 to-violet-500/25 text-cyan-200 border border-cyan-400/40 transition active:scale-95 cursor-pointer">
+                <!-- Mode Switch: Channel Musik vs Channel Vokal Karaoke -->
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-950/65 p-1 rounded-2xl border border-white/10">
+                    <button type="button" id="mixerModeMusicBtn" onclick="setMixerChannelMode('MUSIC')" class="py-1.5 px-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 bg-gradient-to-r from-cyan-500/30 to-violet-500/30 text-cyan-200 border border-cyan-400/40 transition active:scale-95 cursor-pointer">
                         <i class="fa-solid fa-music text-[10px]"></i> Ch. Musik (Line)
                     </button>
-                    <button type="button" id="mixerModeVocalBtn" onclick="setMixerChannelMode('vocal')" class="py-1.5 px-2 rounded-xl text-[10px] font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition active:scale-95 cursor-pointer">
+                    <button type="button" id="mixerModeVocalBtn" onclick="setMixerChannelMode('VOCAL')" class="py-1.5 px-2 rounded-xl text-[10px] font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition active:scale-95 cursor-pointer">
                         <i class="fa-solid fa-microphone-lines text-[10px]"></i> Ch. Vokal (Mic)
                     </button>
                 </div>
 
-                <!-- Vocal Karaoke Style & HPF Bar (Visible in Vocal Mic Mode) -->
-                <div id="vocalKaraokeSubBar" class="hidden flex items-center justify-between gap-1.5 bg-violet-950/35 border border-violet-400/20 rounded-2xl px-2.5 py-1.5">
+                <!-- Karakter Vokal Karaoke (Muncul saat Ch. Vokal dipilih) -->
+                <div id="vocalStyleSelector" class="hidden flex items-center justify-between gap-1.5 bg-violet-950/30 border border-violet-400/25 rounded-2xl px-2.5 py-1.5">
+                    <span class="text-[9px] font-mono-tech font-bold text-violet-200 shrink-0">KARAKTER MIC:</span>
                     <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                        <button type="button" onclick="setVocalStyle('pop')" data-vstyle="pop" class="vocal-style-btn px-2 py-0.5 rounded-lg text-[9px] font-mono-tech font-bold bg-violet-500/30 text-violet-200 border border-violet-400/40 whitespace-nowrap cursor-pointer">POP/BALLAD</button>
-                        <button type="button" onclick="setVocalStyle('dangdut')" data-vstyle="dangdut" class="vocal-style-btn px-2 py-0.5 rounded-lg text-[9px] font-mono-tech font-semibold text-slate-400 whitespace-nowrap cursor-pointer">DANGDUT/ECHO</button>
-                        <button type="button" onclick="setVocalStyle('power')" data-vstyle="power" class="vocal-style-btn px-2 py-0.5 rounded-lg text-[9px] font-mono-tech font-semibold text-slate-400 whitespace-nowrap cursor-pointer">POWER/ROCK</button>
+                        <button type="button" onclick="setVocalStyle('POP')" data-vstyle="POP" class="vocal-style-btn px-2 py-0.5 rounded-lg text-[9px] font-bold bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 whitespace-nowrap cursor-pointer">POP/BALLAD</button>
+                        <button type="button" onclick="setVocalStyle('DANGDUT')" data-vstyle="DANGDUT" class="vocal-style-btn px-2 py-0.5 rounded-lg text-[9px] font-semibold text-slate-300 border border-white/10 whitespace-nowrap cursor-pointer">DANGDUT/ECHO</button>
+                        <button type="button" onclick="setVocalStyle('ROCK')" data-vstyle="ROCK" class="vocal-style-btn px-2 py-0.5 rounded-lg text-[9px] font-semibold text-slate-300 border border-white/10 whitespace-nowrap cursor-pointer">POWER/ROCK</button>
+                        <button type="button" id="micHpfToggleBtn" onclick="toggleMicHpf()" class="px-2 py-0.5 rounded-lg text-[9px] font-mono-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 whitespace-nowrap cursor-pointer">HPF 80Hz: ON</button>
                     </div>
-                    <button type="button" id="vocalHpfBtn" onclick="toggleVocalHpf()" class="px-2 py-0.5 rounded-lg text-[9px] font-mono-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 shrink-0 cursor-pointer" title="Low Cut 80Hz Anti-Feedback & Pop">
-                        HPF 80Hz: ON
-                    </button>
                 </div>
 
-                <!-- 8 Physical Mixer Controls Grid: Gain, High, Middle, Low, Aux, Repeat, Master FX, Volume -->
-                <div id="physicalMixerGrid" class="grid grid-cols-4 gap-2">
-                    <!-- Dynamically rendered via JS -->
+                <!-- 8 Rotary Knobs & Volume Fader Grid (4x2) -->
+                <div class="grid grid-cols-4 gap-2" id="physicalMixerGrid">
+                    <!-- GAIN -->
+                    <div class="bg-slate-950/60 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <div class="flex items-center gap-1 mb-1">
+                            <span id="mixerGainLabel" class="text-[9px] font-mono-tech font-bold text-amber-300">GAIN</span>
+                            <span id="mixerGainDelta" class="text-[8px] font-mono-tech text-slate-400"></span>
+                        </div>
+                        <div class="mixer-knob-dial" id="knobGainDial" style="--knob-color: #fbbf24;">
+                            <div class="mixer-knob-pointer"></div>
+                        </div>
+                        <span id="mixerGainVal" class="text-[10px] font-mono-tech font-extrabold text-white mt-1.5">0 dB</span>
+                        <span id="mixerGainClock" class="text-[8px] font-mono-tech text-slate-400">Jam 12:00</span>
+                    </div>
+
+                    <!-- HIGH -->
+                    <div class="bg-slate-950/60 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <div class="flex items-center gap-1 mb-1">
+                            <span class="text-[9px] font-mono-tech font-bold text-cyan-300">HIGH</span>
+                            <span id="mixerHighDelta" class="text-[8px] font-mono-tech text-slate-400"></span>
+                        </div>
+                        <div class="mixer-knob-dial" id="knobHighDial" style="--knob-color: #22d3ee;">
+                            <div class="mixer-knob-pointer"></div>
+                        </div>
+                        <span id="mixerHighVal" class="text-[10px] font-mono-tech font-extrabold text-white mt-1.5">0.0 dB</span>
+                        <span id="mixerHighClock" class="text-[8px] font-mono-tech text-slate-400">Jam 12:00</span>
+                    </div>
+
+                    <!-- MIDDLE -->
+                    <div class="bg-slate-950/60 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <div class="flex items-center gap-1 mb-1">
+                            <span class="text-[9px] font-mono-tech font-bold text-emerald-300">MIDDLE</span>
+                            <span id="mixerMidDelta" class="text-[8px] font-mono-tech text-slate-400"></span>
+                        </div>
+                        <div class="mixer-knob-dial" id="knobMidDial" style="--knob-color: #34d399;">
+                            <div class="mixer-knob-pointer"></div>
+                        </div>
+                        <span id="mixerMidVal" class="text-[10px] font-mono-tech font-extrabold text-white mt-1.5">0.0 dB</span>
+                        <span id="mixerMidClock" class="text-[8px] font-mono-tech text-slate-400">Jam 12:00</span>
+                    </div>
+
+                    <!-- LOW -->
+                    <div class="bg-slate-950/60 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <div class="flex items-center gap-1 mb-1">
+                            <span class="text-[9px] font-mono-tech font-bold text-violet-300">LOW</span>
+                            <span id="mixerLowDelta" class="text-[8px] font-mono-tech text-slate-400"></span>
+                        </div>
+                        <div class="mixer-knob-dial" id="knobLowDial" style="--knob-color: #a78bfa;">
+                            <div class="mixer-knob-pointer"></div>
+                        </div>
+                        <span id="mixerLowVal" class="text-[10px] font-mono-tech font-extrabold text-white mt-1.5">0.0 dB</span>
+                        <span id="mixerLowClock" class="text-[8px] font-mono-tech text-slate-400">Jam 12:00</span>
+                    </div>
+
+                    <!-- AUX -->
+                    <div class="bg-slate-950/60 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <div class="flex items-center gap-1 mb-1">
+                            <span id="mixerAuxLabel" class="text-[9px] font-mono-tech font-bold text-sky-300">AUX</span>
+                            <span id="mixerAuxDelta" class="text-[8px] font-mono-tech text-slate-400"></span>
+                        </div>
+                        <div class="mixer-knob-dial" id="knobAuxDial" style="--knob-color: #38bdf8;">
+                            <div class="mixer-knob-pointer"></div>
+                        </div>
+                        <span id="mixerAuxVal" class="text-[10px] font-mono-tech font-extrabold text-white mt-1.5">45%</span>
+                        <span id="mixerAuxClock" class="text-[8px] font-mono-tech text-slate-400">Jam 11:30</span>
+                    </div>
+
+                    <!-- REPEAT -->
+                    <div class="bg-slate-950/60 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <div class="flex items-center gap-1 mb-1">
+                            <span class="text-[9px] font-mono-tech font-bold text-orange-300">REPEAT</span>
+                            <span id="mixerRepeatDelta" class="text-[8px] font-mono-tech text-slate-400"></span>
+                        </div>
+                        <div class="mixer-knob-dial" id="knobRepeatDial" style="--knob-color: #fb923c;">
+                            <div class="mixer-knob-pointer"></div>
+                        </div>
+                        <span id="mixerRepeatVal" class="text-[10px] font-mono-tech font-extrabold text-white mt-1.5">30%</span>
+                        <span id="mixerRepeatClock" class="text-[8px] font-mono-tech text-slate-400">Jam 10:00</span>
+                    </div>
+
+                    <!-- MASTER FX -->
+                    <div class="bg-slate-950/60 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <div class="flex items-center gap-1 mb-1">
+                            <span class="text-[9px] font-mono-tech font-bold text-pink-300">MASTER FX</span>
+                            <span id="mixerFxDelta" class="text-[8px] font-mono-tech text-slate-400"></span>
+                        </div>
+                        <div class="mixer-knob-dial" id="knobFxDial" style="--knob-color: #f472b6;">
+                            <div class="mixer-knob-pointer"></div>
+                        </div>
+                        <span id="mixerFxVal" class="text-[10px] font-mono-tech font-extrabold text-white mt-1.5">50%</span>
+                        <span id="mixerFxClock" class="text-[8px] font-mono-tech text-slate-400">Jam 12:00</span>
+                    </div>
+
+                    <!-- VOLUME FADER -->
+                    <div class="bg-slate-950/60 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <div class="flex items-center gap-1 mb-1">
+                            <span class="text-[9px] font-mono-tech font-bold text-rose-300">VOLUME</span>
+                            <span id="mixerVolDelta" class="text-[8px] font-mono-tech text-slate-400"></span>
+                        </div>
+                        <div class="mixer-knob-dial" id="knobVolDial" style="--knob-color: #fb7185;">
+                            <div class="mixer-knob-pointer"></div>
+                        </div>
+                        <span id="mixerVolVal" class="text-[10px] font-mono-tech font-extrabold text-white mt-1.5">0 dB</span>
+                        <span id="mixerVolClock" class="text-[8px] font-mono-tech text-slate-400">Fader 75%</span>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <!-- TAB 2: PITCH SHIFTER (KARAOKE & LIVE STREAM KEY CHANGER) -->
+        <!-- TAB 2: PITCH SHIFTER (KARAOKE & YOUTUBE KEY CHANGER) -->
         <section id="tab-pitch" class="tab-panel hidden space-y-3">
             <div class="liquid-glass rounded-3xl p-4 space-y-4">
                 <div class="flex items-center justify-between">
@@ -603,6 +712,31 @@
                         <button type="button" onclick="updatePitchShift(1)" class="pitch-quick-btn liquid-pill py-2 rounded-xl font-mono-tech text-[11px] font-bold text-slate-200 active:scale-90 transition cursor-pointer">+1</button>
                         <button type="button" onclick="updatePitchShift(2)" class="pitch-quick-btn liquid-pill py-2 rounded-xl font-mono-tech text-[11px] font-bold text-slate-200 active:scale-90 transition cursor-pointer">+2</button>
                         <button type="button" onclick="updatePitchShift(3)" class="pitch-quick-btn liquid-pill py-2 rounded-xl font-mono-tech text-[11px] font-bold text-slate-200 active:scale-90 transition cursor-pointer">+3</button>
+                    </div>
+                </div>
+
+                <!-- YouTube Karaoke Bridge Player -->
+                <div class="pt-2.5 border-t border-white/10 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-rose-300 flex items-center gap-1.5">
+                            <i class="fa-brands fa-youtube text-rose-500 text-sm"></i> YouTube Karaoke Pitch Mode
+                        </span>
+                        <span class="text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-200 border border-rose-400/25">DIRECT DSP</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 leading-relaxed">
+                        Android mengunci pitch aplikasi eksternal. Tempel link YouTube / cari lagu karaoke di sini agar suara YouTube masuk ke jalur <strong>Pitch Shifter</strong>:
+                    </p>
+                    <div class="flex items-center gap-1.5">
+                        <input type="text" id="ytKaraokeInput" placeholder="Tempel link YouTube atau ketik judul lagu..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950/75 border border-white/15 text-[11px] text-white focus:outline-none focus:border-rose-400">
+                        <button type="button" onclick="loadYouTubeKaraokePitch()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-violet-600 text-[11px] font-bold text-white active:scale-95 transition shrink-0 cursor-pointer">
+                            Buka
+                        </button>
+                    </div>
+                    <div id="ytEmbedWrapper" class="hidden rounded-2xl overflow-hidden border border-white/15 bg-black aspect-video relative">
+                        <iframe id="ytKaraokeFrame" class="w-full h-full" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+                        <button type="button" onclick="closeYouTubeKaraokePitch()" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/75 text-white text-xs flex items-center justify-center border border-white/20">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -698,51 +832,52 @@
 
             <!-- Category Filter Pills for Pro Presets -->
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" id="presetCategoryBar">
-                <button type="button" onclick="filterPresets('ALL')" data-cat="ALL" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-bold text-cyan-300 border-cyan-400/50 whitespace-nowrap active:scale-95 transition cursor-pointer">Semua (12)</button>
-                <button type="button" onclick="filterPresets('MASTERING')" data-cat="MASTERING" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-semibold text-slate-300 whitespace-nowrap active:scale-95 transition cursor-pointer">Mastering</button>
-                <button type="button" onclick="filterPresets('MIXING')" data-cat="MIXING" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-semibold text-slate-300 whitespace-nowrap active:scale-95 transition cursor-pointer">Mixing Bus</button>
-                <button type="button" onclick="filterPresets('LIVE_BASS')" data-cat="LIVE_BASS" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-semibold text-slate-300 whitespace-nowrap active:scale-95 transition cursor-pointer">Sub & Live</button>
-                <button type="button" onclick="filterPresets('CUSTOM')" data-cat="CUSTOM" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-semibold text-slate-300 whitespace-nowrap active:scale-95 transition cursor-pointer">Custom</button>
+                <button type="button" onclick="filterPresets('ALL')" data-cat="ALL" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-bold text-cyan-300 border-cyan-400/50 whitespace-nowrap active:scale-95 transition">Semua (12)</button>
+                <button type="button" onclick="filterPresets('MASTERING')" data-cat="MASTERING" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-semibold text-slate-300 whitespace-nowrap active:scale-95 transition">Mastering</button>
+                <button type="button" onclick="filterPresets('MIXING')" data-cat="MIXING" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-semibold text-slate-300 whitespace-nowrap active:scale-95 transition">Mixing Bus</button>
+                <button type="button" onclick="filterPresets('LIVE_BASS')" data-cat="LIVE_BASS" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-semibold text-slate-300 whitespace-nowrap active:scale-95 transition">Sub & Live</button>
+                <button type="button" onclick="filterPresets('CUSTOM')" data-cat="CUSTOM" class="preset-cat-btn liquid-pill px-3 py-1 rounded-xl text-[10px] font-semibold text-slate-300 whitespace-nowrap active:scale-95 transition">Custom</button>
             </div>
 
             <div id="presetGrid" class="grid grid-cols-2 gap-2.5 relative z-20">
                 <!-- Preset cards dynamically rendered via JS -->
             </div>
         </section>
+
     </div>
 
     <!-- EXPANDABLE MODERN FLOATING ACTION BUTTON (FAB) SPEED-DIAL MENU -->
     <div id="fabContainer" class="fab-container fixed sm:absolute bottom-24 right-4 z-40 flex flex-col items-end gap-2.5 pointer-events-none">
         <!-- Speed Dial Items -->
-        <button type="button" onclick="fabAction('reset')" class="fab-menu-item flex items-center gap-2.5 group cursor-pointer">
+        <button type="button" onclick="fabAction('reset')" class="fab-menu-item flex items-center gap-2.5 group">
             <span class="liquid-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white shadow-lg">Reset Flat 0dB</span>
             <span class="w-10 h-10 rounded-2xl liquid-glass flex items-center justify-center text-cyan-300 shadow-lg">
                 <i class="fa-solid fa-arrows-to-dot text-xs"></i>
             </span>
         </button>
 
-        <button type="button" onclick="fabAction('saved_profiles')" class="fab-menu-item flex items-center gap-2.5 group cursor-pointer">
+        <button type="button" onclick="fabAction('saved_profiles')" class="fab-menu-item flex items-center gap-2.5 group">
             <span class="liquid-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white shadow-lg">Saved Profil Kustom</span>
             <span class="w-10 h-10 rounded-2xl liquid-glass flex items-center justify-center text-violet-300 shadow-lg">
                 <i class="fa-solid fa-star text-xs"></i>
             </span>
         </button>
 
-        <button type="button" onclick="fabAction('save')" class="fab-menu-item flex items-center gap-2.5 group cursor-pointer">
+        <button type="button" onclick="fabAction('save')" class="fab-menu-item flex items-center gap-2.5 group">
             <span class="liquid-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white shadow-lg">Save Custom Preset</span>
             <span class="w-10 h-10 rounded-2xl liquid-glass flex items-center justify-center text-emerald-300 shadow-lg">
                 <i class="fa-solid fa-bookmark text-xs"></i>
             </span>
         </button>
 
-        <button type="button" onclick="fabAction('export')" class="fab-menu-item flex items-center gap-2.5 group cursor-pointer">
+        <button type="button" onclick="fabAction('export')" class="fab-menu-item flex items-center gap-2.5 group">
             <span class="liquid-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white shadow-lg">Copy DSP JSON</span>
             <span class="w-10 h-10 rounded-2xl liquid-glass flex items-center justify-center text-pink-300 shadow-lg">
                 <i class="fa-solid fa-share-nodes text-xs"></i>
             </span>
         </button>
 
-        <button type="button" onclick="fabAction('about')" class="fab-menu-item flex items-center gap-2.5 group cursor-pointer">
+        <button type="button" onclick="fabAction('about')" class="fab-menu-item flex items-center gap-2.5 group">
             <span class="liquid-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white shadow-lg">About Fras-31EQ</span>
             <span class="w-10 h-10 rounded-2xl liquid-glass flex items-center justify-center text-amber-300 shadow-lg">
                 <i class="fa-solid fa-circle-info text-xs"></i>
@@ -750,36 +885,37 @@
         </button>
 
         <!-- Main Liquid Glass FAB Trigger -->
-        <button type="button" id="fabMainBtn" onclick="toggleFabMenu()" aria-label="Quick DSP Menu" class="fab-main-btn pointer-events-auto w-[48px] h-[48px] rounded-2xl flex items-center justify-center text-white text-base cursor-pointer">
+        <button type="button" id="fabMainBtn" onclick="toggleFabMenu()" aria-label="Quick DSP Menu" class="fab-main-btn pointer-events-auto w-11 h-11 rounded-2xl flex items-center justify-center text-white text-base opacity-90 hover:opacity-100">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
         </button>
     </div>
 
     <!-- MODERN FLOATING BOTTOM NAVIGATION BAR -->
-    <nav class="fixed sm:absolute bottom-3 inset-x-3.5 z-30 bottom-nav-glass rounded-3xl p-1.5">
+    <nav class="fixed sm:absolute bottom-3.5 inset-x-3.5 z-30 bottom-nav-glass rounded-3xl p-1.5">
         <div class="grid grid-cols-4 gap-1 relative" id="bottomNavGrid">
             <!-- Animated Sliding Active Pill -->
             <div id="navActivePill" class="absolute top-0 bottom-0 left-0 w-1/4 rounded-2xl bg-gradient-to-tr from-cyan-500/25 to-violet-500/30 border border-white/20 shadow-inner transition-transform duration-300 ease-out pointer-events-none"></div>
 
-            <button onclick="switchTab('eq', 0)" class="nav-tab-btn active py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400 cursor-pointer">
+            <button type="button" onclick="switchTab('eq', 0)" class="nav-tab-btn active py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400">
                 <i class="fa-solid fa-sliders text-sm"></i>
                 <span class="text-[10px] font-bold tracking-tight">31-Band EQ</span>
             </button>
 
-            <button onclick="switchTab('pitch', 1)" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400 cursor-pointer">
+            <button type="button" onclick="switchTab('pitch', 1)" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400">
                 <i class="fa-solid fa-music text-sm"></i>
                 <span class="text-[10px] font-bold tracking-tight">Pitch & Key</span>
             </button>
 
-            <button onclick="switchTab('fx', 2)" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400 cursor-pointer">
+            <button type="button" onclick="switchTab('fx', 2)" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
-                    <path d="M20 3v4"/><path d="M22 5h-4"/>
+                    <path d="M20 3v4"/>
+                    <path d="M22 5h-4"/>
                 </svg>
                 <span class="text-[10px] font-bold tracking-tight">Clarity & FX</span>
             </button>
 
-            <button onclick="switchTab('presets', 3)" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400 cursor-pointer">
+            <button type="button" onclick="switchTab('presets', 3)" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400">
                 <i class="fa-solid fa-layer-group text-sm"></i>
                 <span class="text-[10px] font-bold tracking-tight">Presets</span>
             </button>
@@ -791,19 +927,19 @@
         <div class="liquid-glass w-full max-w-sm rounded-3xl p-5 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-bold text-white">Simpan Preset Kustom</h3>
-                <button onclick="closeSavePresetModal()" class="text-slate-400 hover:text-white cursor-pointer">
+                <button type="button" onclick="closeSavePresetModal()" class="text-slate-400 hover:text-white">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <input type="text" id="newPresetNameInput" placeholder="Contoh: Karaoke Bas Horeg..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950/70 border border-white/15 text-xs text-white focus:outline-none focus:border-cyan-400">
+            <input type="text" id="newPresetNameInput" placeholder="Contoh: Bas Horeg Mantap..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950/70 border border-white/15 text-xs text-white focus:outline-none focus:border-cyan-400">
             <div class="flex justify-end gap-2">
-                <button onclick="closeSavePresetModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 cursor-pointer">Batal</button>
-                <button onclick="confirmSavePreset()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-400 to-violet-500 text-slate-950 cursor-pointer">Simpan Preset</button>
+                <button type="button" onclick="closeSavePresetModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5">Batal</button>
+                <button type="button" onclick="confirmSavePreset()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-400 to-violet-500 text-slate-950">Simpan Preset</button>
             </div>
         </div>
     </div>
 
-    <!-- Custom Glass Modal for About App -->
+    <!-- Custom Glass Modal for About App (Tentang Fras-31EQ) -->
     <div id="aboutAppModal" class="hidden fixed sm:absolute inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-5">
         <div class="liquid-glass w-full max-w-sm rounded-3xl p-5 space-y-4">
             <div class="flex items-center justify-between">
@@ -813,18 +949,19 @@
                     </div>
                     <div>
                         <h3 class="text-sm font-extrabold text-white">Fras-31EQ Studio Pro</h3>
-                        <p class="text-[10px] font-mono-tech text-cyan-300">Version 3.1.0 • Karaoke & Liquid DSP</p>
+                        <p class="text-[10px] font-mono-tech text-cyan-300">Version 3.1.0 • Liquid Glass DSP</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeAboutModal()" class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center text-slate-300 hover:text-white cursor-pointer">
+                <button type="button" onclick="closeAboutModal()" class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center text-slate-300 hover:text-white">
                     <i class="fa-solid fa-xmark text-xs"></i>
                 </button>
             </div>
 
             <p class="text-xs text-slate-300 leading-relaxed">
-                Aplikasi pemroses audio presisi tinggi untuk Android & Karaoke. Dilengkapi Equalizer 31-Band ISO, Pitch Shifter ±12 Semitone, dan Rekomendasi Mixer Fisik otomatis untuk saluran Musik & Vokal Mic.
+                Aplikasi pemroses audio presisi tinggi yang dirancang untuk perangkat Android. Menggabungkan kontrol akustik kelas studio dengan antarmuka kaca modern yang responsif.
             </p>
 
+            <!-- Developer & Social Info -->
             <div class="bg-gradient-to-r from-cyan-500/10 to-violet-500/10 border border-cyan-400/25 rounded-2xl p-3 space-y-2 text-[11px]">
                 <div class="flex items-center justify-between">
                     <span class="text-slate-400 flex items-center gap-1.5">
@@ -846,9 +983,28 @@
                 </div>
             </div>
 
+            <div class="bg-slate-950/60 border border-white/10 rounded-2xl p-3 space-y-2 text-[11px]">
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-400">Equalizer Engine</span>
+                    <span class="font-mono-tech font-semibold text-white">31-Band ISO (20Hz–20kHz)</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-400">Karaoke Key Shifter</span>
+                    <span class="font-mono-tech font-semibold text-cyan-300">±12 Semitones Real-Time</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-400">Spectrum Analyzer</span>
+                    <span class="font-mono-tech font-semibold text-amber-300">FabFilter Pro-Q 4 Style RTA</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-400">Dynamic Protection</span>
+                    <span class="font-mono-tech font-semibold text-emerald-400">Brickwall Limiter (-1.0 dB)</span>
+                </div>
+            </div>
+
             <div class="pt-1 flex items-center justify-between">
                 <span class="text-[10px] font-mono-tech text-slate-400">© 2026 fraschze97 • Fras-31EQ</span>
-                <button type="button" onclick="closeAboutModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-400 to-violet-500 text-slate-950 active:scale-95 transition cursor-pointer">Tutup</button>
+                <button type="button" onclick="closeAboutModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-400 to-violet-500 text-slate-950 active:scale-95 transition">Tutup</button>
             </div>
         </div>
     </div>
@@ -864,9 +1020,12 @@
 
 <script>
 /**
- * FRAS-31EQ STUDIO PRO • AUDIO & KARAOKE MIXER ENGINE
+ * FRAS-31EQ STUDIO PRO • PRO AUDIO ENGINE
+ * Complete Web Audio API 31-Band ISO Graphic Equalizer, Real-Time Pitch Shifter,
+ * Clarity Harmonic Exciter, Sub-Bass Enhancer, 3D Stereo Widener & Brickwall Limiter.
  */
 
+// 1. ISO Standard 31-Band Center Frequencies (1/3 Octave)
 const ISO_FREQUENCIES = [
     20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160,
     200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600,
@@ -879,6 +1038,7 @@ const FREQ_LABELS = [
     "2k", "2.5k", "3.15k", "4k", "5k", "6.3k", "8k", "10k", "12.5k", "16k", "20k"
 ];
 
+// Pro Mixing & Mastering Studio Presets Database (31-Band Calibrated Curves)
 const BUILTIN_PRESETS = [
     {
         name: "Flat (Reference)",
@@ -1002,6 +1162,7 @@ const BUILTIN_PRESETS = [
     }
 ];
 
+// Global DSP Application State
 const state = {
     dspEnabled: true,
     limiterEnabled: true,
@@ -1016,9 +1177,13 @@ const state = {
     masterVolume: 0.80,
     activePreset: "Flat (Reference)",
     presetFilter: "ALL",
+    mixerChannelMode: "MUSIC",
+    vocalStyle: "POP",
+    micHpfEnabled: true,
     customPresets: JSON.parse(localStorage.getItem('aura_dsp_custom_presets') || '[]')
 };
 
+// Web Audio API Nodes
 let audioCtx = null;
 let sourceGainNode = null;
 let dryBypassGain = null;
@@ -1035,6 +1200,7 @@ let limiterNode = null;
 let masterGainNode = null;
 let analyserNode = null;
 
+// Audio Playback & Pitch Shifter Engine
 let fileAudioEl = null;
 let fileMediaSource = null;
 let beatInterval = null;
@@ -1058,8 +1224,10 @@ function initAudioEngine() {
     sourceGainNode = audioCtx.createGain();
     sourceGainNode.gain.value = 0.85;
 
+    // Real-Time Karaoke Pitch Shifter (Raised-Cosine Crossfade Delay Line)
     const postPitchNode = createRealtimePitchShifter(audioCtx, sourceGainNode);
 
+    // Master DSP Bypass Routing (Dry vs Wet)
     dryBypassGain = audioCtx.createGain();
     wetDspGain = audioCtx.createGain();
     dryBypassGain.gain.value = state.dspEnabled ? 0.0 : 1.0;
@@ -1067,10 +1235,12 @@ function initAudioEngine() {
 
     postPitchNode.connect(dryBypassGain);
 
+    // Master EQ Preamp Gain Node (-12dB to +12dB)
     masterEqPreampNode = audioCtx.createGain();
     masterEqPreampNode.gain.value = Math.pow(10, state.masterEqGain / 20);
     postPitchNode.connect(masterEqPreampNode);
 
+    // 31-Band ISO Peaking Filters
     let prevNode = masterEqPreampNode;
     eqFilters = ISO_FREQUENCIES.map((freq, idx) => {
         const filter = audioCtx.createBiquadFilter();
@@ -1083,18 +1253,21 @@ function initAudioEngine() {
         return filter;
     });
 
+    // Sub-Bass Punch Filter (65Hz LowShelf)
     bassEnhancerFilter = audioCtx.createBiquadFilter();
     bassEnhancerFilter.type = 'lowshelf';
     bassEnhancerFilter.frequency.value = 65;
     bassEnhancerFilter.gain.value = (state.bassBoost / 100) * 8;
     prevNode.connect(bassEnhancerFilter);
 
+    // Crystal Clarity Exciter Filter (6.5kHz HighShelf)
     clarityShelfFilter = audioCtx.createBiquadFilter();
     clarityShelfFilter.type = 'highshelf';
     clarityShelfFilter.frequency.value = 6500;
     clarityShelfFilter.gain.value = (state.clarity / 100) * 8.5;
     bassEnhancerFilter.connect(clarityShelfFilter);
 
+    // Mid-Side (M/S) 3D Stereo Spatial Widener
     stereoSplitter = audioCtx.createChannelSplitter(2);
     stereoMerger = audioCtx.createChannelMerger(2);
     const midSumL = audioCtx.createGain();
@@ -1138,6 +1311,7 @@ function initAudioEngine() {
 
     stereoMerger.connect(wetDspGain);
 
+    // Brickwall Speaker Limiter (-1.0 dB)
     limiterNode = audioCtx.createDynamicsCompressor();
     limiterNode.threshold.value = state.limiterEnabled ? -1.5 : 0;
     limiterNode.knee.value = 0;
@@ -1148,6 +1322,7 @@ function initAudioEngine() {
     dryBypassGain.connect(limiterNode);
     wetDspGain.connect(limiterNode);
 
+    // Master Volume & RTA Spectrum Analyser
     masterGainNode = audioCtx.createGain();
     masterGainNode.gain.value = state.masterVolume;
 
@@ -1162,19 +1337,21 @@ function initAudioEngine() {
 
 /**
  * Low-Latency Raised-Cosine Window Pitch Shifter for Karaoke & Live Audio
+ * Protected against WebView Garbage Collection and read/write pointer collisions.
  */
 function createRealtimePitchShifter(ctx, inputNode) {
     const bufferSize = 2048;
     const node = ctx.createScriptProcessor(bufferSize, 2, 2);
-    const delayLen = Math.floor(ctx.sampleRate * 0.24);
+    const windowSamples = Math.floor(ctx.sampleRate * 0.065);
+    const minSafetyOffset = 48;
+    const delayLen = windowSamples + bufferSize + 512;
     const bufL = new Float32Array(delayLen);
     const bufR = new Float32Array(delayLen);
     let writeIdx = 0;
     let phase = 0;
     let smoothedSemitones = state.pitchSemitones;
-    const windowSamples = Math.floor(ctx.sampleRate * 0.065);
-    const minSafetyOffset = 64;
 
+    // Prevent WebView/Chrome Garbage Collector from killing ScriptProcessorNode
     window._activePitchProcessor = node;
 
     node.onaudioprocess = (e) => {
@@ -1184,59 +1361,63 @@ function createRealtimePitchShifter(ctx, inputNode) {
         const outR = e.outputBuffer.getChannelData(1);
 
         const targetSemitones = state.dspEnabled ? state.pitchSemitones : 0;
-        const isBypassed = Math.abs(targetSemitones) < 0.001 && Math.abs(smoothedSemitones) < 0.001;
+        smoothedSemitones += (targetSemitones - smoothedSemitones) * 0.18;
+        const pitchFactor = Math.pow(2, smoothedSemitones / 12);
+        const isBypass = Math.abs(smoothedSemitones) < 0.01;
+        const phasorStep = (1.0 - pitchFactor) / windowSamples;
 
         for (let i = 0; i < bufferSize; i++) {
             bufL[writeIdx] = inL[i];
             bufR[writeIdx] = inR[i];
 
-            if (isBypassed) {
+            if (isBypass) {
                 outL[i] = inL[i];
                 outR[i] = inR[i];
-                writeIdx = (writeIdx + 1) % delayLen;
-                continue;
+            } else {
+                phase += phasorStep;
+                if (phase >= 1.0) phase -= 1.0;
+                if (phase < 0.0) phase += 1.0;
+
+                const phase2 = (phase + 0.5) >= 1.0 ? (phase - 0.5) : (phase + 0.5);
+                const delay1 = minSafetyOffset + phase * windowSamples;
+                const delay2 = minSafetyOffset + phase2 * windowSamples;
+
+                const gain1 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase));
+                const gain2 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase2));
+
+                let read1 = writeIdx - delay1;
+                if (read1 < 0) read1 += delayLen;
+                let read2 = writeIdx - delay2;
+                if (read2 < 0) read2 += delayLen;
+
+                const r1Floor = read1 | 0;
+                const r1Next = (r1Floor + 1) % delayLen;
+                const r1Frac = read1 - r1Floor;
+
+                const r2Floor = read2 | 0;
+                const r2Next = (r2Floor + 1) % delayLen;
+                const r2Frac = read2 - r2Floor;
+
+                const sampleL1 = bufL[r1Floor] + (bufL[r1Next] - bufL[r1Floor]) * r1Frac;
+                const sampleL2 = bufL[r2Floor] + (bufL[r2Next] - bufL[r2Floor]) * r2Frac;
+
+                const sampleR1 = bufR[r1Floor] + (bufR[r1Next] - bufR[r1Floor]) * r1Frac;
+                const sampleR2 = bufR[r2Floor] + (bufR[r2Next] - bufR[r2Floor]) * r2Frac;
+
+                outL[i] = sampleL1 * gain1 + sampleL2 * gain2;
+                outR[i] = sampleR1 * gain1 + sampleR2 * gain2;
             }
 
-            smoothedSemitones += (targetSemitones - smoothedSemitones) * 0.004;
-            const pitchFactor = Math.pow(2, smoothedSemitones / 12);
-            const phasorStep = (1.0 - pitchFactor) / windowSamples;
-
-            phase += phasorStep;
-            while (phase >= 1.0) phase -= 1.0;
-            while (phase < 0.0) phase += 1.0;
-
-            const phase2 = (phase + 0.5) % 1.0;
-            const delay1 = minSafetyOffset + phase * windowSamples;
-            const delay2 = minSafetyOffset + phase2 * windowSamples;
-
-            const gain1 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase));
-            const gain2 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase2));
-
-            let read1 = writeIdx - delay1;
-            if (read1 < 0) read1 += delayLen;
-            let read2 = writeIdx - delay2;
-            if (read2 < 0) read2 += delayLen;
-
-            const r1Floor = read1 | 0;
-            const r1Next = (r1Floor + 1) % delayLen;
-            const r1Frac = read1 - r1Floor;
-
-            const r2Floor = read2 | 0;
-            const r2Next = (r2Floor + 1) % delayLen;
-            const r2Frac = read2 - r2Floor;
-
-            const sampleL1 = bufL[r1Floor] * (1.0 - r1Frac) + bufL[r1Next] * r1Frac;
-            const sampleL2 = bufL[r2Floor] * (1.0 - r2Frac) + bufL[r2Next] * r2Frac;
-
-            const sampleR1 = bufR[r1Floor] * (1.0 - r1Frac) + bufR[r1Next] * r1Frac;
-            const sampleR2 = bufR[r2Floor] * (1.0 - r2Frac) + bufR[r2Next] * r2Frac;
-
-            outL[i] = sampleL1 * gain1 + sampleL2 * gain2;
-            outR[i] = sampleR1 * gain1 + sampleR2 * gain2;
-
-            writeIdx = (writeIdx + 1) % delayLen;
+            writeIdx++;
+            if (writeIdx >= delayLen) writeIdx = 0;
         }
     };
+
+    // Keep silent tail alive so Android WebView always pumps onaudioprocess
+    const silentSink = ctx.createGain();
+    silentSink.gain.value = 0.0;
+    node.connect(silentSink);
+    silentSink.connect(ctx.destination);
 
     inputNode.connect(node);
     pitchShifterNode = node;
@@ -1244,13 +1425,14 @@ function createRealtimePitchShifter(ctx, inputNode) {
 }
 
 /**
- * Built-in Studio Beat Synthesizer
+ * Built-in Studio Beat Synthesizer (For Instant Live DSP Testing)
  */
 function triggerStudioBeatStep() {
     if (!audioCtx || !state.isPlaying || state.sourceMode !== 'beat') return;
     const now = audioCtx.currentTime;
     const step = beatStep % 16;
 
+    // Punchy Kick on 0, 4, 8, 12
     if (step % 4 === 0) {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
@@ -1265,6 +1447,7 @@ function triggerStudioBeatStep() {
         osc.stop(now + 0.34);
     }
 
+    // Sub Bassline on even steps
     const bassNotes = [55, 55, 65.41, 73.42, 55, 55, 82.41, 65.41];
     if (step % 2 === 0) {
         const subOsc = audioCtx.createOscillator();
@@ -1279,6 +1462,7 @@ function triggerStudioBeatStep() {
         subOsc.stop(now + 0.25);
     }
 
+    // Crisp Hi-Hat on off-beats
     if (step % 2 === 1) {
         const bufferSize = audioCtx.sampleRate * 0.045;
         const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
@@ -1300,6 +1484,7 @@ function triggerStudioBeatStep() {
         whiteNoise.start(now);
     }
 
+    // Warm Pad Chord on 0 and 8
     if (step === 0 || step === 8) {
         const chord = step === 0 ? [220, 261.63, 329.63, 392.0] : [174.61, 220, 261.63, 349.23];
         chord.forEach((freq) => {
@@ -1543,303 +1728,7 @@ function setBandGain(index, gainDb, showLiveReadout = false) {
 }
 
 /**
- * Physical Analog Mixer Auto-Tracking Recommendation Guide
- * Computes Gain, High, Middle, Low, Aux, Repeat, Master FX & Volume Fader
- * for both Music Line Channel and Karaoke Vocal Microphone Channel.
- */
-const mixerGuideState = {
-    mode: 'music', // 'music' | 'vocal'
-    vocalStyle: 'pop', // 'pop' | 'dangdut' | 'power'
-    hpf80Hz: true
-};
-
-const liveMixerTracking = {
-    lowDeltaDb: 0,
-    midDeltaDb: 0,
-    highDeltaDb: 0,
-    gainDeltaDb: 0,
-    dynamicsRatio: 0.35
-};
-
-function setMixerChannelMode(mode) {
-    mixerGuideState.mode = mode;
-    const musicBtn = document.getElementById('mixerModeMusicBtn');
-    const vocalBtn = document.getElementById('mixerModeVocalBtn');
-    const subBar = document.getElementById('vocalKaraokeSubBar');
-    const descEl = document.getElementById('mixerChannelDesc');
-
-    if (mode === 'vocal') {
-        if (vocalBtn) {
-            vocalBtn.className = 'py-1.5 px-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 bg-gradient-to-r from-violet-500/30 to-pink-500/25 text-violet-200 border border-violet-400/45 transition active:scale-95 cursor-pointer';
-        }
-        if (musicBtn) {
-            musicBtn.className = 'py-1.5 px-2 rounded-xl text-[10px] font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition active:scale-95 cursor-pointer';
-        }
-        if (subBar) subBar.classList.remove('hidden');
-        if (descEl) descEl.textContent = 'Ch. Vokal Mic';
-    } else {
-        if (musicBtn) {
-            musicBtn.className = 'py-1.5 px-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 bg-gradient-to-r from-cyan-500/25 to-violet-500/25 text-cyan-200 border border-cyan-400/40 transition active:scale-95 cursor-pointer';
-        }
-        if (vocalBtn) {
-            vocalBtn.className = 'py-1.5 px-2 rounded-xl text-[10px] font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition active:scale-95 cursor-pointer';
-        }
-        if (subBar) subBar.classList.add('hidden');
-        if (descEl) descEl.textContent = 'Ch. Musik';
-    }
-    updatePhysicalMixerGuide();
-}
-
-function setVocalStyle(style) {
-    mixerGuideState.vocalStyle = style;
-    document.querySelectorAll('.vocal-style-btn').forEach((btn) => {
-        if (btn.dataset.vstyle === style) {
-            btn.className = 'vocal-style-btn px-2 py-0.5 rounded-lg text-[9px] font-mono-tech font-bold bg-violet-500/30 text-violet-200 border border-violet-400/40 whitespace-nowrap cursor-pointer';
-        } else {
-            btn.className = 'vocal-style-btn px-2 py-0.5 rounded-lg text-[9px] font-mono-tech font-semibold text-slate-400 whitespace-nowrap cursor-pointer';
-        }
-    });
-    updatePhysicalMixerGuide();
-}
-
-function toggleVocalHpf() {
-    mixerGuideState.hpf80Hz = !mixerGuideState.hpf80Hz;
-    const btn = document.getElementById('vocalHpfBtn');
-    if (btn) {
-        btn.textContent = mixerGuideState.hpf80Hz ? 'HPF 80Hz: ON' : 'HPF 80Hz: OFF';
-        btn.className = mixerGuideState.hpf80Hz
-            ? 'px-2 py-0.5 rounded-lg text-[9px] font-mono-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 shrink-0 cursor-pointer'
-            : 'px-2 py-0.5 rounded-lg text-[9px] font-mono-tech font-bold bg-rose-500/20 text-rose-300 border border-rose-400/35 shrink-0 cursor-pointer';
-    }
-    updatePhysicalMixerGuide();
-}
-
-function dbToClockPosition(db, minDb = -12, maxDb = 12) {
-    const clamped = Math.max(minDb, Math.min(maxDb, db));
-    const norm = (clamped - minDb) / (maxDb - minDb);
-    const angle = -135 + norm * 270;
-    const clockSteps = [
-        "Jam 7:30", "Jam 8:00", "Jam 8:30", "Jam 9:00", "Jam 9:30",
-        "Jam 10:00", "Jam 10:30", "Jam 11:00", "Jam 11:30", "Jam 12:00",
-        "Jam 12:30", "Jam 1:00", "Jam 1:30", "Jam 2:00", "Jam 2:30",
-        "Jam 3:00", "Jam 3:30", "Jam 4:00", "Jam 4:30"
-    ];
-    const idx = Math.round(norm * (clockSteps.length - 1));
-    return { angle, clockStr: clockSteps[idx] };
-}
-
-function pctToClockPosition(pct) {
-    const clamped = Math.max(0, Math.min(100, pct));
-    const norm = clamped / 100;
-    const angle = -135 + norm * 270;
-    const clockSteps = [
-        "Jam 7:30", "Jam 8:00", "Jam 8:30", "Jam 9:00", "Jam 9:30",
-        "Jam 10:00", "Jam 10:30", "Jam 11:00", "Jam 11:30", "Jam 12:00",
-        "Jam 12:30", "Jam 1:00", "Jam 1:30", "Jam 2:00", "Jam 2:30",
-        "Jam 3:00", "Jam 3:30", "Jam 4:00", "Jam 4:30"
-    ];
-    const idx = Math.round(norm * (clockSteps.length - 1));
-    return { angle, clockStr: clockSteps[idx] };
-}
-
-function analyzeLiveSongForMixer(freqData, sampleRate) {
-    if (!freqData || freqData.length === 0) return;
-
-    const avgBandEnergy = (minHz, maxHz) => {
-        const nyquist = sampleRate * 0.5;
-        const startBin = Math.max(1, Math.floor((minHz / nyquist) * freqData.length));
-        const endBin = Math.min(freqData.length - 1, Math.ceil((maxHz / nyquist) * freqData.length));
-        if (endBin <= startBin) return 0;
-        let sum = 0;
-        for (let b = startBin; b <= endBin; b++) sum += freqData[b] / 255;
-        return sum / (endBin - startBin + 1);
-    };
-
-    const lowEnergy = avgBandEnergy(25, 220);
-    const midEnergy = avgBandEnergy(250, 2200);
-    const highEnergy = avgBandEnergy(2500, 14000);
-    const overallEnergy = (lowEnergy * 0.45 + midEnergy * 0.35 + highEnergy * 0.20);
-
-    if (overallEnergy < 0.03) return;
-
-    const avgRange = (start, end) => {
-        let sum = 0;
-        for (let i = start; i <= end; i++) sum += state.gains[i];
-        return sum / (end - start + 1);
-    };
-
-    const targetLowNorm = Math.max(0.15, Math.min(0.95, 0.52 + (avgRange(0, 9) / 24)));
-    const targetMidNorm = Math.max(0.15, Math.min(0.95, 0.44 + (avgRange(10, 20) / 24)));
-    const targetHighNorm = Math.max(0.15, Math.min(0.95, 0.36 + (avgRange(21, 30) / 24)));
-    const targetRms = 0.42;
-
-    const alpha = 0.08;
-    const rawLowDelta = Math.max(-6, Math.min(6, (targetLowNorm - lowEnergy) * 14));
-    const rawMidDelta = Math.max(-6, Math.min(6, (targetMidNorm - midEnergy) * 14));
-    const rawHighDelta = Math.max(-6, Math.min(6, (targetHighNorm - highEnergy) * 15));
-    const rawGainDelta = Math.max(-6, Math.min(6, (targetRms - overallEnergy) * 12));
-
-    liveMixerTracking.lowDeltaDb += (rawLowDelta - liveMixerTracking.lowDeltaDb) * alpha;
-    liveMixerTracking.midDeltaDb += (rawMidDelta - liveMixerTracking.midDeltaDb) * alpha;
-    liveMixerTracking.highDeltaDb += (rawHighDelta - liveMixerTracking.highDeltaDb) * alpha;
-    liveMixerTracking.gainDeltaDb += (rawGainDelta - liveMixerTracking.gainDeltaDb) * alpha;
-    liveMixerTracking.dynamicsRatio += (Math.min(1, overallEnergy * 1.4) - liveMixerTracking.dynamicsRatio) * alpha;
-
-    const now = performance.now();
-    if (!analyzeLiveSongForMixer._lastRender || now - analyzeLiveSongForMixer._lastRender > 110) {
-        analyzeLiveSongForMixer._lastRender = now;
-        updatePhysicalMixerGuide();
-    }
-}
-
-function buildPhysicalMixerGridOnce() {
-    const grid = document.getElementById('physicalMixerGrid');
-    if (!grid || grid.dataset.initialized === 'true') return;
-
-    const slots = [
-        { key: 'gain', label: 'GAIN', color: '#facc15', textCls: 'text-amber-300' },
-        { key: 'high', label: 'HIGH', color: '#22d3ee', textCls: 'text-cyan-300' },
-        { key: 'middle', label: 'MIDDLE', color: '#34d399', textCls: 'text-emerald-300' },
-        { key: 'low', label: 'LOW', color: '#a78bfa', textCls: 'text-violet-300' },
-        { key: 'aux', label: 'AUX', color: '#38bdf8', textCls: 'text-sky-300' },
-        { key: 'repeat', label: 'REPEAT', color: '#fb923c', textCls: 'text-orange-300' },
-        { key: 'masterFx', label: 'MASTER FX', color: '#f472b6', textCls: 'text-pink-300' },
-        { key: 'volume', label: 'VOLUME', color: '#fb7185', textCls: 'text-rose-300' }
-    ];
-
-    grid.innerHTML = slots.map((s) => `
-        <div class="rounded-2xl bg-slate-950/60 border border-white/10 p-2 flex flex-col items-center justify-between text-center">
-            <div class="flex items-center justify-center gap-1 mb-1">
-                <span class="text-[8px] font-mono-tech font-extrabold tracking-wider ${s.textCls}">${s.label}</span>
-                <span id="mixerCorr-${s.key}" class="text-[8px] font-mono-tech font-bold text-slate-400"></span>
-            </div>
-            <div class="mixer-knob-dial my-0.5">
-                <div id="mixerPtr-${s.key}" class="mixer-knob-pointer" style="background: ${s.color}; box-shadow: 0 0 8px ${s.color}; transform: rotate(0deg);"></div>
-            </div>
-            <span id="mixerVal-${s.key}" class="text-[9px] font-mono-tech font-bold text-white mt-1 leading-tight">0 dB</span>
-            <span id="mixerClock-${s.key}" class="text-[8px] font-mono-tech text-slate-400 leading-tight">Jam 12:00</span>
-        </div>
-    `).join('');
-    grid.dataset.initialized = 'true';
-}
-
-function updatePhysicalMixerGuide() {
-    buildPhysicalMixerGridOnce();
-
-    const presetNameEl = document.getElementById('mixerGuidePresetName');
-    const autoBadgeEl = document.getElementById('mixerAutoBadge');
-    const isLive = Boolean((analyserNode && state.isPlaying) || (Array.isArray(window._nativeRtaBins) && (Date.now() - (window._nativeRtaTime || 0) < 600)));
-    const isVocalMode = mixerGuideState.mode === 'vocal';
-
-    if (presetNameEl) presetNameEl.textContent = state.activePreset;
-    if (autoBadgeEl) {
-        if (isVocalMode) {
-            autoBadgeEl.textContent = isLive ? 'MIC AUTO-BALANCE' : 'KARAOKE MIC';
-            autoBadgeEl.className = 'text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-lg bg-violet-500/20 text-violet-200 border border-violet-400/35 shrink-0';
-        } else {
-            autoBadgeEl.textContent = isLive ? 'LIVE TRACKING' : 'PRESET REF';
-            autoBadgeEl.className = isLive
-                ? 'text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 shrink-0'
-                : 'text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-400/25 shrink-0';
-        }
-    }
-
-    const avgRange = (start, end) => {
-        let sum = 0;
-        for (let i = start; i <= end; i++) sum += state.gains[i];
-        return sum / (end - start + 1);
-    };
-
-    const lowAvg = avgRange(0, 9);
-    const midAvg = avgRange(10, 20);
-    const highAvg = avgRange(21, 30);
-
-    const lowCorrection = isLive ? liveMixerTracking.lowDeltaDb : 0;
-    const midCorrection = isLive ? liveMixerTracking.midDeltaDb : 0;
-    const highCorrection = isLive ? liveMixerTracking.highDeltaDb : 0;
-    const gainCorrection = isLive ? liveMixerTracking.gainDeltaDb : 0;
-
-    let gainRecDb, highRecDb, midRecDb, lowRecDb, auxPct, repeatPct, masterFxPct, faderOffsetDb;
-
-    if (isVocalMode) {
-        // Karaoke Vocal Channel Calculation (Carves vocal pocket against music bass/highs & prevents feedback)
-        const styleOffsets = {
-            pop:     { gain: 3.0, high: 3.5, mid: 2.5, low: -3.5, aux: 58, repeat: 38, fx: 64, vol: 2.0 },
-            dangdut: { gain: 3.5, high: 4.5, mid: 3.5, low: -4.0, aux: 68, repeat: 56, fx: 74, vol: 2.5 },
-            power:   { gain: 2.0, high: 2.5, mid: 4.0, low: -2.0, aux: 50, repeat: 28, fx: 54, vol: 1.5 }
-        }[mixerGuideState.vocalStyle];
-
-        const hpfTrim = mixerGuideState.hpf80Hz ? -1.5 : -4.5;
-        const musicBassMasking = Math.max(0, lowAvg) * 0.25;
-        const musicHighMasking = Math.max(0, highAvg) * 0.2;
-
-        gainRecDb = Math.max(-6, Math.min(12, Math.round((styleOffsets.gain + state.masterEqGain * 0.3 + gainCorrection * 0.4) * 2) / 2));
-        highRecDb = Math.max(-12, Math.min(12, Math.round((styleOffsets.high + musicHighMasking + (state.clarity / 100) * 1.5 + highCorrection * 0.35) * 2) / 2));
-        midRecDb = Math.max(-12, Math.min(12, Math.round((styleOffsets.mid + musicBassMasking - midAvg * 0.2 + midCorrection * 0.45) * 2) / 2));
-        lowRecDb = Math.max(-12, Math.min(6, Math.round((styleOffsets.low + hpfTrim - (state.bassBoost / 100) * 1.5) * 2) / 2));
-
-        auxPct = Math.max(20, Math.min(95, Math.round(styleOffsets.aux + (state.stereoWidth - 100) * 0.25 + midCorrection * 2)));
-        repeatPct = Math.max(15, Math.min(88, Math.round(styleOffsets.repeat + (1 - liveMixerTracking.dynamicsRatio) * 10)));
-        masterFxPct = Math.max(25, Math.min(95, Math.round(styleOffsets.fx + state.clarity * 0.15 + highCorrection * 1.5)));
-        faderOffsetDb = Math.max(-6, Math.min(8, Math.round((styleOffsets.vol + musicBassMasking * 0.4 + gainCorrection * 0.35) * 2) / 2));
-    } else {
-        // Music Line Channel Calculation
-        lowRecDb = Math.max(-12, Math.min(12, Math.round((lowAvg * 0.85 + (state.bassBoost / 100) * 4.5 + lowCorrection) * 2) / 2));
-        midRecDb = Math.max(-12, Math.min(12, Math.round((midAvg * 0.95 + midCorrection) * 2) / 2));
-        highRecDb = Math.max(-12, Math.min(12, Math.round((highAvg * 0.85 + (state.clarity / 100) * 4.5 + highCorrection) * 2) / 2));
-
-        const peakBoost = Math.max(0, lowRecDb, midRecDb, highRecDb);
-        gainRecDb = Math.max(-12, Math.min(12, Math.round((state.masterEqGain - peakBoost * 0.35 + gainCorrection) * 2) / 2));
-
-        auxPct = Math.max(15, Math.min(90, Math.round(35 + state.clarity * 0.4 + (state.stereoWidth - 100) * 0.25 + midCorrection * 2)));
-        repeatPct = Math.max(10, Math.min(85, Math.round(28 + (state.stereoWidth - 100) * 0.45 + (1 - liveMixerTracking.dynamicsRatio) * 18 - lowRecDb * 1.1)));
-        masterFxPct = Math.max(20, Math.min(92, Math.round(45 + state.clarity * 0.35 + (state.stereoWidth - 100) * 0.3 + highCorrection * 2)));
-        faderOffsetDb = Math.max(-10, Math.min(5, Math.round(((state.masterVolume - 0.8) * 20 - peakBoost * 0.2 + gainCorrection * 0.4) * 2) / 2));
-    }
-
-    const gainKnob = dbToClockPosition(gainRecDb);
-    const highKnob = dbToClockPosition(highRecDb);
-    const midKnob = dbToClockPosition(midRecDb);
-    const lowKnob = dbToClockPosition(lowRecDb);
-    const auxKnob = pctToClockPosition(auxPct);
-    const repeatKnob = pctToClockPosition(repeatPct);
-    const fxKnob = pctToClockPosition(masterFxPct);
-    const volKnob = dbToClockPosition(faderOffsetDb, -15, 10);
-
-    const fmtDb = (v) => (v > 0 ? `+${v.toFixed(1)}dB` : `${v.toFixed(1)}dB`);
-    const fmtCorr = (delta) => {
-        if (!isLive || Math.abs(delta) < 0.3) return { txt: isVocalMode ? 'MIC' : 'OK', cls: isVocalMode ? 'text-violet-300' : 'text-emerald-400' };
-        return delta > 0 ? { txt: '▲', cls: 'text-cyan-300' } : { txt: '▼', cls: 'text-rose-400' };
-    };
-
-    const items = [
-        { key: 'gain', val: gainRecDb === 0 ? '0 dB Unity' : fmtDb(gainRecDb), clock: gainKnob.clockStr, angle: gainKnob.angle, corr: fmtCorr(gainCorrection) },
-        { key: 'high', val: fmtDb(highRecDb), clock: highKnob.clockStr, angle: highKnob.angle, corr: fmtCorr(highCorrection) },
-        { key: 'middle', val: fmtDb(midRecDb), clock: midKnob.clockStr, angle: midKnob.angle, corr: fmtCorr(midCorrection) },
-        { key: 'low', val: fmtDb(lowRecDb), clock: lowKnob.clockStr, angle: lowKnob.angle, corr: fmtCorr(isVocalMode ? 0 : lowCorrection) },
-        { key: 'aux', val: `${auxPct}%`, clock: auxKnob.clockStr, angle: auxKnob.angle, corr: fmtCorr(midCorrection) },
-        { key: 'repeat', val: `${repeatPct}%`, clock: repeatKnob.clockStr, angle: repeatKnob.angle, corr: fmtCorr(-lowCorrection) },
-        { key: 'masterFx', val: `${masterFxPct}%`, clock: fxKnob.clockStr, angle: fxKnob.angle, corr: fmtCorr(highCorrection) },
-        { key: 'volume', val: `${faderOffsetDb >= 0 ? '+' : ''}${faderOffsetDb.toFixed(1)} dB`, clock: `Fader ${volKnob.clockStr.replace('Jam ', '')}`, angle: volKnob.angle, corr: fmtCorr(gainCorrection) }
-    ];
-
-    items.forEach((it) => {
-        const ptr = document.getElementById(`mixerPtr-${it.key}`);
-        const valEl = document.getElementById(`mixerVal-${it.key}`);
-        const clockEl = document.getElementById(`mixerClock-${it.key}`);
-        const corrEl = document.getElementById(`mixerCorr-${it.key}`);
-        if (ptr) ptr.style.transform = `rotate(${it.angle.toFixed(1)}deg)`;
-        if (valEl) valEl.textContent = it.val;
-        if (clockEl) clockEl.textContent = it.clock;
-        if (corrEl) {
-            corrEl.textContent = it.corr.txt;
-            corrEl.className = `text-[8px] font-mono-tech font-bold ${it.corr.cls}`;
-        }
-    });
-}
-
-/**
- * Master EQ Gain Control (-12dB to +12dB)
+ * Master EQ Gain Control (-12dB to +12dB with - / + Buttons & Vertical Fader)
  */
 function setMasterEqGain(gainDb) {
     const clamped = Math.max(-12, Math.min(12, Math.round(gainDb * 2) / 2));
@@ -1859,6 +1748,7 @@ function setMasterEqGain(gainDb) {
 
     if (valEl) {
         valEl.textContent = clamped > 0 ? `+${clamped.toFixed(0)}dB` : `${clamped.toFixed(0)}dB`;
+        valEl.className = `text-[9px] font-mono-tech font-extrabold ${clamped > 0 ? 'text-amber-300' : clamped < 0 ? 'text-rose-300' : 'text-amber-300'}`;
     }
     if (fillEl) {
         fillEl.style.top = `${Math.min(50, pct)}%`;
@@ -1966,6 +1856,342 @@ function setupEqSideArrows() {
 }
 
 /**
+ * Physical Analog Mixer Auto-Correcting Recommendation Engine
+ * Supports both Music Line Channel & Karaoke Vocal Mic Channel!
+ */
+const liveSongCorrection = {
+    lowErrorDb: 0,
+    midErrorDb: 0,
+    highErrorDb: 0,
+    energyErrorDb: 0,
+    lastUiUpdate: 0
+};
+
+function setMixerChannelMode(mode) {
+    state.mixerChannelMode = mode;
+    const musicBtn = document.getElementById('mixerModeMusicBtn');
+    const vocalBtn = document.getElementById('mixerModeVocalBtn');
+    const vocalStyleBar = document.getElementById('vocalStyleSelector');
+    const subtitle = document.getElementById('mixerModeSubtitle');
+
+    if (mode === 'VOCAL') {
+        if (vocalBtn) {
+            vocalBtn.className = 'py-1.5 px-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 bg-gradient-to-r from-violet-500/35 to-pink-500/35 text-pink-200 border border-pink-400/45 transition active:scale-95 cursor-pointer';
+        }
+        if (musicBtn) {
+            musicBtn.className = 'py-1.5 px-2 rounded-xl text-[10px] font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition active:scale-95 cursor-pointer';
+        }
+        if (vocalStyleBar) vocalStyleBar.classList.remove('hidden');
+        if (subtitle) subtitle.textContent = 'Ch. Vokal Mic';
+        showToast('Panduan Mixer Fisik: Channel Vokal Karaoke');
+    } else {
+        if (musicBtn) {
+            musicBtn.className = 'py-1.5 px-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 bg-gradient-to-r from-cyan-500/30 to-violet-500/30 text-cyan-200 border border-cyan-400/40 transition active:scale-95 cursor-pointer';
+        }
+        if (vocalBtn) {
+            vocalBtn.className = 'py-1.5 px-2 rounded-xl text-[10px] font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition active:scale-95 cursor-pointer';
+        }
+        if (vocalStyleBar) vocalStyleBar.classList.add('hidden');
+        if (subtitle) subtitle.textContent = 'Ch. Musik';
+        showToast('Panduan Mixer Fisik: Channel Musik');
+    }
+    updatePhysicalMixerGuide();
+}
+
+function setVocalStyle(style) {
+    state.vocalStyle = style;
+    document.querySelectorAll('.vocal-style-btn').forEach((btn) => {
+        if (btn.dataset.vstyle === style) {
+            btn.className = 'vocal-style-btn px-2 py-0.5 rounded-lg text-[9px] font-bold bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 whitespace-nowrap cursor-pointer';
+        } else {
+            btn.className = 'vocal-style-btn px-2 py-0.5 rounded-lg text-[9px] font-semibold text-slate-300 border border-white/10 whitespace-nowrap cursor-pointer';
+        }
+    });
+    updatePhysicalMixerGuide();
+}
+
+function toggleMicHpf() {
+    state.micHpfEnabled = !state.micHpfEnabled;
+    const btn = document.getElementById('micHpfToggleBtn');
+    if (btn) {
+        btn.textContent = state.micHpfEnabled ? 'HPF 80Hz: ON' : 'HPF 80Hz: OFF';
+        btn.className = state.micHpfEnabled
+            ? 'px-2 py-0.5 rounded-lg text-[9px] font-mono-tech font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 whitespace-nowrap cursor-pointer'
+            : 'px-2 py-0.5 rounded-lg text-[9px] font-mono-tech font-semibold bg-white/5 text-slate-400 border border-white/10 whitespace-nowrap cursor-pointer';
+    }
+    updatePhysicalMixerGuide();
+}
+
+function dbToClockPosition(db, minDb = -12, maxDb = 12) {
+    const norm = Math.max(0, Math.min(1, (db - minDb) / (maxDb - minDb)));
+    const deg = -135 + norm * 270;
+    const totalMinutes = Math.round((7.5 + norm * 9) * 60);
+    let hours = Math.floor(totalMinutes / 60);
+    if (hours > 12) hours -= 12;
+    const mins = (Math.round((totalMinutes % 60) / 15) * 15) % 60;
+    return {
+        deg,
+        clock: `Jam ${hours}:${mins.toString().padStart(2, '0')}`
+    };
+}
+
+function pctToClockPosition(pct) {
+    const norm = Math.max(0, Math.min(1, pct / 100));
+    const deg = -135 + norm * 270;
+    const totalMinutes = Math.round((7.5 + norm * 9) * 60);
+    let hours = Math.floor(totalMinutes / 60);
+    if (hours > 12) hours -= 12;
+    const mins = (Math.round((totalMinutes % 60) / 15) * 15) % 60;
+    return {
+        deg,
+        clock: `Jam ${hours}:${mins.toString().padStart(2, '0')}`
+    };
+}
+
+function analyzeLiveSongForMixer(freqData, sampleRate) {
+    if (!freqData || !sampleRate) return;
+    const nyquist = sampleRate / 2;
+    const binCount = freqData.length;
+
+    const avgBandEnergy = (minHz, maxHz) => {
+        const startBin = Math.max(1, Math.floor((minHz / nyquist) * binCount));
+        const endBin = Math.min(binCount - 1, Math.ceil((maxHz / nyquist) * binCount));
+        let sum = 0;
+        let count = 0;
+        for (let b = startBin; b <= endBin; b++) {
+            sum += freqData[b] / 255;
+            count++;
+        }
+        return count > 0 ? sum / count : 0;
+    };
+
+    const liveLow = avgBandEnergy(25, 180);
+    const liveMid = avgBandEnergy(250, 2500);
+    const liveHigh = avgBandEnergy(3500, 14000);
+    const liveTotal = (liveLow + liveMid + liveHigh) / 3;
+
+    if (liveTotal < 0.02) return;
+
+    const avgTargetSlice = (s, e) => {
+        let sum = 0;
+        for (let i = s; i <= e; i++) sum += state.gains[i];
+        return sum / (e - s + 1);
+    };
+
+    const refLowDb = avgTargetSlice(0, 9) + (state.bassBoost / 100) * 4.5;
+    const refMidDb = avgTargetSlice(10, 21);
+    const refHighDb = avgTargetSlice(22, 30) + (state.clarity / 100) * 4.5;
+
+    const measuredLowDb = (liveLow - 0.36) * 24;
+    const measuredMidDb = (liveMid - 0.30) * 24;
+    const measuredHighDb = (liveHigh - 0.22) * 24;
+    const measuredEnergyDb = (liveTotal - 0.30) * 18;
+
+    const alpha = 0.09;
+    liveSongCorrection.lowErrorDb += ((refLowDb - measuredLowDb) - liveSongCorrection.lowErrorDb) * alpha;
+    liveSongCorrection.midErrorDb += ((refMidDb - measuredMidDb) - liveSongCorrection.midErrorDb) * alpha;
+    liveSongCorrection.highErrorDb += ((refHighDb - measuredHighDb) - liveSongCorrection.highErrorDb) * alpha;
+    liveSongCorrection.energyErrorDb += ((-measuredEnergyDb) - liveSongCorrection.energyErrorDb) * alpha;
+
+    const now = performance.now();
+    if (now - liveSongCorrection.lastUiUpdate > 140) {
+        liveSongCorrection.lastUiUpdate = now;
+        updatePhysicalMixerGuide();
+    }
+}
+
+function updateDeltaBadge(elId, deltaVal) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (Math.abs(deltaVal) < 0.3) {
+        el.textContent = '';
+        return;
+    }
+    if (deltaVal > 0) {
+        el.textContent = '▲';
+        el.className = 'text-[8px] font-mono-tech text-cyan-300';
+    } else {
+        el.textContent = '▼';
+        el.className = 'text-[8px] font-mono-tech text-rose-400';
+    }
+}
+
+function updatePhysicalMixerGuide() {
+    const avgSlice = (start, end) => {
+        let sum = 0;
+        for (let i = start; i <= end; i++) sum += state.gains[i];
+        return sum / (end - start + 1);
+    };
+
+    const hasLiveNative = (Date.now() - (window._nativeRtaTime || 0) < 700);
+    const isTrackingLive = state.isPlaying || hasLiveNative;
+
+    const corrLow = isTrackingLive ? Math.max(-7.5, Math.min(7.5, liveSongCorrection.lowErrorDb * 0.65)) : 0;
+    const corrMid = isTrackingLive ? Math.max(-7.5, Math.min(7.5, liveSongCorrection.midErrorDb * 0.65)) : 0;
+    const corrHigh = isTrackingLive ? Math.max(-7.5, Math.min(7.5, liveSongCorrection.highErrorDb * 0.65)) : 0;
+    const corrEnergy = isTrackingLive ? Math.max(-6, Math.min(6, liveSongCorrection.energyErrorDb * 0.55)) : 0;
+
+    const trackBadge = document.getElementById('mixerTrackingBadge');
+    if (trackBadge) {
+        if (isTrackingLive) {
+            trackBadge.textContent = 'LIVE TRACKING';
+            trackBadge.className = 'text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 shrink-0';
+        } else {
+            trackBadge.textContent = 'PRESET REF';
+            trackBadge.className = 'text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-400/30 shrink-0';
+        }
+    }
+
+    const presetRefEl = document.getElementById('mixerPresetRefName');
+    if (presetRefEl) presetRefEl.textContent = state.activePreset;
+
+    const gainLabelEl = document.getElementById('mixerGainLabel');
+    const auxLabelEl = document.getElementById('mixerAuxLabel');
+
+    let gainValText, gainDialInfo, lowDb, midDb, highDb, auxPct, repeatPct, fxPct, volDb, volFaderPct, volDeg;
+
+    if (state.mixerChannelMode === 'VOCAL') {
+        if (gainLabelEl) gainLabelEl.textContent = 'MIC GAIN';
+        if (auxLabelEl) auxLabelEl.textContent = 'AUX/FX';
+
+        let styleGain = 26;
+        let styleLow = state.micHpfEnabled ? -6.5 : -2.5;
+        let styleMid = 3.5;
+        let styleHigh = 4.5;
+        let styleAux = 58;
+        let styleRepeat = 36;
+        let styleFx = 62;
+
+        if (state.vocalStyle === 'DANGDUT') {
+            styleGain = 28;
+            styleMid = 5.0;
+            styleHigh = 5.5;
+            styleAux = 72;
+            styleRepeat = 52;
+            styleFx = 75;
+        } else if (state.vocalStyle === 'ROCK') {
+            styleGain = 22;
+            styleMid = 4.5;
+            styleHigh = 3.5;
+            styleAux = 42;
+            styleRepeat = 24;
+            styleFx = 48;
+        }
+
+        const songLowPush = isTrackingLive ? Math.max(-2.5, Math.min(3.5, -liveSongCorrection.lowErrorDb * 0.25)) : 0;
+        const micGainDb = Math.max(12, Math.min(42, Math.round(styleGain + songLowPush)));
+        gainValText = `+${micGainDb} dB`;
+        gainDialInfo = pctToClockPosition(((micGainDb - 10) / 35) * 100);
+
+        lowDb = Math.max(-12, Math.min(6, styleLow - songLowPush * 0.4));
+        midDb = Math.max(-12, Math.min(12, styleMid + songLowPush * 0.45));
+        highDb = Math.max(-12, Math.min(12, styleHigh + (state.clarity / 100) * 2.5));
+
+        auxPct = Math.max(0, Math.min(100, Math.round(styleAux + (state.stereoWidth - 100) * 0.2)));
+        repeatPct = Math.max(0, Math.min(100, Math.round(styleRepeat + (state.pitchSemitones !== 0 ? 4 : 0))));
+        fxPct = Math.max(0, Math.min(100, Math.round(styleFx + (state.clarity / 100) * 10)));
+
+        volDb = Math.max(-10, Math.min(10, Math.round((2.0 + songLowPush * 0.5) * 2) / 2));
+        volFaderPct = Math.max(30, Math.min(98, Math.round(80 + volDb * 1.8)));
+        volDeg = -135 + (volFaderPct / 100) * 270;
+    } else {
+        if (gainLabelEl) gainLabelEl.textContent = 'GAIN';
+        if (auxLabelEl) auxLabelEl.textContent = 'AUX';
+
+        const rawLow = avgSlice(0, 9) + (state.bassBoost / 100) * 4.5;
+        const rawMid = avgSlice(10, 21);
+        const rawHigh = avgSlice(22, 30) + (state.clarity / 100) * 4.5;
+
+        lowDb = Math.max(-12, Math.min(12, rawLow + corrLow));
+        midDb = Math.max(-12, Math.min(12, rawMid + corrMid));
+        highDb = Math.max(-12, Math.min(12, rawHigh + corrHigh));
+
+        const maxBoost = Math.max(0, lowDb, midDb, highDb, state.masterEqGain);
+        const trimDb = Math.max(-12, Math.min(12, Math.round((-maxBoost * 0.45 + corrEnergy) * 2) / 2));
+        gainValText = trimDb === 0 ? '0 dB Unity' : `${trimDb > 0 ? '+' : ''}${trimDb.toFixed(1)} dB`;
+        gainDialInfo = dbToClockPosition(trimDb, -12, 12);
+
+        auxPct = Math.max(0, Math.min(100, Math.round(35 + state.bassBoost * 0.45 + Math.max(0, lowDb) * 2.2)));
+        repeatPct = Math.max(0, Math.min(100, Math.round(25 + (state.stereoWidth - 80) * 0.35 + (state.clarity * 0.15) - Math.max(0, corrLow) * 1.5)));
+        fxPct = Math.max(0, Math.min(100, Math.round(30 + state.clarity * 0.45 + Math.max(0, state.stereoWidth - 100) * 0.45 + Math.max(0, corrHigh) * 2)));
+
+        volDb = Math.max(-12, Math.min(10, Math.round((state.masterEqGain * 0.65 + corrEnergy * 0.6) * 2) / 2));
+        volFaderPct = Math.max(15, Math.min(98, Math.round(75 + volDb * 2.0)));
+        volDeg = -135 + (volFaderPct / 100) * 270;
+    }
+
+    const gainDial = document.getElementById('knobGainDial');
+    const gainVal = document.getElementById('mixerGainVal');
+    const gainClock = document.getElementById('mixerGainClock');
+    if (gainDial) gainDial.style.transform = `rotate(${gainDialInfo.deg}deg)`;
+    if (gainVal) gainVal.textContent = gainValText;
+    if (gainClock) gainClock.textContent = gainDialInfo.clock;
+    updateDeltaBadge('mixerGainDelta', state.mixerChannelMode === 'VOCAL' ? 0 : corrEnergy);
+
+    const highDialInfo = dbToClockPosition(highDb);
+    const highDial = document.getElementById('knobHighDial');
+    const highVal = document.getElementById('mixerHighVal');
+    const highClock = document.getElementById('mixerHighClock');
+    if (highDial) highDial.style.transform = `rotate(${highDialInfo.deg}deg)`;
+    if (highVal) highVal.textContent = `${highDb > 0 ? '+' : ''}${highDb.toFixed(1)}dB`;
+    if (highClock) highClock.textContent = highDialInfo.clock;
+    updateDeltaBadge('mixerHighDelta', corrHigh);
+
+    const midDialInfo = dbToClockPosition(midDb);
+    const midDial = document.getElementById('knobMidDial');
+    const midVal = document.getElementById('mixerMidVal');
+    const midClock = document.getElementById('mixerMidClock');
+    if (midDial) midDial.style.transform = `rotate(${midDialInfo.deg}deg)`;
+    if (midVal) midVal.textContent = `${midDb > 0 ? '+' : ''}${midDb.toFixed(1)}dB`;
+    if (midClock) midClock.textContent = midDialInfo.clock;
+    updateDeltaBadge('mixerMidDelta', corrMid);
+
+    const lowDialInfo = dbToClockPosition(lowDb);
+    const lowDial = document.getElementById('knobLowDial');
+    const lowVal = document.getElementById('mixerLowVal');
+    const lowClock = document.getElementById('mixerLowClock');
+    if (lowDial) lowDial.style.transform = `rotate(${lowDialInfo.deg}deg)`;
+    if (lowVal) lowVal.textContent = `${lowDb > 0 ? '+' : ''}${lowDb.toFixed(1)}dB`;
+    if (lowClock) lowClock.textContent = lowDialInfo.clock;
+    updateDeltaBadge('mixerLowDelta', corrLow);
+
+    const auxDialInfo = pctToClockPosition(auxPct);
+    const auxDial = document.getElementById('knobAuxDial');
+    const auxVal = document.getElementById('mixerAuxVal');
+    const auxClock = document.getElementById('mixerAuxClock');
+    if (auxDial) auxDial.style.transform = `rotate(${auxDialInfo.deg}deg)`;
+    if (auxVal) auxVal.textContent = `${auxPct}%`;
+    if (auxClock) auxClock.textContent = auxDialInfo.clock;
+    updateDeltaBadge('mixerAuxDelta', corrLow);
+
+    const repeatDialInfo = pctToClockPosition(repeatPct);
+    const repeatDial = document.getElementById('knobRepeatDial');
+    const repeatVal = document.getElementById('mixerRepeatVal');
+    const repeatClock = document.getElementById('mixerRepeatClock');
+    if (repeatDial) repeatDial.style.transform = `rotate(${repeatDialInfo.deg}deg)`;
+    if (repeatVal) repeatVal.textContent = `${repeatPct}%`;
+    if (repeatClock) repeatClock.textContent = repeatDialInfo.clock;
+    updateDeltaBadge('mixerRepeatDelta', -corrLow * 0.5);
+
+    const fxDialInfo = pctToClockPosition(fxPct);
+    const fxDial = document.getElementById('knobFxDial');
+    const fxVal = document.getElementById('mixerFxVal');
+    const fxClock = document.getElementById('mixerFxClock');
+    if (fxDial) fxDial.style.transform = `rotate(${fxDialInfo.deg}deg)`;
+    if (fxVal) fxVal.textContent = `${fxPct}%`;
+    if (fxClock) fxClock.textContent = fxDialInfo.clock;
+    updateDeltaBadge('mixerFxDelta', corrHigh);
+
+    const volDial = document.getElementById('knobVolDial');
+    const volVal = document.getElementById('mixerVolVal');
+    const volClock = document.getElementById('mixerVolClock');
+    if (volDial) volDial.style.transform = `rotate(${volDeg}deg)`;
+    if (volVal) volVal.textContent = volDb === 0 ? '0 dB Unity' : `${volDb > 0 ? '+' : ''}${volDb.toFixed(1)} dB`;
+    if (volClock) volClock.textContent = `Fader ${volFaderPct}%`;
+    updateDeltaBadge('mixerVolDelta', corrEnergy);
+}
+
+/**
  * Karaoke Pitch Shifter Controls
  */
 function updatePitchShift(val) {
@@ -2004,6 +2230,8 @@ function updatePitchShift(val) {
             btn.classList.add('text-slate-200');
         }
     });
+
+    updatePhysicalMixerGuide();
 }
 
 function stepPitch(delta) {
@@ -2013,6 +2241,45 @@ function stepPitch(delta) {
 function resetPitchShift() {
     updatePitchShift(0);
     showToast('Pitch Shifter direset ke 0 st');
+}
+
+function loadYouTubeKaraokePitch() {
+    const input = document.getElementById('ytKaraokeInput');
+    const wrapper = document.getElementById('ytEmbedWrapper');
+    const frame = document.getElementById('ytKaraokeFrame');
+    if (!input || !wrapper || !frame) return;
+
+    const raw = input.value.trim();
+    if (!raw) {
+        showToast('Masukkan link atau judul lagu YouTube');
+        return;
+    }
+
+    initAudioEngine();
+
+    let videoId = null;
+    const ytMatch = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+    if (ytMatch && ytMatch[1]) {
+        videoId = ytMatch[1];
+    }
+
+    if (videoId) {
+        frame.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1`;
+        wrapper.classList.remove('hidden');
+        showToast('YouTube Karaoke dimuat ke DSP');
+    } else {
+        const q = encodeURIComponent(raw + ' karaoke');
+        frame.src = `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1&playsinline=1`;
+        wrapper.classList.remove('hidden');
+        showToast(`Mencari Karaoke: ${raw}`);
+    }
+}
+
+function closeYouTubeKaraokePitch() {
+    const wrapper = document.getElementById('ytEmbedWrapper');
+    const frame = document.getElementById('ytKaraokeFrame');
+    if (frame) frame.src = '';
+    if (wrapper) wrapper.classList.add('hidden');
 }
 
 /**
@@ -2090,6 +2357,9 @@ function toggleDspBypass() {
     showToast(state.dspEnabled ? 'DSP Audio Engine Aktif' : 'DSP Bypass (Suara Asli)');
 }
 
+/**
+ * Bridge Sync ke Native Android Global DSP Service (YouTube, Spotify, dll.)
+ */
 function syncNativeAndroidDsp() {
     if (window.AndroidDSP && typeof window.AndroidDSP.syncGlobalDsp === 'function') {
         try {
@@ -2153,7 +2423,7 @@ function renderPresetsGrid() {
                     <span class="text-[9px] font-mono-tech font-bold px-1.5 py-0.5 rounded-md ${isActive ? 'bg-cyan-400/25 text-cyan-200' : 'bg-white/10 text-slate-300'}">${preset.badge || 'CUSTOM'}</span>
                     <div class="flex items-center gap-1.5">
                         ${isActive ? '<span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>' : ''}
-                        ${isCustom ? `<button type="button" onclick="deleteCustomPreset(event, '${preset.name.replace(/'/g, "\\'")}')" title="Hapus Preset" class="text-rose-400 hover:text-rose-300 px-1 cursor-pointer"><i class="fa-solid fa-trash-can text-[10px]"></i></button>` : ''}
+                        ${isCustom ? `<button type="button" onclick="deleteCustomPreset(event, '${preset.name.replace(/'/g, "\\'")}')" title="Hapus Preset" class="text-rose-400 hover:text-rose-300 px-1"><i class="fa-solid fa-trash-can text-[10px]"></i></button>` : ''}
                     </div>
                 </div>
                 <h3 class="text-xs font-bold text-white leading-snug mb-1">${preset.name}</h3>
@@ -2205,8 +2475,8 @@ function applyPresetObject(preset) {
     const badge = document.getElementById('activePresetBadge');
     if (badge) badge.textContent = preset.name;
 
-    renderPresetsGrid();
     updatePhysicalMixerGuide();
+    renderPresetsGrid();
     showToast(`Preset: ${preset.name}`);
 }
 
@@ -2246,7 +2516,6 @@ function confirmSavePreset() {
     if (badge) badge.textContent = name;
     closeSavePresetModal();
     renderPresetsGrid();
-    updatePhysicalMixerGuide();
     showToast(`Preset "${name}" tersimpan!`);
 }
 
@@ -2334,11 +2603,12 @@ function showToast(msg) {
 }
 
 /**
- * FabFilter Pro-Q Style RTA Spectrum Analyzer & Golden EQ Curve
+ * FabFilter Pro-Q 4 Style RTA Spectrum Analyzer & Interactive Golden EQ Curve
  */
 let rtaCanvas = null;
 let rtaCtx = null;
 let peakHoldArray = new Float32Array(128);
+let rtaHoverPoint = null;
 
 function setupRtaCanvas() {
     rtaCanvas = document.getElementById('rtaCanvas');
@@ -2355,6 +2625,54 @@ function setupRtaCanvas() {
     };
     resize();
     window.addEventListener('resize', resize);
+
+    let draggingBandIdx = -1;
+    const findNearestBandFromClient = (clientX, clientY) => {
+        const rect = rtaCanvas.getBoundingClientRect();
+        const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+        const y = Math.max(0, Math.min(rect.height - 16, clientY - rect.top));
+        const plotH = rect.height - 16;
+        const midY = plotH * 0.5;
+        const maxSwing = plotH * 0.42;
+
+        let nearestIdx = 0;
+        let minDist = Infinity;
+        ISO_FREQUENCIES.forEach((f, idx) => {
+            const bx = freqToX(f, rect.width);
+            const dist = Math.abs(bx - x);
+            if (dist < minDist) {
+                minDist = dist;
+                nearestIdx = idx;
+            }
+        });
+
+        const gainDb = ((midY - y) / maxSwing) * 12;
+        return { nearestIdx, gainDb, x, y };
+    };
+
+    rtaCanvas.addEventListener('pointerdown', (e) => {
+        const hit = findNearestBandFromClient(e.clientX, e.clientY);
+        draggingBandIdx = hit.nearestIdx;
+        rtaHoverPoint = hit;
+        rtaCanvas.setPointerCapture(e.pointerId);
+        setBandGain(draggingBandIdx, hit.gainDb, true);
+    });
+
+    rtaCanvas.addEventListener('pointermove', (e) => {
+        const hit = findNearestBandFromClient(e.clientX, e.clientY);
+        rtaHoverPoint = hit;
+        if (draggingBandIdx >= 0) {
+            setBandGain(draggingBandIdx, hit.gainDb, true);
+        }
+    });
+
+    const endCanvasDrag = () => {
+        draggingBandIdx = -1;
+        rtaHoverPoint = null;
+    };
+    rtaCanvas.addEventListener('pointerup', endCanvasDrag);
+    rtaCanvas.addEventListener('pointercancel', endCanvasDrag);
+
     requestAnimationFrame(drawRtaLoop);
 }
 
@@ -2376,23 +2694,36 @@ function drawRtaLoop() {
 
     rtaCtx.clearRect(0, 0, w, h);
 
-    rtaCtx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    // Pro-Q 4 Logarithmic Frequency Grid
     rtaCtx.lineWidth = 1;
-    [50, 100, 200, 500, 1000, 2000, 5000, 10000].forEach((f) => {
+    [30, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 16000].forEach((f) => {
         const gx = freqToX(f, w);
+        rtaCtx.strokeStyle = (f === 100 || f === 1000 || f === 10000)
+            ? 'rgba(255, 255, 255, 0.11)'
+            : 'rgba(255, 255, 255, 0.045)';
         rtaCtx.beginPath();
         rtaCtx.moveTo(gx, 0);
         rtaCtx.lineTo(gx, plotH);
         rtaCtx.stroke();
     });
 
-    rtaCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    // Horizontal +/-6dB & 0dB Grid Lines
+    [-6, 6].forEach((db) => {
+        const gy = midY - (db / 12) * maxSwing;
+        rtaCtx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        rtaCtx.beginPath();
+        rtaCtx.moveTo(0, gy);
+        rtaCtx.lineTo(w, gy);
+        rtaCtx.stroke();
+    });
+
+    rtaCtx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
     rtaCtx.beginPath();
     rtaCtx.moveTo(0, midY);
     rtaCtx.lineTo(w, midY);
     rtaCtx.stroke();
 
-    const numPoints = 96;
+    const numPoints = 112;
     let freqData = null;
     const hasNativeFft = Array.isArray(window._nativeRtaBins) && window._nativeRtaBins.length > 0 && (Date.now() - (window._nativeRtaTime || 0) < 600);
 
@@ -2404,8 +2735,8 @@ function drawRtaLoop() {
         }
     }
 
-    rtaCtx.beginPath();
-    rtaCtx.moveTo(0, plotH);
+    const postPoints = [];
+    const prePoints = [];
 
     for (let i = 0; i < numPoints; i++) {
         const norm = i / (numPoints - 1);
@@ -2416,113 +2747,160 @@ function drawRtaLoop() {
         if (freqData && audioCtx) {
             const bin = Math.min(freqData.length - 1, Math.floor((freq / (audioCtx.sampleRate / 2)) * freqData.length));
             const raw = freqData[bin] / 255;
-            const tilt = 0.72 + norm * 0.55;
+            const tilt = 0.75 + norm * 0.58;
             mag = Math.min(1, raw * tilt);
         } else if (hasNativeFft) {
             const nIdx = Math.min(window._nativeRtaBins.length - 1, Math.floor(norm * window._nativeRtaBins.length));
-            mag = Math.min(1, window._nativeRtaBins[nIdx] * 1.15);
+            mag = Math.min(1, window._nativeRtaBins[nIdx] * 1.18);
         } else {
-            mag = 0.04 + 0.02 * Math.sin(Date.now() * 0.003 + i * 0.3);
+            mag = 0.035 + 0.015 * Math.sin(Date.now() * 0.0028 + i * 0.25);
         }
 
-        if (mag > peakHoldArray[i]) peakHoldArray[i] = mag;
-        else peakHoldArray[i] = Math.max(mag, peakHoldArray[i] - 0.008);
+        const nearestBand = Math.min(30, Math.max(0, Math.round(norm * 30)));
+        const eqDeltaNorm = state.dspEnabled ? ((state.gains[nearestBand] + state.masterEqGain) / 36) : 0;
+        const preMag = Math.max(0.02, Math.min(1, mag - eqDeltaNorm * 0.55));
 
-        const y = plotH - mag * (plotH * 0.88);
-        rtaCtx.lineTo(x, y);
+        if (mag > peakHoldArray[i]) peakHoldArray[i] = mag;
+        else peakHoldArray[i] = Math.max(mag, peakHoldArray[i] - 0.0065);
+
+        const yPost = plotH - mag * (plotH * 0.90);
+        const yPre = plotH - preMag * (plotH * 0.90);
+        postPoints.push({ x, y: yPost, mag, freq });
+        prePoints.push({ x, y: yPre });
     }
 
+    // Pre-EQ Background Shadow Trace
+    rtaCtx.beginPath();
+    rtaCtx.moveTo(0, plotH);
+    prePoints.forEach((pt) => rtaCtx.lineTo(pt.x, pt.y));
+    rtaCtx.lineTo(w, plotH);
+    rtaCtx.closePath();
+    rtaCtx.fillStyle = 'rgba(148, 163, 184, 0.09)';
+    rtaCtx.fill();
+
+    // Post-EQ Primary Spectrum Fill
+    rtaCtx.beginPath();
+    rtaCtx.moveTo(0, plotH);
+    postPoints.forEach((pt) => rtaCtx.lineTo(pt.x, pt.y));
     rtaCtx.lineTo(w, plotH);
     rtaCtx.closePath();
 
     const specGrad = rtaCtx.createLinearGradient(0, 0, 0, plotH);
-    specGrad.addColorStop(0, 'rgba(34, 211, 238, 0.35)');
-    specGrad.addColorStop(0.6, 'rgba(139, 92, 246, 0.16)');
-    specGrad.addColorStop(1, 'rgba(15, 23, 42, 0.02)');
+    specGrad.addColorStop(0, 'rgba(56, 189, 248, 0.42)');
+    specGrad.addColorStop(0.55, 'rgba(139, 92, 246, 0.18)');
+    specGrad.addColorStop(1, 'rgba(15, 23, 42, 0.03)');
     rtaCtx.fillStyle = specGrad;
     rtaCtx.fill();
 
+    // Pro-Q 4 Spectral Collision / Resonance Heat-Glow
+    postPoints.forEach((pt) => {
+        if (pt.mag > 0.68) {
+            const intensity = Math.min(1, (pt.mag - 0.68) / 0.32);
+            const heatGrad = rtaCtx.createLinearGradient(0, pt.y, 0, plotH);
+            heatGrad.addColorStop(0, `rgba(244, 63, 94, ${0.42 * intensity})`);
+            heatGrad.addColorStop(0.5, `rgba(251, 146, 60, ${0.18 * intensity})`);
+            heatGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+            rtaCtx.fillStyle = heatGrad;
+            rtaCtx.fillRect(pt.x - 2, pt.y, 4, plotH - pt.y);
+        }
+    });
+
+    // Peak-Hold Contour Trace
     rtaCtx.beginPath();
     for (let i = 0; i < numPoints; i++) {
-        const freq = 20 * Math.pow(1000, i / (numPoints - 1));
-        const x = freqToX(freq, w);
-        const y = plotH - peakHoldArray[i] * (plotH * 0.88);
+        const x = postPoints[i].x;
+        const y = plotH - peakHoldArray[i] * (plotH * 0.90);
         if (i === 0) rtaCtx.moveTo(x, y);
         else rtaCtx.lineTo(x, y);
     }
-    rtaCtx.strokeStyle = 'rgba(103, 232, 249, 0.45)';
-    rtaCtx.lineWidth = 1.2;
+    rtaCtx.strokeStyle = 'rgba(125, 211, 252, 0.62)';
+    rtaCtx.lineWidth = 1.25;
     rtaCtx.stroke();
 
+    // Filled Golden EQ Curve Tint
     rtaCtx.beginPath();
     rtaCtx.moveTo(0, midY);
+    const bandNodes = [];
     ISO_FREQUENCIES.forEach((freq, idx) => {
         const x = freqToX(freq, w);
         const totalGain = state.dspEnabled ? Math.max(-12, Math.min(12, state.gains[idx] + state.masterEqGain)) : 0;
         const y = midY - (totalGain / 12) * maxSwing;
+        bandNodes.push({ x, y, gain: state.gains[idx], idx });
         if (idx === 0) {
             rtaCtx.lineTo(x, y);
         } else {
-            const prevX = freqToX(ISO_FREQUENCIES[idx - 1], w);
-            const prevGain = state.dspEnabled ? Math.max(-12, Math.min(12, state.gains[idx - 1] + state.masterEqGain)) : 0;
-            const prevY = midY - (prevGain / 12) * maxSwing;
-            const cpX = (prevX + x) * 0.5;
-            rtaCtx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
+            const prev = bandNodes[idx - 1];
+            const cpX = (prev.x + x) * 0.5;
+            rtaCtx.bezierCurveTo(cpX, prev.y, cpX, y, x, y);
         }
     });
     rtaCtx.lineTo(w, midY);
     rtaCtx.closePath();
 
     const eqGrad = rtaCtx.createLinearGradient(0, 0, 0, plotH);
-    eqGrad.addColorStop(0, 'rgba(250, 204, 21, 0.24)');
+    eqGrad.addColorStop(0, 'rgba(250, 204, 21, 0.28)');
     eqGrad.addColorStop(0.5, 'rgba(250, 204, 21, 0.04)');
-    eqGrad.addColorStop(1, 'rgba(244, 63, 94, 0.20)');
+    eqGrad.addColorStop(1, 'rgba(244, 63, 94, 0.24)');
     rtaCtx.fillStyle = eqGrad;
     rtaCtx.fill();
 
+    // Bright Golden EQ Response Line
     rtaCtx.beginPath();
-    ISO_FREQUENCIES.forEach((freq, idx) => {
-        const x = freqToX(freq, w);
-        const totalGain = state.dspEnabled ? Math.max(-12, Math.min(12, state.gains[idx] + state.masterEqGain)) : 0;
-        const y = midY - (totalGain / 12) * maxSwing;
+    bandNodes.forEach((node, idx) => {
         if (idx === 0) {
-            rtaCtx.moveTo(x, y);
+            rtaCtx.moveTo(node.x, node.y);
         } else {
-            const prevX = freqToX(ISO_FREQUENCIES[idx - 1], w);
-            const prevGain = state.dspEnabled ? Math.max(-12, Math.min(12, state.gains[idx - 1] + state.masterEqGain)) : 0;
-            const prevY = midY - (prevGain / 12) * maxSwing;
-            const cpX = (prevX + x) * 0.5;
-            rtaCtx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
+            const prev = bandNodes[idx - 1];
+            const cpX = (prev.x + node.x) * 0.5;
+            rtaCtx.bezierCurveTo(cpX, prev.y, cpX, node.y, node.x, node.y);
         }
     });
     rtaCtx.strokeStyle = state.dspEnabled ? '#facc15' : 'rgba(148, 163, 184, 0.5)';
-    rtaCtx.lineWidth = 2.2;
-    rtaCtx.shadowColor = state.dspEnabled ? 'rgba(250, 204, 21, 0.65)' : 'transparent';
-    rtaCtx.shadowBlur = 8;
+    rtaCtx.lineWidth = 2.4;
+    rtaCtx.shadowColor = state.dspEnabled ? 'rgba(250, 204, 21, 0.7)' : 'transparent';
+    rtaCtx.shadowBlur = 9;
     rtaCtx.stroke();
     rtaCtx.shadowBlur = 0;
+
+    // Interactive EQ Control Nodes on Pro-Q 4 Curve
+    bandNodes.forEach((node) => {
+        if (Math.abs(node.gain) >= 0.5 || (rtaHoverPoint && rtaHoverPoint.nearestIdx === node.idx)) {
+            const isHovered = rtaHoverPoint && rtaHoverPoint.nearestIdx === node.idx;
+            rtaCtx.beginPath();
+            rtaCtx.arc(node.x, node.y, isHovered ? 5 : 3.2, 0, Math.PI * 2);
+            rtaCtx.fillStyle = isHovered ? '#22d3ee' : '#facc15';
+            rtaCtx.fill();
+            rtaCtx.lineWidth = 1.5;
+            rtaCtx.strokeStyle = '#090d16';
+            rtaCtx.stroke();
+        }
+    });
 }
 
+// Receiver data spektrum FFT langsung dari Android Visualizer (YouTube, Spotify, dll.)
 window.updateNativeRta = function(binsArray) {
     window._nativeRtaBins = binsArray;
     window._nativeRtaTime = Date.now();
-    if (Array.isArray(binsArray) && binsArray.length > 0) {
-        const syntheticFft = new Uint8Array(binsArray.length);
+    if (Array.isArray(binsArray) && binsArray.length >= 16) {
+        const fakeUint8 = new Uint8Array(binsArray.length);
         for (let i = 0; i < binsArray.length; i++) {
-            syntheticFft[i] = Math.max(0, Math.min(255, Math.round(binsArray[i] * 255)));
+            fakeUint8[i] = Math.min(255, Math.max(0, Math.round(binsArray[i] * 255)));
         }
-        analyzeLiveSongForMixer(syntheticFft, 48000);
+        analyzeLiveSongForMixer(fakeUint8, 48000);
     }
 };
 
+/**
+ * Initialize All UI Components on Load
+ */
 window.addEventListener('DOMContentLoaded', () => {
     build31BandUI();
     setupMasterEqFader();
     setupEqSideArrows();
     setupSeekSlider();
     renderPresetsGrid();
-    updatePhysicalMixerGuide();
     setupRtaCanvas();
+    updatePhysicalMixerGuide();
 
     if (window.AndroidDSP) {
         const badge = document.getElementById('globalDspBadge');
