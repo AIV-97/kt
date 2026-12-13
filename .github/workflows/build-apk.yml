@@ -21,9 +21,51 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Auto-Fix AndroidManifest Namespace
+      - name: Generate Clean AndroidManifest.xml
         run: |
-          sed -i 's/ name="/ android:name="/g; s/ maxSdkVersion="/ android:maxSdkVersion="/g; s/ allowBackup="/ android:allowBackup="/g; s/ icon="/ android:icon="/g; s/ roundIcon="/ android:roundIcon="/g; s/ label="/ android:label="/g; s/ supportsRtl="/ android:supportsRtl="/g; s/ theme="/ android:theme="/g; s/ hardwareAccelerated="/ android:hardwareAccelerated="/g; s/ usesCleartextTraffic="/ android:usesCleartextTraffic="/g; s/ exported="/ android:exported="/g; s/ screenOrientation="/ android:screenOrientation="/g; s/ configChanges="/ android:configChanges="/g; s/ enabled="/ android:enabled="/g; s/ foregroundServiceType="/ android:foregroundServiceType="/g' app/src/main/AndroidManifest.xml
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:label="Fras-31EQ Studio Pro"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.Fras31EQ"
+                  android:hardwareAccelerated="true"
+                  android:usesCleartextTraffic="true">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <service
+                      android:name=".FrasDspService"
+                      android:enabled="true"
+                      android:exported="false"
+                      android:foregroundServiceType="mediaPlayback" />
+
+              </application>
+          </manifest>
+          EOF
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
