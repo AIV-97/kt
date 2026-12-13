@@ -38,7 +38,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            overflow-x: hidden;
+            overflow: hidden;
         }
 
         .font-mono-tech {
@@ -184,7 +184,7 @@
         .eq-track-wrapper {
             position: relative;
             width: 34px;
-            height: 176px;
+            height: 168px;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -253,9 +253,36 @@
             box-shadow: 0 0 18px rgba(34, 211, 238, 0.95);
         }
 
+        /* Physical Analog Mixer Rotary Knob */
+        .mixer-knob-dial {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 25%, #334155 0%, #0f172a 72%, #020617 100%);
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.25);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .mixer-knob-pointer {
+            position: absolute;
+            top: 4px;
+            left: 50%;
+            width: 3px;
+            height: 11px;
+            margin-left: -1.5px;
+            border-radius: 999px;
+            background: var(--knob-color, #22d3ee);
+            box-shadow: 0 0 8px var(--knob-color, #22d3ee);
+        }
+
         /* Floating Bottom Navigation */
         .bottom-nav-glass {
-            background: linear-gradient(180deg, rgba(22, 30, 52, 0.82) 0%, rgba(10, 14, 26, 0.94) 100%);
+            background: linear-gradient(180deg, rgba(22, 30, 52, 0.88) 0%, rgba(10, 14, 26, 0.96) 100%);
             backdrop-filter: blur(28px) saturate(180%);
             -webkit-backdrop-filter: blur(28px) saturate(180%);
             border: 1px solid rgba(255, 255, 255, 0.15);
@@ -307,7 +334,6 @@
         .fab-container.open .fab-menu-item:nth-child(4) { transition-delay: 0.03s; }
         .fab-container.open .fab-menu-item:nth-child(5) { transition-delay: 0.00s; }
 
-        /* Pulse animation for Limiter / Engine LED */
         @keyframes pulseGlow {
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.55; transform: scale(0.92); }
@@ -325,8 +351,8 @@
     <div class="ambient-orb orb-2"></div>
     <div class="ambient-orb orb-3"></div>
 
-    <!-- Android Status & App Header -->
-    <header class="relative z-20 px-4 pt-3 pb-2 flex items-center justify-between">
+    <!-- Fixed Top Android Status & App Header -->
+    <header class="relative z-20 shrink-0 px-4 pt-3 pb-2 flex items-center justify-between bg-[#060811]/75 backdrop-blur-md border-b border-white/5">
         <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-2xl liquid-pill flex items-center justify-center relative overflow-hidden">
                 <div class="absolute inset-0 bg-gradient-to-tr from-cyan-500/30 to-violet-500/30"></div>
@@ -358,20 +384,21 @@
         </button>
     </header>
 
-    <!-- Compact Liquid Glass Audio Deck & Spectrum Analyzer -->
-    <section class="relative z-10 px-3.5 space-y-2.5">
+    <!-- Unified Scrollable Workspace (Prevents Overlap Between Player, EQ & Mixer Guide) -->
+    <div class="relative z-10 flex-1 overflow-y-auto no-scrollbar px-3.5 pt-2.5 pb-36 space-y-2.5">
+
         <!-- Real-Time Spectrum Analyzer Card -->
         <div class="liquid-glass rounded-3xl p-2.5 relative overflow-hidden">
             <div class="flex items-center justify-between px-1 mb-1">
-                <div class="flex items-center gap-1.5">
-                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-300">RTA Spectrum</span>
-                    <span id="activePresetBadge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/25">Flat (Reference)</span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-300 shrink-0">RTA Spectrum</span>
+                    <span id="activePresetBadge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/25 truncate">Flat (Reference)</span>
                 </div>
-                <div id="liveBandReadout" class="text-[10px] font-mono-tech font-bold text-cyan-300 opacity-0 transition-opacity">
+                <div id="liveBandReadout" class="text-[10px] font-mono-tech font-bold text-cyan-300 opacity-0 transition-opacity shrink-0 ml-1">
                     1kHz: +0.0 dB
                 </div>
             </div>
-            <div class="relative w-full h-[154px] rounded-2xl bg-slate-950/60 border border-white/5 overflow-hidden">
+            <div class="relative w-full h-[142px] rounded-2xl bg-slate-950/60 border border-white/5 overflow-hidden">
                 <canvas id="rtaCanvas" class="w-full h-full block"></canvas>
                 <!-- Frequency Scale Overlay -->
                 <div class="absolute bottom-1 inset-x-2 flex justify-between text-[8px] font-mono-tech text-slate-400/80 pointer-events-none">
@@ -414,12 +441,8 @@
                 </div>
             </div>
         </div>
-    </section>
 
-    <!-- Main Scrollable Content Area -->
-    <main class="relative z-10 flex-1 overflow-y-auto no-scrollbar px-3.5 pt-2.5 pb-28">
-
-        <!-- TAB 1: 31-BAND ISO GRAPHIC EQUALIZER -->
+        <!-- TAB 1: 31-BAND ISO GRAPHIC EQUALIZER + PHYSICAL MIXER GUIDE -->
         <section id="tab-eq" class="tab-panel space-y-2.5">
             <div class="liquid-glass rounded-3xl p-3 relative overflow-hidden">
                 <div class="flex items-center justify-between px-1 mb-2">
@@ -443,7 +466,7 @@
                         <button type="button" onclick="stepMasterEq(1)" aria-label="Naikkan Master EQ (+1dB)" class="w-6 h-5 rounded-lg liquid-pill flex items-center justify-center text-cyan-300 hover:text-white active:scale-90 transition cursor-pointer mt-0.5">
                             <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                         </button>
-                        <div class="eq-track-wrapper my-0.5" id="masterEqTrack" style="height: 124px; width: 28px;" title="Master EQ Gain (Tap 2x = 0dB)">
+                        <div class="eq-track-wrapper my-0.5" id="masterEqTrack" style="height: 118px; width: 28px;" title="Master EQ Gain (Tap 2x = 0dB)">
                             <div class="eq-track-rail">
                                 <div id="masterEqFill" class="eq-track-fill" style="top: 50%; height: 0%; background: linear-gradient(180deg, #facc15, #f59e0b);"></div>
                             </div>
@@ -474,6 +497,29 @@
                     <button type="button" id="eqSideArrowRight" aria-label="Geser EQ ke Kanan" class="w-7 h-28 rounded-2xl liquid-pill flex items-center justify-center text-cyan-300 active:scale-90 transition shrink-0 cursor-pointer">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
                     </button>
+                </div>
+            </div>
+
+            <!-- PHYSICAL ANALOG MIXER AUTO-TRACKING RECOMMENDATION GUIDE -->
+            <div class="liquid-glass rounded-3xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between px-0.5 gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-7 h-7 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-xs font-bold text-white leading-tight truncate">Rekomendasi Mixer Fisik</h3>
+                            <p class="text-[10px] text-slate-400 truncate">Auto-Koreksi Lagu → <span id="mixerGuidePresetName" class="text-cyan-300 font-semibold">Flat (Reference)</span></p>
+                        </div>
+                    </div>
+                    <span id="mixerAutoBadge" class="text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-400/25 shrink-0">PRESET REF</span>
+                </div>
+
+                <!-- 8 Physical Mixer Controls Grid: Gain, High, Middle, Low, Aux, Repeat, Master FX, Volume -->
+                <div id="physicalMixerGrid" class="grid grid-cols-4 gap-2">
+                    <!-- Dynamically rendered via JS -->
                 </div>
             </div>
         </section>
@@ -616,7 +662,7 @@
         </section>
 
         <!-- TAB 4: SMART AUDIO PRESETS -->
-        <section id="tab-presets" class="tab-panel hidden space-y-3 pb-12">
+        <section id="tab-presets" class="tab-panel hidden space-y-3">
             <div class="flex items-center justify-between px-1">
                 <div>
                     <h2 class="text-sm font-bold text-white">Pro Mixing & Mastering Presets</h2>
@@ -640,7 +686,7 @@
                 <!-- Preset cards dynamically rendered via JS -->
             </div>
         </section>
-    </main>
+    </div>
 
     <!-- EXPANDABLE MODERN FLOATING ACTION BUTTON (FAB) SPEED-DIAL MENU -->
     <div id="fabContainer" class="fab-container fixed sm:absolute bottom-24 right-4 z-40 flex flex-col items-end gap-2.5 pointer-events-none">
@@ -655,7 +701,7 @@
         <button type="button" onclick="fabAction('saved_profiles')" class="fab-menu-item flex items-center gap-2.5 group">
             <span class="liquid-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-white shadow-lg">Saved Profil Kustom</span>
             <span class="w-10 h-10 rounded-2xl liquid-glass flex items-center justify-center text-violet-300 shadow-lg">
-                <i class="fa-solid fa-folder-heart fa-solid fa-star text-xs"></i>
+                <i class="fa-solid fa-star text-xs"></i>
             </span>
         </button>
 
@@ -680,8 +726,8 @@
             </span>
         </button>
 
-        <!-- Main Liquid Glass FAB Trigger (pointer-events-auto so container doesn't block underlying cards!) -->
-        <button type="button" id="fabMainBtn" onclick="toggleFabMenu()" aria-label="Quick DSP Menu" class="fab-main-btn pointer-events-auto w-[52px] h-[52px] rounded-2xl flex items-center justify-center text-white text-lg">
+        <!-- Main Liquid Glass FAB Trigger -->
+        <button type="button" id="fabMainBtn" onclick="toggleFabMenu()" aria-label="Quick DSP Menu" class="fab-main-btn pointer-events-auto w-[48px] h-[48px] rounded-2xl flex items-center justify-center text-white text-base">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
         </button>
     </div>
@@ -703,7 +749,6 @@
             </button>
 
             <button onclick="switchTab('fx', 2)" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-400">
-                <!-- Custom Inline SVG Clarity Sparkles Icon -->
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
                     <path d="M20 3v4"/>
@@ -817,9 +862,10 @@
 
 <script>
 /**
- * AURA DSP 31 • PRO AUDIO ENGINE
+ * FRAS-31EQ STUDIO PRO • PRO AUDIO ENGINE
  * Complete Web Audio API 31-Band ISO Graphic Equalizer, Real-Time Pitch Shifter,
- * Clarity Harmonic Exciter, Sub-Bass Enhancer, 3D Stereo Widener & Brickwall Limiter.
+ * Clarity Harmonic Exciter, Sub-Bass Enhancer, 3D Stereo Widener, Brickwall Limiter,
+ * and Real-Time Auto-Tracking Physical Analog Mixer Guide.
  */
 
 // 1. ISO Standard 31-Band Center Frequencies (1/3 Octave)
@@ -1047,7 +1093,7 @@ function initAudioEngine() {
         return filter;
     });
 
-    // Sub-Bass Punch Filter (60Hz LowShelf)
+    // Sub-Bass Punch Filter (65Hz LowShelf)
     bassEnhancerFilter = audioCtx.createBiquadFilter();
     bassEnhancerFilter.type = 'lowshelf';
     bassEnhancerFilter.frequency.value = 65;
@@ -1131,22 +1177,21 @@ function initAudioEngine() {
 
 /**
  * Low-Latency Raised-Cosine Window Pitch Shifter for Karaoke & Live Audio
- * Menggunakan dua read-head dengan window Hanning agar bebas klik/artefak dan
- * menjaga buffer tetap sinkron baik saat bypass maupun aktif.
  */
 function createRealtimePitchShifter(ctx, inputNode) {
     const bufferSize = 2048;
     const node = ctx.createScriptProcessor(bufferSize, 2, 2);
-    const windowSamples = Math.max(1024, Math.floor(ctx.sampleRate * 0.045)); // ~45ms grain window
-    const delayLen = windowSamples * 4;
+    // Keep global reference to prevent WebView/Chromium Garbage Collection
+    window._activePitchProcessor = node;
+
+    const delayLen = Math.floor(ctx.sampleRate * 0.16);
     const bufL = new Float32Array(delayLen);
     const bufR = new Float32Array(delayLen);
     let writeIdx = 0;
     let phase = 0;
     let smoothedSemitones = state.pitchSemitones;
-
-    // Anti-GC reference agar ScriptProcessorNode tidak pernah berhenti di Chrome/Android WebView
-    window._activePitchProcessor = node;
+    const windowSamples = Math.floor(ctx.sampleRate * 0.065);
+    const minSafeOffset = 32;
 
     node.onaudioprocess = (e) => {
         const inL = e.inputBuffer.getChannelData(0);
@@ -1154,61 +1199,62 @@ function createRealtimePitchShifter(ctx, inputNode) {
         const outL = e.outputBuffer.getChannelData(0);
         const outR = e.outputBuffer.getChannelData(1);
 
-        const targetSemitones = state.dspEnabled ? state.pitchSemitones : 0;
+        // Smooth semitone transitions to prevent zipper noise
+        smoothedSemitones += (state.pitchSemitones - smoothedSemitones) * 0.15;
+        if (Math.abs(state.pitchSemitones - smoothedSemitones) < 0.001) {
+            smoothedSemitones = state.pitchSemitones;
+        }
+
+        const pitchFactor = Math.pow(2, smoothedSemitones / 12);
+        const isBypassed = Math.abs(pitchFactor - 1.0) < 0.0005 || !state.dspEnabled;
+
+        if (isBypassed) {
+            for (let i = 0; i < bufferSize; i++) {
+                bufL[writeIdx] = inL[i];
+                bufR[writeIdx] = inR[i];
+                outL[i] = inL[i];
+                outR[i] = inR[i];
+                writeIdx = (writeIdx + 1) % delayLen;
+            }
+            return;
+        }
+
+        const phasorStep = (1.0 - pitchFactor) / windowSamples;
 
         for (let i = 0; i < bufferSize; i++) {
-            // Selalu isi circular buffer agar transisi dari 0 st ke +/- st mulus tanpa putus
             bufL[writeIdx] = inL[i];
             bufR[writeIdx] = inR[i];
 
-            // Smoothing parameter nada agar tidak bunyi "zipper noise" saat digeser
-            smoothedSemitones += (targetSemitones - smoothedSemitones) * 0.002;
+            phase += phasorStep;
+            if (phase >= 1.0) phase -= 1.0;
+            if (phase < 0.0) phase += 1.0;
 
-            if (Math.abs(smoothedSemitones) < 0.01) {
-                outL[i] = inL[i];
-                outR[i] = inR[i];
-                phase = 0;
-            } else {
-                const pitchFactor = Math.pow(2, smoothedSemitones / 12);
-                const phasorStep = (1.0 - pitchFactor) / windowSamples;
+            const phase2 = (phase + 0.5) % 1.0;
+            const delay1 = minSafeOffset + phase * windowSamples;
+            const delay2 = minSafeOffset + phase2 * windowSamples;
 
-                phase += phasorStep;
-                if (phase >= 1.0) phase -= 1.0;
-                if (phase < 0.0) phase += 1.0;
+            const gain1 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase));
+            const gain2 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase2));
 
-                const phase2 = phase + 0.5;
-                if (phase2 >= 1.0) phase2 -= 1.0;
+            const read1 = (writeIdx - delay1 + delayLen) % delayLen;
+            const read2 = (writeIdx - delay2 + delayLen) % delayLen;
 
-                // Minimal safety offset 32 sampel agar read-head tidak menabrak write-head
-                const delay1 = 32 + phase * windowSamples;
-                const delay2 = 32 + phase2 * windowSamples;
+            const r1Floor = Math.floor(read1);
+            const r1Next = (r1Floor + 1) % delayLen;
+            const r1Frac = read1 - r1Floor;
 
-                // Raised-Cosine (Hanning) Crossfade Envelope
-                const gain1 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase));
-                const gain2 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase2));
+            const r2Floor = Math.floor(read2);
+            const r2Next = (r2Floor + 1) % delayLen;
+            const r2Frac = read2 - r2Floor;
 
-                let read1 = writeIdx - delay1;
-                if (read1 < 0) read1 += delayLen;
-                let read2 = writeIdx - delay2;
-                if (read2 < 0) read2 += delayLen;
+            const sampleL1 = bufL[r1Floor] * (1 - r1Frac) + bufL[r1Next] * r1Frac;
+            const sampleL2 = bufL[r2Floor] * (1 - r2Frac) + bufL[r2Next] * r2Frac;
 
-                const r1Floor = read1 | 0;
-                const r1Next = (r1Floor + 1) % delayLen;
-                const r1Frac = read1 - r1Floor;
+            const sampleR1 = bufR[r1Floor] * (1 - r1Frac) + bufR[r1Next] * r1Frac;
+            const sampleR2 = bufR[r2Floor] * (1 - r2Frac) + bufR[r2Next] * r2Frac;
 
-                const r2Floor = read2 | 0;
-                const r2Next = (r2Floor + 1) % delayLen;
-                const r2Frac = read2 - r2Floor;
-
-                const sampleL1 = bufL[r1Floor] + (bufL[r1Next] - bufL[r1Floor]) * r1Frac;
-                const sampleL2 = bufL[r2Floor] + (bufL[r2Next] - bufL[r2Floor]) * r2Frac;
-
-                const sampleR1 = bufR[r1Floor] + (bufR[r1Next] - bufR[r1Floor]) * r1Frac;
-                const sampleR2 = bufR[r2Floor] + (bufR[r2Next] - bufR[r2Floor]) * r2Frac;
-
-                outL[i] = sampleL1 * gain1 + sampleL2 * gain2;
-                outR[i] = sampleR1 * gain1 + sampleR2 * gain2;
-            }
+            outL[i] = sampleL1 * gain1 + sampleL2 * gain2;
+            outR[i] = sampleR1 * gain1 + sampleR2 * gain2;
 
             writeIdx = (writeIdx + 1) % delayLen;
         }
@@ -1242,7 +1288,7 @@ function triggerStudioBeatStep() {
         osc.stop(now + 0.34);
     }
 
-    // Sub Bassline on 0, 3, 6, 8, 11, 14
+    // Sub Bassline on 0, 2, 4, 6, 8, 10, 12, 14
     const bassNotes = [55, 55, 65.41, 73.42, 55, 55, 82.41, 65.41];
     if (step % 2 === 0) {
         const subOsc = audioCtx.createOscillator();
@@ -1518,10 +1564,11 @@ function setBandGain(index, gainDb, showLiveReadout = false) {
             }, 1000);
         }
     }
+    updatePhysicalMixerGuide();
 }
 
 /**
- * Master EQ Gain Control (-12dB to +12dB with - / + Buttons & Vertical Fader)
+ * Master EQ Gain Control (-12dB to +12dB)
  */
 function setMasterEqGain(gainDb) {
     const clamped = Math.max(-12, Math.min(12, Math.round(gainDb * 2) / 2));
@@ -1559,6 +1606,7 @@ function setMasterEqGain(gainDb) {
             readout.style.opacity = '0';
         }, 1000);
     }
+    updatePhysicalMixerGuide();
 }
 
 function stepMasterEq(delta) {
@@ -1648,16 +1696,218 @@ function setupEqSideArrows() {
 }
 
 /**
+ * Physical Analog Mixer Auto-Tracking Recommendation Guide
+ * Computes Gain, High, Middle, Low, Aux, Repeat, Master FX & Volume Fader
+ * and auto-corrects knob angles in real-time against the active reference preset.
+ */
+const liveMixerTracking = {
+    lowDeltaDb: 0,
+    midDeltaDb: 0,
+    highDeltaDb: 0,
+    gainDeltaDb: 0,
+    dynamicsRatio: 0.35
+};
+
+function dbToClockPosition(db, minDb = -12, maxDb = 12) {
+    const norm = Math.max(0, Math.min(1, (db - minDb) / (maxDb - minDb)));
+    const angle = -135 + norm * 270;
+    const totalMinutes = Math.round(((angle + 360) % 360) / 0.5);
+    let hour = Math.floor(totalMinutes / 60);
+    if (hour === 0) hour = 12;
+    const min = Math.floor((totalMinutes % 60) / 15) * 15;
+    const clockStr = `Jam ${hour}:${min.toString().padStart(2, '0')}`;
+    return { angle: Math.round(angle), clockStr };
+}
+
+function pctToClockPosition(pct) {
+    const norm = Math.max(0, Math.min(1, pct / 100));
+    const angle = -135 + norm * 270;
+    const totalMinutes = Math.round(((angle + 360) % 360) / 0.5);
+    let hour = Math.floor(totalMinutes / 60);
+    if (hour === 0) hour = 12;
+    const min = Math.floor((totalMinutes % 60) / 15) * 15;
+    return { angle: Math.round(angle), clockStr: `Jam ${hour}:${min.toString().padStart(2, '0')}` };
+}
+
+function initPhysicalMixerDOM() {
+    const grid = document.getElementById('physicalMixerGrid');
+    if (!grid || grid.dataset.ready === '1') return;
+
+    const specs = [
+        { key: 'gain', label: 'GAIN', color: '#facc15' },
+        { key: 'high', label: 'HIGH', color: '#22d3ee' },
+        { key: 'middle', label: 'MIDDLE', color: '#34d399' },
+        { key: 'low', label: 'LOW', color: '#a78bfa' },
+        { key: 'aux', label: 'AUX', color: '#38bdf8' },
+        { key: 'repeat', label: 'REPEAT', color: '#fb923c' },
+        { key: 'masterFx', label: 'MASTER FX', color: '#f472b6' },
+        { key: 'volume', label: 'VOLUME', color: '#fb7185' }
+    ];
+
+    grid.innerHTML = specs.map((item) => `
+        <div class="rounded-2xl bg-slate-950/60 border border-white/10 p-2 flex flex-col items-center justify-between text-center">
+            <div class="flex items-center justify-center gap-1 mb-1">
+                <span class="text-[9px] font-mono-tech font-bold tracking-wider" style="color: ${item.color};">${item.label}</span>
+                <span id="mixerCorr-${item.key}" class="text-[8px] font-mono-tech font-bold text-slate-500">•</span>
+            </div>
+            <div id="mixerDial-${item.key}" class="mixer-knob-dial" style="--knob-color: ${item.color}; transform: rotate(0deg);">
+                <div class="mixer-knob-pointer"></div>
+            </div>
+            <div class="mt-1.5 w-full">
+                <div id="mixerVal-${item.key}" class="text-[10px] font-mono-tech font-extrabold text-white leading-tight">0 dB</div>
+                <div id="mixerClock-${item.key}" class="text-[8px] font-mono-tech text-slate-400 leading-tight mt-0.5">Jam 12:00</div>
+            </div>
+        </div>
+    `).join('');
+    grid.dataset.ready = '1';
+}
+
+function updatePhysicalMixerGuide() {
+    initPhysicalMixerDOM();
+
+    const presetNameEl = document.getElementById('mixerGuidePresetName');
+    const autoBadgeEl = document.getElementById('mixerAutoBadge');
+    const isLive = Boolean(analyserNode && state.isPlaying);
+
+    if (presetNameEl) presetNameEl.textContent = state.activePreset;
+    if (autoBadgeEl) {
+        autoBadgeEl.textContent = isLive ? 'LIVE TRACKING' : 'PRESET REF';
+        autoBadgeEl.className = isLive
+            ? 'text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 shrink-0'
+            : 'text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-400/25 shrink-0';
+    }
+
+    const avgRange = (start, end) => {
+        let sum = 0;
+        for (let i = start; i <= end; i++) sum += state.gains[i];
+        return sum / (end - start + 1);
+    };
+
+    const lowAvg = avgRange(0, 9);
+    const midAvg = avgRange(10, 20);
+    const highAvg = avgRange(21, 30);
+
+    const lowCorrection = isLive ? liveMixerTracking.lowDeltaDb : 0;
+    const midCorrection = isLive ? liveMixerTracking.midDeltaDb : 0;
+    const highCorrection = isLive ? liveMixerTracking.highDeltaDb : 0;
+    const gainCorrection = isLive ? liveMixerTracking.gainDeltaDb : 0;
+
+    const lowRecDb = Math.max(-12, Math.min(12, Math.round((lowAvg * 0.85 + (state.bassBoost / 100) * 4.5 + lowCorrection) * 2) / 2));
+    const midRecDb = Math.max(-12, Math.min(12, Math.round((midAvg * 0.95 + midCorrection) * 2) / 2));
+    const highRecDb = Math.max(-12, Math.min(12, Math.round((highAvg * 0.85 + (state.clarity / 100) * 4.5 + highCorrection) * 2) / 2));
+
+    const peakBoost = Math.max(0, lowRecDb, midRecDb, highRecDb);
+    const gainRecDb = Math.max(-12, Math.min(12, Math.round((state.masterEqGain - peakBoost * 0.35 + gainCorrection) * 2) / 2));
+
+    const auxPct = Math.max(15, Math.min(90, Math.round(35 + state.clarity * 0.4 + (state.stereoWidth - 100) * 0.25 + midCorrection * 2)));
+    const repeatPct = Math.max(10, Math.min(85, Math.round(28 + (state.stereoWidth - 100) * 0.45 + (1 - liveMixerTracking.dynamicsRatio) * 18 - lowRecDb * 1.1)));
+    const masterFxPct = Math.max(20, Math.min(92, Math.round(45 + state.clarity * 0.35 + (state.stereoWidth - 100) * 0.3 + highCorrection * 2)));
+    const faderOffsetDb = Math.max(-10, Math.min(5, Math.round(((state.masterVolume - 0.8) * 20 - peakBoost * 0.2 + gainCorrection * 0.4) * 2) / 2));
+
+    const gainKnob = dbToClockPosition(gainRecDb);
+    const highKnob = dbToClockPosition(highRecDb);
+    const midKnob = dbToClockPosition(midRecDb);
+    const lowKnob = dbToClockPosition(lowRecDb);
+    const auxKnob = pctToClockPosition(auxPct);
+    const repeatKnob = pctToClockPosition(repeatPct);
+    const fxKnob = pctToClockPosition(masterFxPct);
+    const volKnob = dbToClockPosition(faderOffsetDb, -15, 10);
+
+    const fmtDb = (v) => (v > 0 ? `+${v.toFixed(1)}dB` : `${v.toFixed(1)}dB`);
+    const fmtCorr = (delta) => {
+        if (!isLive || Math.abs(delta) < 0.3) return { txt: 'OK', cls: 'text-emerald-400' };
+        return delta > 0 ? { txt: '▲', cls: 'text-cyan-300' } : { txt: '▼', cls: 'text-rose-400' };
+    };
+
+    const items = [
+        { key: 'gain', val: gainRecDb === 0 ? '0 dB Unity' : fmtDb(gainRecDb), clock: gainKnob.clockStr, angle: gainKnob.angle, corr: fmtCorr(gainCorrection) },
+        { key: 'high', val: fmtDb(highRecDb), clock: highKnob.clockStr, angle: highKnob.angle, corr: fmtCorr(highCorrection) },
+        { key: 'middle', val: fmtDb(midRecDb), clock: midKnob.clockStr, angle: midKnob.angle, corr: fmtCorr(midCorrection) },
+        { key: 'low', val: fmtDb(lowRecDb), clock: lowKnob.clockStr, angle: lowKnob.angle, corr: fmtCorr(lowCorrection) },
+        { key: 'aux', val: `${auxPct}%`, clock: auxKnob.clockStr, angle: auxKnob.angle, corr: fmtCorr(midCorrection) },
+        { key: 'repeat', val: `${repeatPct}%`, clock: repeatKnob.clockStr, angle: repeatKnob.angle, corr: fmtCorr(-lowCorrection) },
+        { key: 'masterFx', val: `${masterFxPct}%`, clock: fxKnob.clockStr, angle: fxKnob.angle, corr: fmtCorr(highCorrection) },
+        { key: 'volume', val: `${faderOffsetDb >= 0 ? '+' : ''}${faderOffsetDb.toFixed(1)} dB`, clock: `Fader ${volKnob.clockStr.replace('Jam ', '')}`, angle: volKnob.angle, corr: fmtCorr(gainCorrection) }
+    ];
+
+    items.forEach((item) => {
+        const dialEl = document.getElementById(`mixerDial-${item.key}`);
+        const valEl = document.getElementById(`mixerVal-${item.key}`);
+        const clockEl = document.getElementById(`mixerClock-${item.key}`);
+        const corrEl = document.getElementById(`mixerCorr-${item.key}`);
+
+        if (dialEl) dialEl.style.transform = `rotate(${item.angle}deg)`;
+        if (valEl) valEl.textContent = item.val;
+        if (clockEl) clockEl.textContent = item.clock;
+        if (corrEl) {
+            corrEl.textContent = item.corr.txt;
+            corrEl.className = `text-[8px] font-mono-tech font-bold ${item.corr.cls}`;
+        }
+    });
+}
+
+let lastMixerAutoTick = 0;
+function analyzeLiveSongForMixer(freqData, sampleRate) {
+    const now = performance.now();
+    if (now - lastMixerAutoTick < 140) return;
+    lastMixerAutoTick = now;
+
+    const bandEnergy = (minHz, maxHz) => {
+        const startBin = Math.max(1, Math.floor((minHz / (sampleRate / 2)) * freqData.length));
+        const endBin = Math.min(freqData.length - 1, Math.ceil((maxHz / (sampleRate / 2)) * freqData.length));
+        let sum = 0;
+        let count = 0;
+        for (let b = startBin; b <= endBin; b++) {
+            sum += freqData[b] / 255;
+            count++;
+        }
+        return count > 0 ? sum / count : 0;
+    };
+
+    const subLowEnergy = bandEnergy(30, 220);
+    const midEnergy = bandEnergy(250, 2500);
+    const highEnergy = bandEnergy(3000, 14000);
+    const overallEnergy = (subLowEnergy + midEnergy + highEnergy) / 3;
+
+    if (overallEnergy < 0.02) return;
+
+    const avgRange = (s, e) => {
+        let sum = 0;
+        for (let i = s; i <= e; i++) sum += state.gains[i];
+        return sum / (e - s + 1);
+    };
+
+    const targetLowRatio = 0.56 + (avgRange(0, 9) / 24) * 0.25 + (state.bassBoost / 100) * 0.14;
+    const targetMidRatio = 0.44 + (avgRange(10, 20) / 24) * 0.22;
+    const targetHighRatio = 0.28 + (avgRange(21, 30) / 24) * 0.22 + (state.clarity / 100) * 0.14;
+    const targetLoudness = 0.45;
+
+    const rawLowDiff = (targetLowRatio - subLowEnergy) * 14;
+    const rawMidDiff = (targetMidRatio - midEnergy) * 14;
+    const rawHighDiff = (targetHighRatio - highEnergy) * 16;
+    const rawGainDiff = (targetLoudness - overallEnergy) * 12;
+
+    const smooth = 0.22;
+    liveMixerTracking.lowDeltaDb += (Math.max(-6, Math.min(6, rawLowDiff)) - liveMixerTracking.lowDeltaDb) * smooth;
+    liveMixerTracking.midDeltaDb += (Math.max(-6, Math.min(6, rawMidDiff)) - liveMixerTracking.midDeltaDb) * smooth;
+    liveMixerTracking.highDeltaDb += (Math.max(-6, Math.min(6, rawHighDiff)) - liveMixerTracking.highDeltaDb) * smooth;
+    liveMixerTracking.gainDeltaDb += (Math.max(-6, Math.min(6, rawGainDiff)) - liveMixerTracking.gainDeltaDb) * smooth;
+    liveMixerTracking.dynamicsRatio += (Math.min(1, Math.abs(subLowEnergy - highEnergy) * 2.2) - liveMixerTracking.dynamicsRatio) * smooth;
+
+    updatePhysicalMixerGuide();
+}
+
+/**
  * Karaoke Pitch Shifter Controls
  */
 function updatePitchShift(val) {
     const st = Math.max(-12, Math.min(12, parseInt(val, 10) || 0));
     state.pitchSemitones = st;
 
-    // Pastikan AudioContext aktif & tidak dalam status suspended saat slider digeser
     if (audioCtx && audioCtx.state === 'suspended') {
         audioCtx.resume();
     }
+
     if (window.AndroidDSP && typeof window.AndroidDSP.setPitchSemitones === 'function') {
         try {
             window.AndroidDSP.setPitchSemitones(st);
@@ -1708,6 +1958,7 @@ function updateClarity(val) {
         clarityShelfFilter.gain.setTargetAtTime((state.clarity / 100) * 8.5, audioCtx.currentTime, 0.02);
     }
     syncNativeAndroidDsp();
+    updatePhysicalMixerGuide();
 }
 
 function updateBassBoost(val) {
@@ -1718,6 +1969,7 @@ function updateBassBoost(val) {
         bassEnhancerFilter.gain.setTargetAtTime((state.bassBoost / 100) * 8.0, audioCtx.currentTime, 0.02);
     }
     syncNativeAndroidDsp();
+    updatePhysicalMixerGuide();
 }
 
 function updateStereoWidth(val) {
@@ -1728,6 +1980,7 @@ function updateStereoWidth(val) {
         sideGainNode.gain.setTargetAtTime(state.stereoWidth / 100, audioCtx.currentTime, 0.02);
     }
     syncNativeAndroidDsp();
+    updatePhysicalMixerGuide();
 }
 
 function toggleLimiter(enabled) {
@@ -1744,16 +1997,6 @@ function toggleLimiter(enabled) {
         limiterNode.ratio.setTargetAtTime(enabled ? 20 : 1, audioCtx.currentTime, 0.02);
     }
     syncNativeAndroidDsp();
-}
-
-function updateMasterVolume(val) {
-    const pct = parseInt(val, 10);
-    state.masterVolume = pct / 100;
-    const label = document.getElementById('masterVolumeVal');
-    if (label) label.textContent = `${pct}%`;
-    if (masterGainNode && audioCtx) {
-        masterGainNode.gain.setTargetAtTime(state.masterVolume, audioCtx.currentTime, 0.02);
-    }
 }
 
 function toggleDspBypass() {
@@ -1780,7 +2023,7 @@ function toggleDspBypass() {
 }
 
 /**
- * Bridge Sync ke Native Android Global DSP Service (YouTube, Spotify, dll.)
+ * Bridge Sync ke Native Android Global DSP Service
  */
 function syncNativeAndroidDsp() {
     if (window.AndroidDSP && typeof window.AndroidDSP.syncGlobalDsp === 'function') {
@@ -1898,6 +2141,7 @@ function applyPresetObject(preset) {
     if (badge) badge.textContent = preset.name;
 
     renderPresetsGrid();
+    updatePhysicalMixerGuide();
     showToast(`Preset: ${preset.name}`);
 }
 
@@ -1937,6 +2181,7 @@ function confirmSavePreset() {
     if (badge) badge.textContent = name;
     closeSavePresetModal();
     renderPresetsGrid();
+    updatePhysicalMixerGuide();
     showToast(`Preset "${name}" tersimpan!`);
 }
 
@@ -2034,12 +2279,14 @@ function setupRtaCanvas() {
     rtaCanvas = document.getElementById('rtaCanvas');
     if (!rtaCanvas) return;
     rtaCtx = rtaCanvas.getContext('2d');
+    if (!rtaCtx) return;
 
     const resize = () => {
+        if (!rtaCanvas || !rtaCanvas.parentElement || !rtaCtx) return;
         const rect = rtaCanvas.parentElement.getBoundingClientRect();
         const dpr = window.devicePixelRatio || 1;
-        rtaCanvas.width = rect.width * dpr;
-        rtaCanvas.height = rect.height * dpr;
+        rtaCanvas.width = Math.max(1, rect.width * dpr);
+        rtaCanvas.height = Math.max(1, rect.height * dpr);
         rtaCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
@@ -2055,10 +2302,12 @@ function freqToX(freq, width) {
 
 function drawRtaLoop() {
     requestAnimationFrame(drawRtaLoop);
-    if (!rtaCanvas || !rtaCtx) return;
+    if (!rtaCanvas || !rtaCtx || !rtaCanvas.parentElement) return;
 
     const w = rtaCanvas.parentElement.clientWidth;
     const h = rtaCanvas.parentElement.clientHeight;
+    if (w <= 0 || h <= 0) return;
+
     const plotH = h - 16;
     const midY = plotH * 0.5;
     const maxSwing = plotH * 0.42;
@@ -2088,9 +2337,10 @@ function drawRtaLoop() {
     let freqData = null;
     const hasNativeFft = Array.isArray(window._nativeRtaBins) && window._nativeRtaBins.length > 0 && (Date.now() - (window._nativeRtaTime || 0) < 600);
 
-    if (analyserNode && state.isPlaying) {
+    if (analyserNode && state.isPlaying && audioCtx) {
         freqData = new Uint8Array(analyserNode.frequencyBinCount);
         analyserNode.getByteFrequencyData(freqData);
+        analyzeLiveSongForMixer(freqData, audioCtx.sampleRate);
     }
 
     rtaCtx.beginPath();
@@ -2195,7 +2445,7 @@ function drawRtaLoop() {
     rtaCtx.shadowBlur = 0;
 }
 
-// Receiver data spektrum FFT langsung dari Android Visualizer (YouTube, Spotify, dll.)
+// Receiver data spektrum FFT langsung dari Android Visualizer
 window.updateNativeRta = function(binsArray) {
     window._nativeRtaBins = binsArray;
     window._nativeRtaTime = Date.now();
@@ -2210,6 +2460,7 @@ window.addEventListener('DOMContentLoaded', () => {
     setupEqSideArrows();
     setupSeekSlider();
     renderPresetsGrid();
+    updatePhysicalMixerGuide();
     setupRtaCanvas();
 
     if (window.AndroidDSP) {
