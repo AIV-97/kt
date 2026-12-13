@@ -36,11 +36,17 @@ class MainActivity : AppCompatActivity() {
             val binder = service as? FrasDspService.LocalBinder
             dspService = binder?.getService()
             isBound = true
+            dspService?.initGlobalVisualizer()
             dspService?.setRtaListener { fftJson ->
                 runOnUiThread {
                     if (::webView.isInitialized) {
                         webView.evaluateJavascript("if(window.updateNativeRta){window.updateNativeRta($fftJson);}", null)
                     }
+                }
+            }
+            runOnUiThread {
+                if (::webView.isInitialized) {
+                    webView.evaluateJavascript("if(typeof syncNativeAndroidDsp==='function'){syncNativeAndroidDsp();}", null)
                 }
             }
         }
