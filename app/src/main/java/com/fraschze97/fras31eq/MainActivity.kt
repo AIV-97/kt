@@ -8,15 +8,8 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.media.audiofx.Visualizer
-import android.net.Uri
-import android.os.Build
-import android.os.Bundle
-import android.os.IBinder
-import android.view.ViewGroup
-import android.webkit.JavascriptInterface
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -27,7 +20,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import org.json.JSONArray
-import kotlin.math.hypot
 
 class MainActivity : AppCompatActivity() {
 
@@ -35,13 +27,20 @@ class MainActivity : AppCompatActivity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var dspService: FrasDspService? = null
     private var isServiceBound = false
-    private var visualizer: Visualizer? = null
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             val localBinder = binder as? FrasDspService.LocalBinder
             dspService = localBinder?.getService()
             isServiceBound = true
+            dspService?.setRtaListener { fftJson ->
+                runOnUiThread {
+                    if (::webView.isInitialized) {
+                        webView.evaluateJavascript("if(window.updateNativeRta){window.updateNativeRta($fftJson);}", null)
+                    }
+                }
+            }
+            dspService?.initGlobalVisualizer()
             runOnUiThread {
                 if (::webView.isInitialized) {
                     webView.evaluateJavascript("if(typeof syncNativeAndroidDsp==='function'){syncNativeAndroidDsp();}", null)
@@ -50,6 +49,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
+            dspService?.setRtaListener(null)
             dspService = null
             isServiceBound = false
         }
@@ -73,7 +73,7 @@ class MainActivity : AppCompatActivity() {
     ) { permissions ->
         startAndBindDspServiceSafely()
         if (permissions[Manifest.permission.RECORD_AUDIO] == true) {
-            setupGlobalRtaVisualizer()
+            dspService?.initGlobalVisualizer()
         }
     }
 
@@ -113,23 +113,30 @@ class MainActivity : AppCompatActivity() {
                 mediaPlaybackRequiresUserGesture = false
                 cacheMode = WebSettings.LOAD_DEFAULT
                 mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
             }
 
             webView.webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
-                    if (url != null && (url.startsWith("https://t.me") || url.startsWith("https://www.tiktok.com"))) {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    val url = request?.url?.toString() ?: return false
+                    if (url.startsWith("https://t.me") || url.startsWith("https://www.tiktok.com")) {
                         try {
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                         } catch (_: Exception) {
                         }
                         return true
                     }
-                    // Izinkan embed YouTube Karaoke dimuat di dalam WebView agar audio melewati DSP Pitch Shifter
                     return false
                 }
             }
 
             webView.webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: android.webkit.PermissionRequest?) {
+                    runOnUiThread {
+                        request?.grant(request.resources)
+                    }
+                }
+
                 override fun onShowFileChooser(
                     webView: WebView?,
                     filePathCallback: ValueCallback<Array<Uri>>?,
@@ -148,7 +155,9 @@ class MainActivity : AppCompatActivity() {
             }
 
             webView.addJavascriptInterface(AndroidDspBridge(), "AndroidDSP")
-            webView.loadUrl("file:///android_asset/index.html")
+            // Muat index.html dengan HTTPS Origin agar YouTube Embed tidak terkena Error 153 (missing Referer)
+            val htmlContent = assets.open("index.html").bufferedReader().use { it.readText() }
+            webView.loadDataWithBaseURL("https://fras31eq.studio.app/", htmlContent, "text/html", "UTF-8", null)
         } catch (e: Exception) {
             Toast.makeText(this, "WebView Error: ${e.message}", Toast.LENGTH_LONG).show()
         }
@@ -200,44 +209,7 @@ class MainActivity : AppCompatActivity() {
             permissionLauncher.launch(needed.toTypedArray())
         } else {
             startAndBindDspServiceSafely()
-            setupGlobalRtaVisualizer()
-        }
-    }
-
-    private fun setupGlobalRtaVisualizer() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            return
-        }
-        try {
-            visualizer?.release()
-            visualizer = Visualizer(0).apply {
-                captureSize = Visualizer.getCaptureSizeRange()[1]
-                setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
-                    override fun onWaveFormDataCapture(v: Visualizer?, waveform: ByteArray?, samplingRate: Int) {}
-
-                    override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, samplingRate: Int) {
-                        if (fft == null || fft.size < 4) return
-                        val binCount = 64
-                        val step = (fft.size / 2) / binCount
-                        val normalized = FloatArray(binCount)
-                        for (i in 0 until binCount) {
-                            val idx = (i * step * 2).coerceAtMost(fft.size - 2)
-                            val real = fft[idx].toFloat()
-                            val imag = fft[idx + 1].toFloat()
-                            val mag = hypot(real, imag) / 128f
-                            normalized[i] = mag.coerceIn(0f, 1f)
-                        }
-                        val jsonBins = normalized.joinToString(prefix = "[", postfix = "]")
-                        if (::webView.isInitialized) {
-                            webView.post {
-                                webView.evaluateJavascript("if(window.updateNativeRta){window.updateNativeRta($jsonBins);}", null)
-                            }
-                        }
-                    }
-                }, Visualizer.getMaxCaptureRate() / 2, false, true)
-                enabled = true
-            }
-        } catch (_: Exception) {
+            dspService?.initGlobalVisualizer()
         }
     }
 
@@ -273,11 +245,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        try {
-            visualizer?.enabled = false
-            visualizer?.release()
-        } catch (_: Exception) {
-        }
+        dspService?.setRtaListener(null)
         if (isServiceBound) {
             try {
                 unbindService(serviceConnection)
