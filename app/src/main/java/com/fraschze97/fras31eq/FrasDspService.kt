@@ -4,10 +4,13 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
+import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
 import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
@@ -64,6 +67,20 @@ class FrasDspService : Service() {
 
     private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
 
+    private val sessionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val action = intent?.action ?: return
+            val sessionId = intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, -1)
+            if (sessionId <= 0) return
+
+            if (action == AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION) {
+                attachEffectsToSession(sessionId)
+            } else if (action == AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION) {
+                sessionEffectsMap.remove(sessionId)?.release()
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         startForegroundNotification()
@@ -101,18 +118,24 @@ class FrasDspService : Service() {
     }
 
     private fun registerAudioSessionObserver() {
+        try {
+            val filter = IntentFilter().apply {
+                addAction(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
+                addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(sessionReceiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                registerReceiver(sessionReceiver, filter)
+            }
+        } catch (_: Exception) {
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             playbackCallback = object : AudioManager.AudioPlaybackCallback() {
                 override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
-                    configs?.forEach { config ->
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            val sessionId = config.audioSessionId
-                            if (sessionId > 0 && !sessionEffectsMap.containsKey(sessionId)) {
-                                attachEffectsToSession(sessionId)
-                            }
-                        }
-                    }
+                    attachEffectsToSession(0)
                 }
             }
             audioManager.registerAudioPlaybackCallback(playbackCallback!!, null)
@@ -274,6 +297,10 @@ class FrasDspService : Service() {
     }
 
     override fun onDestroy() {
+        try {
+            unregisterReceiver(sessionReceiver)
+        } catch (_: Exception) {
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && playbackCallback != null) {
             val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             audioManager.unregisterAudioPlaybackCallback(playbackCallback!!)
