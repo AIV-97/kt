@@ -23,11 +23,12 @@ jobs:
 
       - name: Auto-Generate Root Gradle Configs if Missing
         run: |
-          if [ ! -f "settings.gradle.kts" ] && [ ! -f "settings.gradle" ]; then
-            cat << 'EOF' > settings.gradle.kts
+          rm -f settings.gradle.kts
+          cat << 'EOF' > settings.gradle.kts
           pluginManagement {
               repositories {
                   google()
+                  maven("https://maven-central.storage-download.googleapis.com/maven2/")
                   mavenCentral()
                   gradlePluginPortal()
               }
@@ -36,13 +37,13 @@ jobs:
               repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
               repositories {
                   google()
+                  maven("https://maven-central.storage-download.googleapis.com/maven2/")
                   mavenCentral()
               }
           }
           rootProject.name = "KTVProK500"
           include(":app")
           EOF
-          fi
 
           if [ ! -f "build.gradle.kts" ] && [ ! -f "build.gradle" ]; then
             cat << 'EOF' > build.gradle.kts
