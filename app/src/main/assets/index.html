@@ -28,11 +28,6 @@
             user-select: none;
         }
 
-        input, textarea, [contenteditable="true"] {
-            user-select: text !important;
-            -webkit-user-select: text !important;
-        }
-
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             background-color: #030408;
@@ -412,42 +407,10 @@
                     <button type="button" onclick="switchToBuiltInBeat()" id="beatSourceBtn" title="Built-in Test Loop" class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center text-cyan-300 border-cyan-400/40 active:scale-90 transition">
                         <i class="fa-solid fa-drum text-xs"></i>
                     </button>
-                    <button type="button" onclick="switchToYouTubeSource()" id="ytSourceBtn" title="YouTube Player" class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center text-rose-400 border-rose-400/30 active:scale-90 transition">
-                        <i class="fa-brands fa-youtube text-xs"></i>
-                    </button>
                     <label title="Buka Lagu dari HP" class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center text-slate-200 active:scale-90 transition cursor-pointer">
                         <i class="fa-solid fa-folder-open text-xs"></i>
                         <input type="file" id="audioFileInput" accept="audio/*" class="hidden" onchange="handleFileUpload(event)">
                     </label>
-                </div>
-            </div>
-
-            <!-- Embedded YouTube Player Drawer -->
-            <div id="youtubePlayerDrawer" class="hidden mt-2.5 pt-2.5 border-t border-white/10 space-y-2">
-                <div class="flex items-center gap-1.5">
-                    <input type="text" id="ytUrlInput" placeholder="Tempel link/ID atau ketik judul lagu..." class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-slate-950/75 border border-white/15 text-[11px] text-white placeholder-slate-400 focus:outline-none focus:border-rose-400" onkeydown="if(event.key==='Enter'){event.preventDefault();loadYouTubeFromInput();}">
-                    <button type="button" onclick="loadYouTubeFromInput()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-violet-500 text-white text-[10px] font-bold active:scale-95 transition shrink-0 cursor-pointer">
-                        Muat / Cari
-                    </button>
-                </div>
-                <div id="ytRefererNotice" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-[10px] text-amber-200 flex items-center justify-between gap-2">
-                    <span class="leading-snug">Konteks tanpa HTTP Referer terdeteksi — YouTube embed dapat memblokir (Error 153). Buka langsung di YouTube.</span>
-                    <button type="button" onclick="openExternalYouTube()" class="px-2 py-1 rounded-lg bg-amber-400 text-slate-950 font-bold shrink-0 cursor-pointer">Buka YT</button>
-                </div>
-                <div id="ytSearchHelperBar" class="hidden flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-rose-500/10 border border-rose-400/25 text-[10px]">
-                    <span id="ytSearchQueryLabel" class="text-rose-200 truncate">Cari di YouTube</span>
-                    <button type="button" onclick="openYouTubeSearchResult()" class="px-2 py-0.5 rounded-lg bg-rose-500 text-white font-bold shrink-0 hover:bg-rose-400 transition cursor-pointer">Buka Hasil YT</button>
-                </div>
-                <div class="relative w-full aspect-video rounded-2xl bg-slate-950/90 border border-white/10 overflow-hidden">
-                    <iframe id="ytIframe" class="w-full h-full block" src="https://www.youtube.com/embed/jfKfPfyJRdk?enablejsapi=1&rel=0" title="YouTube Video Player" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-                </div>
-                <div class="flex items-center justify-between gap-2 text-[9px] text-slate-400 px-0.5">
-                    <span class="truncate">Tip: YouTube mewajibkan HTTP Referer valid untuk embed.</span>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button type="button" onclick="retryYouTubeNoCookie()" class="text-amber-300 font-semibold hover:underline cursor-pointer">NoCookie</button>
-                        <button type="button" onclick="openExternalYouTube()" class="text-rose-400 font-semibold hover:underline cursor-pointer">Buka YT</button>
-                        <button type="button" onclick="toggleYouTubeDrawer(false)" class="text-cyan-300 font-semibold hover:underline cursor-pointer">Tutup</button>
-                    </div>
                 </div>
             </div>
         </div>
@@ -572,12 +535,6 @@
                         <button type="button" onclick="updatePitchShift(2)" class="pitch-quick-btn liquid-pill py-2 rounded-xl font-mono-tech text-[11px] font-bold text-slate-200 active:scale-90 transition cursor-pointer">+2</button>
                         <button type="button" onclick="updatePitchShift(3)" class="pitch-quick-btn liquid-pill py-2 rounded-xl font-mono-tech text-[11px] font-bold text-slate-200 active:scale-90 transition cursor-pointer">+3</button>
                     </div>
-                </div>
-
-                <!-- Pitch Engine Status Indicator -->
-                <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[10px]">
-                    <span class="text-slate-400">Pitch Multiplier Ratio</span>
-                    <span id="pitchRatioReadout" class="font-mono-tech font-bold text-violet-300">1.000x (0 cents)</span>
                 </div>
             </div>
         </section>
@@ -1064,12 +1021,6 @@ function initAudioEngine() {
     // Real-Time Karaoke Pitch Shifter (Raised-Cosine Crossfade Delay Line)
     const postPitchNode = createRealtimePitchShifter(audioCtx, sourceGainNode);
 
-    // Pastikan ScriptProcessorNode selalu aktif dengan keep-alive gain agar prosesor audio berjalan konsisten
-    const pitchKeepAliveGain = audioCtx.createGain();
-    pitchKeepAliveGain.gain.value = 0.00001;
-    postPitchNode.connect(pitchKeepAliveGain);
-    pitchKeepAliveGain.connect(audioCtx.destination);
-
     // Master DSP Bypass Routing (Dry vs Wet)
     dryBypassGain = audioCtx.createGain();
     wetDspGain = audioCtx.createGain();
@@ -1180,16 +1131,22 @@ function initAudioEngine() {
 
 /**
  * Low-Latency Raised-Cosine Window Pitch Shifter for Karaoke & Live Audio
+ * Menggunakan dua read-head dengan window Hanning agar bebas klik/artefak dan
+ * menjaga buffer tetap sinkron baik saat bypass maupun aktif.
  */
 function createRealtimePitchShifter(ctx, inputNode) {
-    const bufferSize = 1024;
+    const bufferSize = 2048;
     const node = ctx.createScriptProcessor(bufferSize, 2, 2);
-    const delayLen = Math.max(4096, Math.floor(ctx.sampleRate * 0.16));
+    const windowSamples = Math.max(1024, Math.floor(ctx.sampleRate * 0.045)); // ~45ms grain window
+    const delayLen = windowSamples * 4;
     const bufL = new Float32Array(delayLen);
     const bufR = new Float32Array(delayLen);
     let writeIdx = 0;
     let phase = 0;
-    const windowSamples = Math.max(512, Math.floor(ctx.sampleRate * 0.045));
+    let smoothedSemitones = state.pitchSemitones;
+
+    // Anti-GC reference agar ScriptProcessorNode tidak pernah berhenti di Chrome/Android WebView
+    window._activePitchProcessor = node;
 
     node.onaudioprocess = (e) => {
         const inL = e.inputBuffer.getChannelData(0);
@@ -1197,55 +1154,61 @@ function createRealtimePitchShifter(ctx, inputNode) {
         const outL = e.outputBuffer.getChannelData(0);
         const outR = e.outputBuffer.getChannelData(1);
 
-        const pitchFactor = Math.pow(2, state.pitchSemitones / 12);
-        if (Math.abs(pitchFactor - 1.0) < 0.0001 || !state.dspEnabled) {
-            for (let i = 0; i < bufferSize; i++) {
-                bufL[writeIdx] = inL[i];
-                bufR[writeIdx] = inR[i];
-                writeIdx = (writeIdx + 1) % delayLen;
-                outL[i] = inL[i];
-                outR[i] = inR[i];
-            }
-            return;
-        }
-
-        const phasorStep = (1.0 - pitchFactor) / windowSamples;
+        const targetSemitones = state.dspEnabled ? state.pitchSemitones : 0;
 
         for (let i = 0; i < bufferSize; i++) {
+            // Selalu isi circular buffer agar transisi dari 0 st ke +/- st mulus tanpa putus
             bufL[writeIdx] = inL[i];
             bufR[writeIdx] = inR[i];
 
-            phase += phasorStep;
-            if (phase >= 1.0) phase -= 1.0;
-            if (phase < 0.0) phase += 1.0;
+            // Smoothing parameter nada agar tidak bunyi "zipper noise" saat digeser
+            smoothedSemitones += (targetSemitones - smoothedSemitones) * 0.002;
 
-            const phase2 = (phase + 0.5) % 1.0;
-            const delay1 = Math.min(delayLen - 4, Math.max(1, phase * windowSamples));
-            const delay2 = Math.min(delayLen - 4, Math.max(1, phase2 * windowSamples));
+            if (Math.abs(smoothedSemitones) < 0.01) {
+                outL[i] = inL[i];
+                outR[i] = inR[i];
+                phase = 0;
+            } else {
+                const pitchFactor = Math.pow(2, smoothedSemitones / 12);
+                const phasorStep = (1.0 - pitchFactor) / windowSamples;
 
-            const gain1 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase));
-            const gain2 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase2));
-            const normSum = gain1 + gain2 || 1.0;
+                phase += phasorStep;
+                if (phase >= 1.0) phase -= 1.0;
+                if (phase < 0.0) phase += 1.0;
 
-            const read1 = (writeIdx - delay1 + delayLen) % delayLen;
-            const read2 = (writeIdx - delay2 + delayLen) % delayLen;
+                const phase2 = phase + 0.5;
+                if (phase2 >= 1.0) phase2 -= 1.0;
 
-            const r1Floor = Math.floor(read1);
-            const r1Next = (r1Floor + 1) % delayLen;
-            const r1Frac = read1 - r1Floor;
+                // Minimal safety offset 32 sampel agar read-head tidak menabrak write-head
+                const delay1 = 32 + phase * windowSamples;
+                const delay2 = 32 + phase2 * windowSamples;
 
-            const r2Floor = Math.floor(read2);
-            const r2Next = (r2Floor + 1) % delayLen;
-            const r2Frac = read2 - r2Floor;
+                // Raised-Cosine (Hanning) Crossfade Envelope
+                const gain1 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase));
+                const gain2 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase2));
 
-            const sampleL1 = bufL[r1Floor] * (1 - r1Frac) + bufL[r1Next] * r1Frac;
-            const sampleL2 = bufL[r2Floor] * (1 - r2Frac) + bufL[r2Next] * r2Frac;
+                let read1 = writeIdx - delay1;
+                if (read1 < 0) read1 += delayLen;
+                let read2 = writeIdx - delay2;
+                if (read2 < 0) read2 += delayLen;
 
-            const sampleR1 = bufR[r1Floor] * (1 - r1Frac) + bufR[r1Next] * r1Frac;
-            const sampleR2 = bufR[r2Floor] * (1 - r2Frac) + bufR[r2Next] * r2Frac;
+                const r1Floor = read1 | 0;
+                const r1Next = (r1Floor + 1) % delayLen;
+                const r1Frac = read1 - r1Floor;
 
-            outL[i] = (sampleL1 * gain1 + sampleL2 * gain2) / normSum;
-            outR[i] = (sampleR1 * gain1 + sampleR2 * gain2) / normSum;
+                const r2Floor = read2 | 0;
+                const r2Next = (r2Floor + 1) % delayLen;
+                const r2Frac = read2 - r2Floor;
+
+                const sampleL1 = bufL[r1Floor] + (bufL[r1Next] - bufL[r1Floor]) * r1Frac;
+                const sampleL2 = bufL[r2Floor] + (bufL[r2Next] - bufL[r2Floor]) * r2Frac;
+
+                const sampleR1 = bufR[r1Floor] + (bufR[r1Next] - bufR[r1Floor]) * r1Frac;
+                const sampleR2 = bufR[r2Floor] + (bufR[r2Next] - bufR[r2Floor]) * r2Frac;
+
+                outL[i] = sampleL1 * gain1 + sampleL2 * gain2;
+                outR[i] = sampleR1 * gain1 + sampleR2 * gain2;
+            }
 
             writeIdx = (writeIdx + 1) % delayLen;
         }
@@ -1263,15 +1226,14 @@ function triggerStudioBeatStep() {
     if (!audioCtx || !state.isPlaying || state.sourceMode !== 'beat') return;
     const now = audioCtx.currentTime;
     const step = beatStep % 16;
-    const pitchMult = state.dspEnabled ? Math.pow(2, state.pitchSemitones / 12) : 1.0;
 
     // Punchy Kick on 0, 4, 8, 12
     if (step % 4 === 0) {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(135 * pitchMult, now);
-        osc.frequency.exponentialRampToValueAtTime(Math.max(24, 38 * pitchMult), now + 0.14);
+        osc.frequency.setValueAtTime(135, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
         gain.gain.setValueAtTime(0.95, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
         osc.connect(gain);
@@ -1286,7 +1248,7 @@ function triggerStudioBeatStep() {
         const subOsc = audioCtx.createOscillator();
         const subGain = audioCtx.createGain();
         subOsc.type = 'triangle';
-        subOsc.frequency.setValueAtTime(bassNotes[(step / 2) % bassNotes.length] * pitchMult, now);
+        subOsc.frequency.setValueAtTime(bassNotes[(step / 2) % bassNotes.length], now);
         subGain.gain.setValueAtTime(0.42, now);
         subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
         subOsc.connect(subGain);
@@ -1306,7 +1268,7 @@ function triggerStudioBeatStep() {
         whiteNoise.buffer = noiseBuffer;
         const hpFilter = audioCtx.createBiquadFilter();
         hpFilter.type = 'highpass';
-        hpFilter.frequency.value = Math.min(16000, Math.max(1200, 7500 * pitchMult));
+        hpFilter.frequency.value = 7500;
         const hatGain = audioCtx.createGain();
         hatGain.gain.setValueAtTime(0.16, now);
         hatGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
@@ -1324,10 +1286,10 @@ function triggerStudioBeatStep() {
             const padOsc = audioCtx.createOscillator();
             const padGain = audioCtx.createGain();
             padOsc.type = 'sawtooth';
-            padOsc.frequency.setValueAtTime(freq * pitchMult, now);
+            padOsc.frequency.setValueAtTime(freq, now);
             const lp = audioCtx.createBiquadFilter();
             lp.type = 'lowpass';
-            lp.frequency.value = Math.min(14000, Math.max(400, 1600 * pitchMult));
+            lp.frequency.value = 1600;
             padGain.gain.setValueAtTime(0.06, now);
             padGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
             padOsc.connect(lp);
@@ -1394,7 +1356,6 @@ function pauseAudio() {
 
 function switchToBuiltInBeat() {
     if (fileAudioEl) fileAudioEl.pause();
-    toggleYouTubeDrawer(false);
     state.sourceMode = 'beat';
     const titleEl = document.getElementById('trackTitle');
     if (titleEl) titleEl.textContent = 'Built-in Studio Beat Loop (Bass & Vocal Synth)';
@@ -1402,156 +1363,15 @@ function switchToBuiltInBeat() {
     showToast('Sumber Audio: Studio Beat Loop');
 }
 
-function toggleYouTubeDrawer(forceState) {
-    const drawer = document.getElementById('youtubePlayerDrawer');
-    if (!drawer) return;
-    const shouldShow = typeof forceState === 'boolean' ? forceState : drawer.classList.contains('hidden');
-    drawer.classList.toggle('hidden', !shouldShow);
-}
-
-function switchToYouTubeSource() {
-    initAudioEngine();
-    if (state.isPlaying && state.sourceMode === 'beat') {
-        pauseAudio();
-    }
-    state.sourceMode = 'youtube';
-    const titleEl = document.getElementById('trackTitle');
-    if (titleEl) titleEl.textContent = 'Embedded YouTube Player';
-    toggleYouTubeDrawer(true);
-    showToast('YouTube Player aktif');
-}
-
-function extractYouTubeId(rawInput) {
-    if (!rawInput) return null;
-    const trimmed = rawInput.trim();
-    const idMatch = trimmed.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?.*?v=|embed\/|v\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    if (idMatch) return idMatch[1];
-    const queryVMatch = trimmed.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
-    if (queryVMatch) return queryVMatch[1];
-    if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
-    return null;
-}
-
-function buildYouTubeEmbedUrl(videoId, useNoCookie = false) {
-    const host = useNoCookie ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
-    const originParam = (window.location && /^https?:$/.test(window.location.protocol) && window.location.origin && window.location.origin !== 'null')
-        ? `&origin=${encodeURIComponent(window.location.origin)}`
-        : '';
-    return `${host}/embed/${videoId}?autoplay=1&enablejsapi=1&rel=0${originParam}`;
-}
-
-function hasValidHttpRefererContext() {
-    try {
-        const isHttpOrigin = Boolean(window.location && /^https?:$/.test(window.location.protocol) && window.location.origin && window.location.origin !== 'null');
-        const hasReferrer = Boolean(document.referrer && /^https?:\/\//i.test(document.referrer));
-        return isHttpOrigin || hasReferrer;
-    } catch (err) {
-        return false;
-    }
-}
-
-function syncYouTubeRefererStatus() {
-    const notice = document.getElementById('ytRefererNotice');
-    if (!notice) return;
-    notice.classList.toggle('hidden', hasValidHttpRefererContext());
-}
-
-function launchYouTubeTargetUrl(targetUrl) {
-    if (!targetUrl) return;
-    if (window.AndroidDSP && typeof window.AndroidDSP.openYouTubeUrl === 'function') {
-        try {
-            window.AndroidDSP.openYouTubeUrl(targetUrl);
-            return;
-        } catch (err) {}
-    }
-    window.open(targetUrl, '_blank', 'noopener,noreferrer');
-}
-
-function getCurrentYouTubeWatchUrl() {
-    const input = document.getElementById('ytUrlInput');
-    const iframe = document.getElementById('ytIframe');
-    const videoId = extractYouTubeId(input ? input.value : '') || extractYouTubeId(iframe ? iframe.src : '') || 'jfKfPfyJRdk';
-    return `https://www.youtube.com/watch?v=${videoId}`;
-}
-
-function openExternalYouTube() {
-    launchYouTubeTargetUrl(getCurrentYouTubeWatchUrl());
-}
-
-let currentYouTubeSearchUrl = 'https://www.youtube.com/results';
-
-function openYouTubeSearchResult() {
-    launchYouTubeTargetUrl(currentYouTubeSearchUrl);
-}
-
-function retryYouTubeNoCookie() {
-    syncYouTubeRefererStatus();
-    const input = document.getElementById('ytUrlInput');
-    const iframe = document.getElementById('ytIframe');
-    if (!iframe) return;
-    const videoId = extractYouTubeId(input ? input.value : '') || extractYouTubeId(iframe.src) || 'jfKfPfyJRdk';
-    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-    iframe.src = buildYouTubeEmbedUrl(videoId, true);
-    showToast(`Mencoba mode NoCookie (${videoId})`);
-}
-
-function loadYouTubeFromInput() {
-    syncYouTubeRefererStatus();
-    const input = document.getElementById('ytUrlInput');
-    const iframe = document.getElementById('ytIframe');
-    const titleEl = document.getElementById('trackTitle');
-    const helperBar = document.getElementById('ytSearchHelperBar');
-    const searchLabel = document.getElementById('ytSearchQueryLabel');
-    if (!input || !iframe) return;
-
-    const rawValue = input.value.trim();
-    if (!rawValue) {
-        showToast('Masukkan link, ID, atau judul lagu YouTube');
-        return;
-    }
-
-    initAudioEngine();
-    if (state.isPlaying && state.sourceMode === 'beat') {
-        pauseAudio();
-    }
-    state.sourceMode = 'youtube';
-    toggleYouTubeDrawer(true);
-
-    const videoId = extractYouTubeId(rawValue);
-    if (videoId) {
-        if (helperBar) helperBar.classList.add('hidden');
-        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-        iframe.src = buildYouTubeEmbedUrl(videoId, false);
-        if (titleEl) titleEl.textContent = `YouTube: ${videoId}`;
-        if (!hasValidHttpRefererContext()) {
-            showToast('Konteks tanpa HTTP Referer — klik "Buka YT" jika Error 153');
-        } else {
-            showToast(`Memuat video YouTube (${videoId})`);
-        }
-        return;
-    }
-
-    const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(rawValue)}`;
-    currentYouTubeSearchUrl = searchUrl;
-    if (helperBar) helperBar.classList.remove('hidden');
-    if (searchLabel) searchLabel.textContent = `Pencarian: "${rawValue}"`;
-    if (titleEl) titleEl.textContent = `Cari YT: ${rawValue}`;
-    showToast('Pencarian manual siap — klik "Buka Hasil YT" atau tempel link video');
-}
-
 function handleFileUpload(event) {
     const file = event.target.files[0];
     if (!file) return;
     initAudioEngine();
     clearInterval(beatInterval);
-    toggleYouTubeDrawer(false);
 
     if (!fileAudioEl) {
         fileAudioEl = new Audio();
         fileAudioEl.crossOrigin = 'anonymous';
-        fileAudioEl.preservesPitch = false;
-        fileAudioEl.mozPreservesPitch = false;
-        fileAudioEl.webkitPreservesPitch = false;
         fileMediaSource = audioCtx.createMediaElementSource(fileAudioEl);
         fileMediaSource.connect(sourceGainNode);
         fileAudioEl.addEventListener('ended', () => {
@@ -1563,7 +1383,6 @@ function handleFileUpload(event) {
 
     fileAudioEl.src = URL.createObjectURL(file);
     state.sourceMode = 'file';
-    applyPitchToAudioElements();
     const titleEl = document.getElementById('trackTitle');
     if (titleEl) titleEl.textContent = file.name;
     playAudio();
@@ -1831,41 +1650,19 @@ function setupEqSideArrows() {
 /**
  * Karaoke Pitch Shifter Controls
  */
-function applyPitchToAudioElements() {
-    const pitchFactor = state.dspEnabled ? Math.pow(2, state.pitchSemitones / 12) : 1.0;
-    const ratioEl = document.getElementById('pitchRatioReadout');
-    if (ratioEl) {
-        const cents = state.pitchSemitones * 100;
-        ratioEl.textContent = `${pitchFactor.toFixed(3)}x (${cents > 0 ? '+' : ''}${cents} cents)`;
-    }
-
-    if (fileAudioEl) {
-        fileAudioEl.preservesPitch = false;
-        fileAudioEl.mozPreservesPitch = false;
-        fileAudioEl.webkitPreservesPitch = false;
-        fileAudioEl.playbackRate = Math.max(0.25, Math.min(4.0, pitchFactor));
-    }
-
-    const iframe = document.getElementById('ytIframe');
-    if (iframe && iframe.contentWindow && state.sourceMode === 'youtube') {
-        try {
-            iframe.contentWindow.postMessage(JSON.stringify({
-                event: 'command',
-                func: 'setPlaybackRate',
-                args: [Math.max(0.25, Math.min(2.0, pitchFactor))]
-            }), '*');
-        } catch (err) {}
-    }
-
-    syncNativeAndroidDsp();
-}
-
 function updatePitchShift(val) {
+    const st = Math.max(-12, Math.min(12, parseInt(val, 10) || 0));
+    state.pitchSemitones = st;
+
+    // Pastikan AudioContext aktif & tidak dalam status suspended saat slider digeser
     if (audioCtx && audioCtx.state === 'suspended') {
         audioCtx.resume();
     }
-    const st = Math.max(-12, Math.min(12, parseInt(val, 10) || 0));
-    state.pitchSemitones = st;
+    if (window.AndroidDSP && typeof window.AndroidDSP.setPitchSemitones === 'function') {
+        try {
+            window.AndroidDSP.setPitchSemitones(st);
+        } catch (err) {}
+    }
 
     const slider = document.getElementById('pitchSlider');
     const readout = document.getElementById('pitchSemitoneVal');
@@ -1889,8 +1686,6 @@ function updatePitchShift(val) {
             btn.classList.add('text-slate-200');
         }
     });
-
-    applyPitchToAudioElements();
 }
 
 function stepPitch(delta) {
@@ -1980,7 +1775,6 @@ function toggleDspBypass() {
         dryBypassGain.gain.setTargetAtTime(state.dspEnabled ? 0.0 : 1.0, audioCtx.currentTime, 0.02);
         wetDspGain.gain.setTargetAtTime(state.dspEnabled ? 1.0 : 0.0, audioCtx.currentTime, 0.02);
     }
-    applyPitchToAudioElements();
     syncNativeAndroidDsp();
     showToast(state.dspEnabled ? 'DSP Audio Engine Aktif' : 'DSP Bypass (Suara Asli)');
 }
@@ -1998,8 +1792,7 @@ function syncNativeAndroidDsp() {
                 state.clarity,
                 state.bassBoost,
                 state.stereoWidth,
-                JSON.stringify(state.gains),
-                state.pitchSemitones
+                JSON.stringify(state.gains)
             );
         } catch (err) {}
     }
@@ -2418,18 +2211,6 @@ window.addEventListener('DOMContentLoaded', () => {
     setupSeekSlider();
     renderPresetsGrid();
     setupRtaCanvas();
-    syncYouTubeRefererStatus();
-
-    const ytInput = document.getElementById('ytUrlInput');
-    if (ytInput) {
-        ytInput.addEventListener('paste', () => {
-            setTimeout(() => {
-                if (extractYouTubeId(ytInput.value)) {
-                    loadYouTubeFromInput();
-                }
-            }, 30);
-        });
-    }
 
     if (window.AndroidDSP) {
         const badge = document.getElementById('globalDspBadge');
