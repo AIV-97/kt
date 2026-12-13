@@ -8,8 +8,16 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.IBinder
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -131,7 +139,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             webView.webChromeClient = object : WebChromeClient() {
-                override fun onPermissionRequest(request: android.webkit.PermissionRequest?) {
+                override fun onPermissionRequest(request: PermissionRequest?) {
                     runOnUiThread {
                         request?.grant(request.resources)
                     }
