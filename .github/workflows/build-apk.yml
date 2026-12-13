@@ -21,6 +21,10 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Auto-Fix AndroidManifest Namespace
+        run: |
+          sed -i 's/ name="/ android:name="/g; s/ maxSdkVersion="/ android:maxSdkVersion="/g; s/ allowBackup="/ android:allowBackup="/g; s/ icon="/ android:icon="/g; s/ roundIcon="/ android:roundIcon="/g; s/ label="/ android:label="/g; s/ supportsRtl="/ android:supportsRtl="/g; s/ theme="/ android:theme="/g; s/ hardwareAccelerated="/ android:hardwareAccelerated="/g; s/ usesCleartextTraffic="/ android:usesCleartextTraffic="/g; s/ exported="/ android:exported="/g; s/ screenOrientation="/ android:screenOrientation="/g; s/ configChanges="/ android:configChanges="/g; s/ enabled="/ android:enabled="/g; s/ foregroundServiceType="/ android:foregroundServiceType="/g' app/src/main/AndroidManifest.xml
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
