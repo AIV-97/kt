@@ -724,18 +724,35 @@
                         <span class="text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-200 border border-rose-400/25">DIRECT DSP</span>
                     </div>
                     <p class="text-[10px] text-slate-400 leading-relaxed">
-                        Android mengunci pitch aplikasi eksternal. Tempel link YouTube / cari lagu karaoke di sini agar suara YouTube masuk ke jalur <strong>Pitch Shifter</strong>:
+                        Cari lagu karaoke atau tempel link YouTube. Untuk mengubah nada (Pitch) audio YouTube/Speaker secara langsung, aktifkan <strong>Live Audio Pitch Capture</strong>:
                     </p>
                     <div class="flex items-center gap-1.5">
-                        <input type="text" id="ytKaraokeInput" placeholder="Tempel link YouTube atau ketik judul lagu..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950/75 border border-white/15 text-[11px] text-white focus:outline-none focus:border-rose-400">
+                        <input type="text" id="ytKaraokeInput" onkeydown="if(event.key==='Enter')loadYouTubeKaraokePitch()" placeholder="Ketik judul lagu karaoke atau tempel link YouTube..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950/75 border border-white/15 text-[11px] text-white focus:outline-none focus:border-rose-400">
                         <button type="button" onclick="loadYouTubeKaraokePitch()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-violet-600 text-[11px] font-bold text-white active:scale-95 transition shrink-0 cursor-pointer">
-                            Buka
+                            Cari
                         </button>
                     </div>
+
+                    <!-- Search Results List (Replaces deprecated listType=search Error 153) -->
+                    <div id="ytSearchResults" class="hidden max-h-36 overflow-y-auto no-scrollbar space-y-1.5 bg-slate-950/70 border border-white/10 rounded-2xl p-2"></div>
+
                     <div id="ytEmbedWrapper" class="hidden rounded-2xl overflow-hidden border border-white/15 bg-black aspect-video relative">
-                        <iframe id="ytKaraokeFrame" class="w-full h-full" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+                        <iframe id="ytKaraokeFrame" class="w-full h-full" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
                         <button type="button" onclick="closeYouTubeKaraokePitch()" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/75 text-white text-xs flex items-center justify-center border border-white/20">
                             <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <!-- Live Audio Capture Bridge for Pitch-Shifting External/YouTube Audio -->
+                    <div class="flex items-center justify-between bg-slate-950/70 border border-cyan-400/25 rounded-2xl px-3 py-2">
+                        <div class="min-w-0 pr-2">
+                            <div class="text-[10px] font-bold text-cyan-200 flex items-center gap-1.5">
+                                <i class="fa-solid fa-microphone-lines text-cyan-400"></i> Live Pitch Capture (YouTube / Mic)
+                            </div>
+                            <p class="text-[9px] text-slate-400 truncate">Tangkap suara YouTube/Karaoke ke Pitch Shifter real-time</p>
+                        </div>
+                        <button type="button" id="livePitchCaptureBtn" onclick="toggleLivePitchCapture()" class="px-2.5 py-1.5 rounded-xl text-[10px] font-mono-tech font-bold bg-white/10 text-slate-200 border border-white/15 active:scale-95 transition shrink-0 cursor-pointer">
+                            OFF
                         </button>
                     </div>
                 </div>
@@ -2243,11 +2260,67 @@ function resetPitchShift() {
     showToast('Pitch Shifter direset ke 0 st');
 }
 
-function loadYouTubeKaraokePitch() {
-    const input = document.getElementById('ytKaraokeInput');
+let liveCaptureStream = null;
+let liveCaptureSource = null;
+
+async function toggleLivePitchCapture() {
+    const btn = document.getElementById('livePitchCaptureBtn');
+    if (liveCaptureStream) {
+        liveCaptureStream.getTracks().forEach((t) => t.stop());
+        liveCaptureStream = null;
+        if (liveCaptureSource) {
+            try { liveCaptureSource.disconnect(); } catch (e) {}
+            liveCaptureSource = null;
+        }
+        if (btn) {
+            btn.textContent = 'OFF';
+            btn.className = 'px-2.5 py-1.5 rounded-xl text-[10px] font-mono-tech font-bold bg-white/10 text-slate-200 border border-white/15 active:scale-95 transition shrink-0 cursor-pointer';
+        }
+        showToast('Live Pitch Capture Dimatikan');
+        return;
+    }
+
+    try {
+        initAudioEngine();
+        if (audioCtx && audioCtx.state === 'suspended') {
+            await audioCtx.resume();
+        }
+        liveCaptureStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false
+            }
+        });
+        liveCaptureSource = audioCtx.createMediaStreamSource(liveCaptureStream);
+        liveCaptureSource.connect(sourceGainNode);
+        if (btn) {
+            btn.textContent = 'LIVE ON';
+            btn.className = 'px-2.5 py-1.5 rounded-xl text-[10px] font-mono-tech font-bold bg-emerald-500/25 text-emerald-300 border border-emerald-400/50 active:scale-95 transition shrink-0 cursor-pointer';
+        }
+        showToast('Live Pitch Shifter Aktif! Gunakan earphone agar bebas feedback');
+    } catch (err) {
+        showToast('Izin Mikrofon/Audio diperlukan untuk Live Pitch');
+    }
+}
+
+function playYouTubeVideoById(videoId, title = 'YouTube Karaoke') {
     const wrapper = document.getElementById('ytEmbedWrapper');
     const frame = document.getElementById('ytKaraokeFrame');
-    if (!input || !wrapper || !frame) return;
+    const resultsBox = document.getElementById('ytSearchResults');
+    if (!wrapper || !frame) return;
+
+    initAudioEngine();
+    if (resultsBox) resultsBox.classList.add('hidden');
+    frame.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0`;
+    wrapper.classList.remove('hidden');
+    showToast(`Memutar: ${title}`);
+}
+
+async function loadYouTubeKaraokePitch() {
+    const input = document.getElementById('ytKaraokeInput');
+    const resultsBox = document.getElementById('ytSearchResults');
+    if (!input) return;
 
     const raw = input.value.trim();
     if (!raw) {
@@ -2255,23 +2328,79 @@ function loadYouTubeKaraokePitch() {
         return;
     }
 
-    initAudioEngine();
-
-    let videoId = null;
-    const ytMatch = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+    // 1. Jika pengguna menempel link/ID YouTube langsung
+    const ytMatch = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([a-zA-Z0-9_-]{11})/);
     if (ytMatch && ytMatch[1]) {
-        videoId = ytMatch[1];
+        playYouTubeVideoById(ytMatch[1], 'YouTube Video');
+        return;
+    }
+    if (/^[a-zA-Z0-9_-]{11}$/.test(raw)) {
+        playYouTubeVideoById(raw, 'YouTube Video');
+        return;
     }
 
-    if (videoId) {
-        frame.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1`;
-        wrapper.classList.remove('hidden');
-        showToast('YouTube Karaoke dimuat ke DSP');
-    } else {
-        const q = encodeURIComponent(raw + ' karaoke');
-        frame.src = `https://www.youtube.com/embed?listType=search&list=${q}&autoplay=1&playsinline=1`;
-        wrapper.classList.remove('hidden');
-        showToast(`Mencari Karaoke: ${raw}`);
+    // 2. Cari daftar video karaoke tanpa memakai embed listType=search (penyebab Error 153)
+    if (resultsBox) {
+        resultsBox.classList.remove('hidden');
+        resultsBox.innerHTML = '<div class="text-[10px] text-cyan-300 text-center py-2 font-mono-tech">Mencari video karaoke...</div>';
+    }
+
+    const query = encodeURIComponent(`${raw} karaoke`);
+    const searchEndpoints = [
+        `https://pipedapi.kavin.rocks/search?q=${query}&filter=videos`,
+        `https://pipedapi.adminforge.de/search?q=${query}&filter=videos`,
+        `https://inv.nadeko.net/api/v1/search?q=${query}&type=video`
+    ];
+
+    let items = [];
+    for (const url of searchEndpoints) {
+        try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 4500);
+            const res = await fetch(url, { signal: controller.signal });
+            clearTimeout(timeoutId);
+            if (!res.ok) continue;
+            const data = await res.json();
+            const list = Array.isArray(data) ? data : (data.items || []);
+            items = list
+                .map((item) => {
+                    const id = item.videoId || (item.url ? item.url.split('v=')[1]?.slice(0, 11) : null);
+                    return id ? { id, title: item.title || 'Karaoke Track', channel: item.uploaderName || item.author || 'YouTube' } : null;
+                })
+                .filter(Boolean)
+                .slice(0, 6);
+            if (items.length > 0) break;
+        } catch (e) {}
+    }
+
+    if (resultsBox) {
+        if (items.length === 0) {
+            resultsBox.innerHTML = `
+                <div class="p-2 text-center space-y-1.5">
+                    <div class="text-[10px] text-slate-300">Pencarian otomatis dibatasi jaringan. Tempel link video YouTube langsung atau buka YouTube:</div>
+                    <a href="https://m.youtube.com/results?search_query=${query}" target="_blank" rel="noopener noreferrer" class="inline-block px-3 py-1.5 rounded-xl bg-rose-500/25 border border-rose-400/40 text-[10px] font-bold text-rose-200">
+                        Cari "${raw}" di YouTube & Salin Link
+                    </a>
+                </div>
+            `;
+            return;
+        }
+
+        resultsBox.innerHTML = '';
+        items.forEach((vid) => {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'w-full text-left p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-between gap-2 transition active:scale-98 cursor-pointer';
+            row.onclick = () => playYouTubeVideoById(vid.id, vid.title);
+            row.innerHTML = `
+                <div class="min-w-0 flex-1">
+                    <div class="text-[11px] font-semibold text-white truncate">${vid.title}</div>
+                    <div class="text-[9px] text-slate-400 truncate">${vid.channel}</div>
+                </div>
+                <span class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-[9px] font-bold shrink-0">PLAY</span>
+            `;
+            resultsBox.appendChild(row);
+        });
     }
 }
 
