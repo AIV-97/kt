@@ -1,5 +1,6 @@
 package com.fraschze97.fras31eq
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
@@ -16,11 +18,18 @@ import android.media.audiofx.BassBoost
 import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
 import android.media.audiofx.Virtualizer
+import android.media.audiofx.Visualizer
 import android.os.Binder
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.hypot
+import kotlin.math.pow
 
 class FrasDspService : Service() {
 
@@ -40,6 +49,7 @@ class FrasDspService : Service() {
     }
 
     private val binder = LocalBinder()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private data class SessionEffects(
         val dynamicsProcessing: DynamicsProcessing? = null,
@@ -56,6 +66,8 @@ class FrasDspService : Service() {
     }
 
     private val sessionEffectsMap = ConcurrentHashMap<Int, SessionEffects>()
+    private var audioVisualizer: Visualizer? = null
+    private var rtaCallback: ((String) -> Unit)? = null
 
     private var dspEnabled = true
     private var limiterEnabled = true
@@ -87,9 +99,60 @@ class FrasDspService : Service() {
         startForegroundNotification()
         registerAudioSessionObserver()
         attachEffectsToSession(0)
+        initGlobalVisualizer()
     }
 
     override fun onBind(intent: Intent?): IBinder = binder
+
+    fun setRtaListener(listener: ((String) -> Unit)?) {
+        rtaCallback = listener
+        if (listener != null && audioVisualizer == null) {
+            initGlobalVisualizer()
+        }
+    }
+
+    fun initGlobalVisualizer() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            return
+        }
+        try {
+            audioVisualizer?.enabled = false
+            audioVisualizer?.release()
+            audioVisualizer = null
+
+            val vis = Visualizer(0)
+            vis.enabled = false
+            val captureRange = Visualizer.getCaptureSizeRange()
+            vis.captureSize = captureRange[1].coerceAtMost(1024)
+            vis.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
+                override fun onWaveFormDataCapture(visualizer: Visualizer?, waveform: ByteArray?, samplingRate: Int) {}
+
+                override fun onFftDataCapture(visualizer: Visualizer?, fft: ByteArray?, samplingRate: Int) {
+                    val cb = rtaCallback ?: return
+                    if (fft == null || fft.size < 4) return
+
+                    val bins = 64
+                    val halfLen = fft.size / 2
+                    val sb = StringBuilder("[")
+                    for (i in 0 until bins) {
+                        val norm = i.toFloat() / (bins - 1)
+                        val binIdx = (1 + (halfLen.toDouble() - 1.0).pow(norm.toDouble()).toInt()).coerceIn(1, halfLen - 1)
+                        val re = fft[binIdx * 2].toFloat()
+                        val im = fft[binIdx * 2 + 1].toFloat()
+                        val mag = hypot(re, im) / 128f
+                        val scaled = (mag * (0.9f + norm * 1.65f)).coerceIn(0f, 1f)
+                        if (i > 0) sb.append(',')
+                        sb.append(String.format(Locale.US, "%.3f", scaled))
+                    }
+                    sb.append(']')
+                    cb(sb.toString())
+                }
+            }, Visualizer.getMaxCaptureRate() / 2, false, true)
+            vis.enabled = true
+            audioVisualizer = vis
+        } catch (_: Exception) {
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         return START_STICKY
@@ -149,9 +212,14 @@ class FrasDspService : Service() {
             playbackCallback = object : AudioManager.AudioPlaybackCallback() {
                 override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
                     attachEffectsToSession(0)
+                    mainHandler.postDelayed({
+                        if (audioVisualizer == null) {
+                            initGlobalVisualizer()
+                        }
+                    }, 250)
                 }
             }
-            audioManager.registerAudioPlaybackCallback(playbackCallback!!, null)
+            audioManager.registerAudioPlaybackCallback(playbackCallback!!, mainHandler)
         }
     }
 
@@ -310,6 +378,12 @@ class FrasDspService : Service() {
     }
 
     override fun onDestroy() {
+        try {
+            audioVisualizer?.enabled = false
+            audioVisualizer?.release()
+            audioVisualizer = null
+        } catch (_: Exception) {
+        }
         try {
             unregisterReceiver(sessionReceiver)
         } catch (_: Exception) {
