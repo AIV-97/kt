@@ -1,19 +1,32 @@
 package com.fraschze97.fras31eq
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
+import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
 import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
 import android.media.audiofx.Virtualizer
+import android.media.audiofx.Visualizer
 import android.os.Binder
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import java.util.concurrent.ConcurrentHashMap
 
 class FrasDspService : Service() {
 
@@ -22,6 +35,7 @@ class FrasDspService : Service() {
     }
 
     private val binder = LocalBinder()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private val isoFrequencies = floatArrayOf(
         20f, 25f, 31.5f, 40f, 50f, 63f, 80f, 100f, 125f, 160f,
@@ -29,10 +43,17 @@ class FrasDspService : Service() {
         2000f, 2500f, 3150f, 4000f, 5000f, 6300f, 8000f, 10000f, 12500f, 16000f, 20000f
     )
 
-    private var dynamicsProcessing: DynamicsProcessing? = null
-    private var legacyEqualizer: Equalizer? = null
-    private var legacyBassBoost: BassBoost? = null
-    private var legacyVirtualizer: Virtualizer? = null
+    // Menyimpan efek DSP untuk sesi global (0) maupun setiap sesi audio aplikasi lain (YouTube, Spotify, dll.)
+    private data class SessionEffects(
+        var dp: DynamicsProcessing? = null,
+        var eq: Equalizer? = null,
+        var bb: BassBoost? = null,
+        var virt: Virtualizer? = null
+    )
+
+    private val sessionEffectsMap = ConcurrentHashMap<Int, SessionEffects>()
+    private var audioVisualizer: Visualizer? = null
+    private var rtaCallback: ((String) -> Unit)? = null
 
     private var dspEnabled = true
     private var limiterEnabled = true
@@ -42,18 +63,50 @@ class FrasDspService : Service() {
     private var stereoWidthPercent = 100
     private val bandGains = FloatArray(31) { 0f }
 
+    private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
+
+    private val sessionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val action = intent?.action ?: return
+            val sessionId = intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, -1)
+            if (sessionId <= 0) return
+
+            if (action == AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION) {
+                attachEffectsToSession(sessionId)
+            } else if (action == AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION) {
+                releaseSessionEffects(sessionId)
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         startForegroundServiceWithNotification()
-        initGlobalAudioEffects()
+        registerAudioSessionListeners()
+        // Pasang efek pada global output mix (session 0)
+        attachEffectsToSession(0)
+        initGlobalVisualizer()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForegroundServiceWithNotification()
+        if (!sessionEffectsMap.containsKey(0)) {
+            attachEffectsToSession(0)
+        }
+        if (audioVisualizer == null) {
+            initGlobalVisualizer()
+        }
         return START_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder = binder
+
+    fun setRtaListener(listener: ((String) -> Unit)?) {
+        rtaCallback = listener
+        if (listener != null && audioVisualizer == null) {
+            initGlobalVisualizer()
+        }
+    }
 
     private fun startForegroundServiceWithNotification() {
         val channelId = "fras_31eq_global_dsp_channel"
@@ -93,45 +146,127 @@ class FrasDspService : Service() {
         startForeground(1031, notification)
     }
 
-    private fun initGlobalAudioEffects() {
-        releaseEffects()
-        // audioSessionId = 0 menargetkan seluruh output audio global Android (YouTube, Spotify, TikTok, dll.)
-        val globalSessionId = 0
+    private fun registerAudioSessionListeners() {
+        try {
+            val filter = IntentFilter().apply {
+                addAction(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
+                addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(sessionReceiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                registerReceiver(sessionReceiver, filter)
+            }
+        } catch (_: Exception) {
+        }
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                playbackCallback = object : AudioManager.AudioPlaybackCallback() {
+                    override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
+                        super.onPlaybackConfigChanged(configs)
+                        // Pastikan efek tetap aktif saat aplikasi lain mulai memutar audio
+                        attachEffectsToSession(0)
+                    }
+                }
+                audioManager?.registerAudioPlaybackCallback(playbackCallback!!, mainHandler)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun attachEffectsToSession(sessionId: Int) {
+        if (sessionEffectsMap.containsKey(sessionId)) {
+            applyParametersToSession(sessionEffectsMap[sessionId]!!)
+            return
+        }
+
+        val effects = SessionEffects()
+        var attached = false
+
+        // 1. Coba DynamicsProcessing 31-Band (Android 9+ / API 28+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
                 val config = DynamicsProcessing.Config.Builder(
                     DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
                     2, // Stereo
-                    true, // PreEQ
-                    31, // 31-Band ISO PreEQ
-                    false, 0, // MBC
-                    true, // PostEQ
-                    31, // 31-Band PostEQ
-                    true // Brickwall Limiter
+                    true, // PreEQ aktif
+                    31, // 31-Band ISO
+                    false, 0, // MBC nonaktif agar ringan & bebas konflik
+                    false, 0, // PostEQ nonaktif agar tidak ditolak HAL audio
+                    true // Brickwall Limiter aktif
                 ).build()
 
-                dynamicsProcessing = DynamicsProcessing(Int.MAX_VALUE, globalSessionId, config).apply {
-                    enabled = dspEnabled
-                }
-                applyAllParameters()
-                return
+                val dp = DynamicsProcessing(100, sessionId, config)
+                dp.enabled = dspEnabled
+                effects.dp = dp
+                attached = true
             } catch (_: Exception) {
-                // Fallback ke Legacy Equalizer jika perangkat membatasi DynamicsProcessing pada session 0
+                effects.dp = null
             }
         }
 
+        // 2. Fallback atau Pendamping: Standard Android Equalizer + BassBoost + Virtualizer
+        if (!attached) {
+            try {
+                effects.eq = Equalizer(100, sessionId).apply { enabled = dspEnabled }
+                attached = true
+            } catch (_: Exception) {
+            }
+            try {
+                effects.bb = BassBoost(100, sessionId).apply { enabled = dspEnabled }
+            } catch (_: Exception) {
+            }
+            try {
+                effects.virt = Virtualizer(100, sessionId).apply { enabled = dspEnabled }
+            } catch (_: Exception) {
+            }
+        }
+
+        if (attached) {
+            sessionEffectsMap[sessionId] = effects
+            applyParametersToSession(effects)
+        }
+    }
+
+    fun initGlobalVisualizer() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            return
+        }
         try {
-            legacyEqualizer = Equalizer(Int.MAX_VALUE, globalSessionId).apply {
-                enabled = dspEnabled
-            }
-            legacyBassBoost = BassBoost(Int.MAX_VALUE, globalSessionId).apply {
-                enabled = dspEnabled
-            }
-            legacyVirtualizer = Virtualizer(Int.MAX_VALUE, globalSessionId).apply {
-                enabled = dspEnabled
-            }
-            applyAllParameters()
+            audioVisualizer?.release()
+            val vis = Visualizer(0)
+            vis.enabled = false
+            val captureRange = Visualizer.getCaptureSizeRange()
+            vis.captureSize = captureRange[1].coerceAtMost(1024)
+            vis.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
+                override fun onWaveFormDataCapture(visualizer: Visualizer?, waveform: ByteArray?, samplingRate: Int) {}
+
+                override fun onFftDataCapture(visualizer: Visualizer?, fft: ByteArray?, samplingRate: Int) {
+                    val cb = rtaCallback ?: return
+                    if (fft == null || fft.size < 4) return
+
+                    // Hitung 64 titik magnitudo spektrum logaritmik untuk dikirim ke RTA Canvas
+                    val bins = 64
+                    val sb = StringBuilder("[")
+                    val halfLen = fft.size / 2
+                    for (i in 0 until bins) {
+                        val norm = i.toFloat() / (bins - 1)
+                        val binIdx = (1 + (Math.pow(halfLen.toDouble() - 1.0, norm.toDouble())).toInt()).coerceIn(1, halfLen - 1)
+                        val re = fft[binIdx * 2].toFloat()
+                        val im = fft[binIdx * 2 + 1].toFloat()
+                        val mag = kotlin.math.hypot(re, im) / 128f
+                        val scaled = (mag * (0.85f + norm * 1.4f)).coerceIn(0f, 1f)
+                        if (i > 0) sb.append(',')
+                        sb.append(String.format(java.util.Locale.US, "%.3f", scaled))
+                    }
+                    sb.append(']')
+                    cb(sb.toString())
+                }
+            }, Visualizer.getMaxCaptureRate() / 2, false, true)
+            vis.enabled = true
+            audioVisualizer = vis
         } catch (_: Exception) {
         }
     }
@@ -154,22 +289,26 @@ class FrasDspService : Service() {
         for (i in 0 until minOf(31, bands.size)) {
             bandGains[i] = bands[i]
         }
-        applyAllParameters()
+
+        if (sessionEffectsMap.isEmpty()) {
+            attachEffectsToSession(0)
+        } else {
+            sessionEffectsMap.values.forEach { applyParametersToSession(it) }
+        }
     }
 
-    private fun applyAllParameters() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && dynamicsProcessing != null) {
+    private fun applyParametersToSession(effects: SessionEffects) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && effects.dp != null) {
             try {
-                val dp = dynamicsProcessing ?: return
+                val dp = effects.dp ?: return
                 dp.enabled = dspEnabled
                 dp.setInputGainAllChannelsTo(if (dspEnabled) masterEqGain else 0f)
 
-                val subBoostDb = (bassBoostPercent / 100f) * 6.5f
-                val airBoostDb = (clarityPercent / 100f) * 6.5f
+                val subBoostDb = (bassBoostPercent / 100f) * 7.5f
+                val airBoostDb = (clarityPercent / 100f) * 7.5f
 
                 for (i in 0 until 31) {
                     val freq = isoFrequencies[i]
-                    val lowCutoff = if (i == 0) 20f else (isoFrequencies[i - 1] + freq) * 0.5f
                     val highCutoff = if (i == 30) 20000f else (freq + isoFrequencies[i + 1]) * 0.5f
 
                     var extraDb = 0f
@@ -197,9 +336,9 @@ class FrasDspService : Service() {
             }
         }
 
-        // Fallback untuk perangkat Android 7-8 atau ROM khusus
+        // Fallback Equalizer + BassBoost + Virtualizer
         try {
-            legacyEqualizer?.let { eq ->
+            effects.eq?.let { eq ->
                 eq.enabled = dspEnabled
                 val numBands = eq.numberOfBands.toInt()
                 val range = eq.bandLevelRange
@@ -214,13 +353,13 @@ class FrasDspService : Service() {
                     eq.setBandLevel(b.toShort(), targetMb)
                 }
             }
-            legacyBassBoost?.let { bb ->
+            effects.bb?.let { bb ->
                 bb.enabled = dspEnabled
                 if (bb.strengthSupported) {
                     bb.setStrength((bassBoostPercent * 10).coerceIn(0, 1000).toShort())
                 }
             }
-            legacyVirtualizer?.let { virt ->
+            effects.virt?.let { virt ->
                 virt.enabled = dspEnabled
                 if (virt.strengthSupported) {
                     val virtStrength = (((stereoWidthPercent - 100).coerceAtLeast(0)) * 20).coerceIn(0, 1000).toShort()
@@ -231,24 +370,37 @@ class FrasDspService : Service() {
         }
     }
 
-    private fun releaseEffects() {
+    private fun releaseSessionEffects(sessionId: Int) {
+        val effects = sessionEffectsMap.remove(sessionId) ?: return
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                dynamicsProcessing?.release()
-                dynamicsProcessing = null
+                effects.dp?.release()
             }
-            legacyEqualizer?.release()
-            legacyEqualizer = null
-            legacyBassBoost?.release()
-            legacyBassBoost = null
-            legacyVirtualizer?.release()
-            legacyVirtualizer = null
+            effects.eq?.release()
+            effects.bb?.release()
+            effects.virt?.release()
         } catch (_: Exception) {
         }
     }
 
     override fun onDestroy() {
-        releaseEffects()
+        try {
+            unregisterReceiver(sessionReceiver)
+        } catch (_: Exception) {
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && playbackCallback != null) {
+            try {
+                val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                audioManager?.unregisterAudioPlaybackCallback(playbackCallback!!)
+            } catch (_: Exception) {
+            }
+        }
+        try {
+            audioVisualizer?.release()
+            audioVisualizer = null
+        } catch (_: Exception) {
+        }
+        sessionEffectsMap.keys.toList().forEach { releaseSessionEffects(it) }
         super.onDestroy()
     }
 }
