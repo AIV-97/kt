@@ -62,18 +62,48 @@ jobs:
           EOF
           fi
 
-      - name: Build APK
+      - name: Generate Custom KTV PRO K500 App Icon & Release Keystore
+        run: |
+          mkdir -p app/src/main/res/drawable
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#0F131A" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#FFAA00" android:pathData="M18,28h72v52h-72z"/>
+              <path android:fillColor="#161B24" android:pathData="M21,31h66v46h-66z"/>
+              <path android:fillColor="#00F0FF" android:pathData="M30,44h6v20h-6zM42,38h6v32h-6zM54,48h6v12h-6zM66,36h6v36h-6zM78,42h6v24h-6z"/>
+          </vector>
+          EOF
+
+      - name: Restore Persistent Release Keystore
+        uses: actions/cache@v4
+        with:
+          path: app/ktv-release.jks
+          key: ktv-pro-k500-release-keystore-v1
+
+      - name: Create Keystore if Not Cached
+        run: |
+          if [ ! -f "app/ktv-release.jks" ]; then
+            keytool -genkey -v -keystore app/ktv-release.jks -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias ktvprok500 -storepass ktvprok500password -keypass ktvprok500password \
+              -dname "CN=RecordingTech, OU=AudioDSP, O=KTVProK500, L=Bandung, ST=JawaBarat, C=ID"
+          fi
+
+      - name: Build Signed Release APK
         run: |
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
-            ./gradlew assembleDebug
+            ./gradlew assembleRelease
           else
             gradle wrapper --gradle-version 8.5
-            ./gradlew assembleDebug
+            ./gradlew assembleRelease
           fi
 
-      - name: Upload KTV PRO K500 APK
+      - name: Upload KTV PRO K500 Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: KTV-PRO-K500-Global-EQ-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: KTV-PRO-K500-Release-APK
+          path: app/build/outputs/apk/release/app-release.apk
