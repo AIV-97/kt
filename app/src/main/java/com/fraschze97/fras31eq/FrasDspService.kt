@@ -1,4 +1,5 @@
-package com.fras31eq.studiopro
+package com.fraschze97.fras31eq
+
 
 import android.app.Notification
 import android.app.NotificationChannel
