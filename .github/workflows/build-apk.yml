@@ -32,4 +32,3 @@ jobs:
         with:
           name: KTV-PRO-K500-Global-EQ-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-*/
