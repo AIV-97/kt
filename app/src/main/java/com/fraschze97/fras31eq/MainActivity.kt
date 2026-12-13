@@ -7,7 +7,23 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.media.audiofx.Visualizer
+import android.os.Build
+import android.os.Bundle
+import android.os.IBinder
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
@@ -45,7 +61,103 @@ class MainActivity : ComponentActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
+        startAndBindDspServiceSafely()
         if (permissions[Manifest.permission.RECORD_AUDIO] == true) {
+            setupGlobalRtaVisualizer()
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        try {
+            val rootContainer = FrameLayout(this).apply {
+                setBackgroundColor(Color.parseColor("#060811"))
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            }
+
+            webView = WebView(this).apply {
+                setBackgroundColor(Color.parseColor("#060811"))
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            }
+            rootContainer.addView(webView)
+            setContentView(rootContainer)
+
+            webView.settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                databaseEnabled = true
+                allowFileAccess = true
+                allowContentAccess = true
+                mediaPlaybackRequiresUserGesture = false
+                cacheMode = WebSettings.LOAD_DEFAULT
+                useWideViewPort = true
+                loadWithOverviewMode = true
+            }
+
+            webView.webViewClient = WebViewClient()
+            webView.webChromeClient = WebChromeClient()
+            webView.addJavascriptInterface(AndroidDspBridge(), "AndroidDSP")
+            webView.loadUrl("file:///android_asset/index.html")
+        } catch (e: Exception) {
+            Toast.makeText(this, "WebView Error: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+
+        requestRequiredPermissions()
+    }
+
+    private fun startAndBindDspServiceSafely() {
+        try {
+            val serviceIntent = Intent(this, FrasDspService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(serviceIntent)
+            } else {
+                startService(serviceIntent)
+            }
+            if (!isServiceBound) {
+                bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE)
+            }
+        } catch (_: Exception) {
+            // Fallback: Bind saja tanpa foreground jika dibatasi oleh OS
+            try {
+                val serviceIntent = Intent(this, FrasDspService::class.java)
+                if (!isServiceBound) {
+                    bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE)
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun requestRequiredPermissions() {
+        val needed = mutableListOf<String>()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.RECORD_AUDIO)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                needed.add(Manifest.permission.READ_MEDIA_AUDIO)
+            }
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                needed.add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        } else {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                needed.add(Manifest.permission.READ_EXTERNAL_STORAGE)
+            }
+        }
+
+        if (needed.isNotEmpty()) {
+            permissionLauncher.launch(needed.toTypedArray())
+        } else {
+            startAndBindDspServiceSafely()
             setupGlobalRtaVisualizer()
         }
     }
@@ -185,7 +297,10 @@ class MainActivity : ComponentActivity() {
         } catch (_: Exception) {
         }
         if (isServiceBound) {
-            unbindService(serviceConnection)
+            try {
+                unbindService(serviceConnection)
+            } catch (_: Exception) {
+            }
             isServiceBound = false
         }
         super.onDestroy()
