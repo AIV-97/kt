@@ -36,9 +36,17 @@ class MainActivity : AppCompatActivity() {
             val binder = service as? FrasDspService.LocalBinder
             dspService = binder?.getService()
             isBound = true
+            dspService?.setRtaListener { fftJson ->
+                runOnUiThread {
+                    if (::webView.isInitialized) {
+                        webView.evaluateJavascript("if(window.updateNativeRta){window.updateNativeRta($fftJson);}", null)
+                    }
+                }
+            }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
+            dspService?.setRtaListener(null)
             dspService = null
             isBound = false
         }
@@ -59,7 +67,9 @@ class MainActivity : AppCompatActivity() {
 
     private val multiPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { /* Permissions handled */ }
+    ) {
+        dspService?.initGlobalVisualizer()
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -131,6 +141,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestRequiredPermissions() {
         val needed = mutableListOf<String>()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.RECORD_AUDIO)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                 needed.add(Manifest.permission.READ_MEDIA_AUDIO)
