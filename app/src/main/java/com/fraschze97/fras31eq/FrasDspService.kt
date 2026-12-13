@@ -1,6 +1,5 @@
 package com.fraschze97.fras31eq
 
-
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -217,7 +216,7 @@ class FrasDspService : Service() {
             }
         }
 
-        // Fallback for Android 8.0 / 8.1
+        // Fallback untuk Android 8.0 / 8.1
         try {
             val eq = Equalizer(0, sessionId)
             val bass = BassBoost(0, sessionId)
@@ -251,7 +250,7 @@ class FrasDspService : Service() {
                 dp.setPostEqAllChannelsTo(eq)
 
                 val limiter = DynamicsProcessing.Limiter(
-                    limiterEnabled,
+                    true,
                     limiterEnabled,
                     0,
                     2.0f,
