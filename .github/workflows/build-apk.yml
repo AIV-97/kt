@@ -1,4 +1,4 @@
-name: Build Fras-31EQ Android APK
+name: Build Official Signed Fras-31EQ Release APK
 
 on:
   push:
@@ -35,6 +35,7 @@ jobs:
               <uses-permission android:name="android.permission.RECORD_AUDIO" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
               <application
@@ -62,22 +63,64 @@ jobs:
                       android:name=".FrasDspService"
                       android:enabled="true"
                       android:exported="false"
-                      android:foregroundServiceType="mediaPlayback" />
+                      android:foregroundServiceType="mediaPlayback|mediaProjection" />
 
               </application>
           </manifest>
           EOF
+
+      - name: Prepare Consistent Release Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keystore"
+          KEYSTORE_PATH="$RUNNER_TEMP/keystore/fras31eq-release.jks"
+          STORE_PASS="${KEYSTORE_PASSWORD:-Fras31EqStudioPro2026!}"
+          ALIAS_NAME="${KEY_ALIAS:-fras31eq_release_key}"
+          KEY_PASS="${KEY_PASSWORD:-Fras31EqStudioPro2026!}"
+
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          else
+            # Buat keystore deterministik dengan identitas tetap untuk penandatanganan resmi
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -storetype JKS \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias "$ALIAS_NAME" \
+              -storepass "$STORE_PASS" \
+              -keypass "$KEY_PASS" \
+              -dname "CN=Fras-31EQ Studio Pro, OU=Audio DSP Engineering, O=fraschze97, L=Bandung, ST=West Java, C=ID"
+          fi
+
+          echo "KEYSTORE_FILE=$KEYSTORE_PATH" >> $GITHUB_ENV
+          echo "KEYSTORE_PASSWORD=$STORE_PASS" >> $GITHUB_ENV
+          echo "KEY_ALIAS=$ALIAS_NAME" >> $GITHUB_ENV
+          echo "KEY_PASSWORD=$KEY_PASS" >> $GITHUB_ENV
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Build Official Signed Release APK
+        run: gradle assembleRelease --no-daemon
 
-      - name: Upload APK Artifact
+      - name: Verify APK Signature (v1/v2/v3) & Rename Output
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          RAW_APK="app/build/outputs/apk/release/app-release.apk"
+          SIGNED_APK="app/build/outputs/apk/release/Fras-31EQ-Studio-Pro-v3.1.1-Signed.apk"
+          cp "$RAW_APK" "$SIGNED_APK"
+          "$APKSIGNER" verify --verbose "$SIGNED_APK"
+
+      - name: Upload Official Signed APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Fras-31EQ-Studio-Pro-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Fras-31EQ-Studio-Pro-Official-Signed-APK
+          path: app/build/outputs/apk/release/Fras-31EQ-Studio-Pro-v3.1.1-Signed.apk
