@@ -2,7 +2,7 @@ package com.fraschze97.fras31eq
 
 /**
  * JNI Bridge untuk libfras_dsp_native.so (64-bit Float C++ Audio Engine)
- * Menyediakan pemrosesan real-time berlatensi rendah tanpa GC pause.
+ * Menyediakan pemrosesan Class-A Tube Amp, 31-Band ISO EQ, Punch Compressor & Limiter.
  */
 object NativeDspEngine {
 
@@ -27,11 +27,13 @@ object NativeDspEngine {
         clarity: Float,
         bass: Float,
         width: Float,
-        pitchSemitones: Int,
+        ampDriveDb: Float,
+        tubeWarmth: Float,
+        compThresholdDb: Float,
+        compRatio: Float,
+        compMakeupDb: Float,
         bandsArray: FloatArray
     )
-
-    external fun nativeSetPitchSemitones(semitones: Int)
 
     external fun nativeProcessPcm16(
         inShorts: ShortArray,

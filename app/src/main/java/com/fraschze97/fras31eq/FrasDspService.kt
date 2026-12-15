@@ -1,7 +1,6 @@
 package com.fraschze97.fras31eq
 
 import android.Manifest
-import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,33 +11,23 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
-import android.media.AudioFormat
 import android.media.AudioManager
-import android.media.AudioPlaybackCaptureConfiguration
 import android.media.AudioPlaybackConfiguration
-import android.media.AudioRecord
-import android.media.AudioTrack
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
 import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
 import android.media.audiofx.PresetReverb
 import android.media.audiofx.Visualizer
-import android.media.projection.MediaProjection
-import android.media.projection.MediaProjectionManager
 import android.os.Binder
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.Process
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.pow
 
@@ -47,10 +36,6 @@ class FrasDspService : Service() {
     companion object {
         private const val CHANNEL_ID = "fras_31eq_dsp_channel"
         private const val NOTIFICATION_ID = 3101
-        const val ACTION_START_PITCH_CAPTURE = "com.fraschze97.fras31eq.START_PITCH_CAPTURE"
-        const val ACTION_STOP_PITCH_CAPTURE = "com.fraschze97.fras31eq.STOP_PITCH_CAPTURE"
-        const val EXTRA_RESULT_CODE = "result_code"
-        const val EXTRA_RESULT_DATA = "result_data"
 
         val ISO_FREQUENCIES = floatArrayOf(
             20f, 25f, 31.5f, 40f, 50f, 63f, 80f, 100f, 125f, 160f,
@@ -90,16 +75,12 @@ class FrasDspService : Service() {
     private var clarityPercent = 25
     private var bassBoostPercent = 20
     private var stereoWidthPercent = 100
-    private var pitchSemitones = 0
+    private var ampDriveDb = 2.0f
+    private var tubeWarmthPercent = 35
+    private var compThresholdDb = -16.0f
+    private var compRatio = 3.5f
+    private var compMakeupDb = 2.5f
     private val bandGains = FloatArray(31) { 0f }
-
-    // Internal System / YouTube Audio Capture & Real-Time Pitch Shifter
-    private var mediaProjection: MediaProjection? = null
-    private var playbackCaptureRecord: AudioRecord? = null
-    private var pitchAudioTrack: AudioTrack? = null
-    @Volatile private var isPitchCaptureRunning = false
-    private var pitchCaptureThread: Thread? = null
-    private var captureStateCallback: ((Boolean) -> Unit)? = null
     private var nativeSoReady = false
 
     private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
@@ -155,7 +136,11 @@ class FrasDspService : Service() {
                 clarityPercent.toFloat(),
                 bassBoostPercent.toFloat(),
                 stereoWidthPercent.toFloat(),
-                pitchSemitones,
+                ampDriveDb,
+                tubeWarmthPercent.toFloat(),
+                compThresholdDb,
+                compRatio,
+                compMakeupDb,
                 bandGains
             )
         } catch (_: Exception) {
@@ -217,247 +202,7 @@ class FrasDspService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_START_PITCH_CAPTURE -> {
-                val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED)
-                val resultData: Intent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
-                } else {
-                    @Suppress("DEPRECATION")
-                    intent.getParcelableExtra(EXTRA_RESULT_DATA)
-                }
-                if (resultCode == Activity.RESULT_OK && resultData != null) {
-                    startSystemAudioPitchCapture(resultCode, resultData)
-                }
-            }
-            ACTION_STOP_PITCH_CAPTURE -> {
-                stopSystemAudioPitchCapture()
-            }
-        }
         return START_STICKY
-    }
-
-    fun setCaptureStateListener(listener: ((Boolean) -> Unit)?) {
-        captureStateCallback = listener
-        listener?.invoke(isPitchCaptureRunning)
-    }
-
-    fun isSystemPitchCaptureActive(): Boolean = isPitchCaptureRunning
-
-    /**
-     * Tangkap audio internal YouTube/Media (Android 10+) dan geser nada (Pitch Shift) secara real-time
-     */
-    fun startSystemAudioPitchCapture(resultCode: Int, data: Intent) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            return
-        }
-
-        stopSystemAudioPitchCapture()
-
-        try {
-            // Upgrade Foreground Service ke mediaProjection + mediaPlayback
-            val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("Fras-31EQ YouTube Pitch Shifter")
-                .setContentText("Live YouTube & System Audio Key Shifter Aktif")
-                .setSmallIcon(android.R.drawable.ic_media_play)
-                .setOngoing(true)
-                .build()
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val serviceTypes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
-                } else {
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
-                }
-                startForeground(NOTIFICATION_ID, notification, serviceTypes)
-            }
-
-            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-            val projection = mpm.getMediaProjection(resultCode, data) ?: return
-            mediaProjection = projection
-
-            val sampleRate = getOptimalHardwareSampleRate()
-            if (nativeSoReady) {
-                NativeDspEngine.nativeInit(sampleRate)
-                syncNativeSoParameters()
-            }
-
-            val captureConfig = AudioPlaybackCaptureConfiguration.Builder(projection)
-                .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
-                .addMatchingUsage(AudioAttributes.USAGE_GAME)
-                .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
-                .build()
-
-            val audioFormat = AudioFormat.Builder()
-                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                .setSampleRate(sampleRate)
-                .setChannelMask(AudioFormat.CHANNEL_IN_STEREO)
-                .build()
-
-            val minBuf = AudioRecord.getMinBufferSize(
-                sampleRate,
-                AudioFormat.CHANNEL_IN_STEREO,
-                AudioFormat.ENCODING_PCM_16BIT
-            ).coerceAtLeast(2048)
-
-            // Ukuran buffer ringkas untuk latensi ultra-rendah (~10-15ms)
-            val lowLatencyBufBytes = (minBuf * 2).coerceAtMost(8192)
-
-            val recorder = AudioRecord.Builder()
-                .setAudioFormat(audioFormat)
-                .setBufferSizeInBytes(lowLatencyBufBytes)
-                .setAudioPlaybackCaptureConfig(captureConfig)
-                .build()
-
-            val playerBuilder = AudioTrack.Builder()
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
-                )
-                .setAudioFormat(
-                    AudioFormat.Builder()
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(sampleRate)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
-                        .build()
-                )
-                .setBufferSizeInBytes(lowLatencyBufBytes)
-                .setTransferMode(AudioTrack.MODE_STREAM)
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                playerBuilder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
-            }
-            val player = playerBuilder.build()
-
-            playbackCaptureRecord = recorder
-            pitchAudioTrack = player
-            isPitchCaptureRunning = true
-            mainHandler.post { captureStateCallback?.invoke(true) }
-
-            recorder.startRecording()
-            player.play()
-
-            // Attach Hardware DynamicsProcessing jika C++ .so tidak aktif
-            if (!nativeSoReady) {
-                attachEffectsToSession(player.audioSessionId)
-            }
-
-            pitchCaptureThread = Thread({
-                Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
-                if (nativeSoReady) {
-                    processNativeCxxLowLatencyLoop(recorder, player, lowLatencyBufBytes / 2)
-                } else {
-                    processPitchShiftLoop(recorder, player, sampleRate, lowLatencyBufBytes / 2)
-                }
-            }, "FrasNativeCxxAudioThread").apply {
-                priority = Thread.MAX_PRIORITY
-                start()
-            }
-        } catch (_: Exception) {
-            stopSystemAudioPitchCapture()
-        }
-    }
-
-    /**
-     * Eksekusi DSP 64-bit Float langsung di dalam library C++ libfras_dsp_native.so
-     * (31-Band ISO Biquad + WSOLA Pitch Shifter + M/S Widener + Brickwall Limiter)
-     */
-    private fun processNativeCxxLowLatencyLoop(
-        recorder: AudioRecord,
-        player: AudioTrack,
-        chunkShorts: Int
-    ) {
-        val inShorts = ShortArray(chunkShorts)
-        val outShorts = ShortArray(chunkShorts)
-
-        while (isPitchCaptureRunning) {
-            val readCount = try {
-                recorder.read(inShorts, 0, inShorts.size, AudioRecord.READ_BLOCKING)
-            } catch (_: Exception) {
-                break
-            }
-            if (readCount <= 1) continue
-
-            val frames = readCount / 2
-            NativeDspEngine.nativeProcessPcm16(inShorts, outShorts, frames)
-
-            try {
-                player.write(outShorts, 0, frames * 2, AudioTrack.WRITE_BLOCKING)
-            } catch (_: Exception) {
-                break
-            }
-        }
-    }
-
-    private fun processPitchShiftLoop(
-        recorder: AudioRecord,
-        player: AudioTrack,
-        sampleRate: Int,
-        chunkShorts: Int
-    ) {
-        val inShorts = ShortArray(chunkShorts)
-        val outShorts = ShortArray(chunkShorts)
-        val useNativeSo = NativeDspEngine.isLoaded
-
-        if (useNativeSo) {
-            NativeDspEngine.nativeInit(sampleRate)
-            syncParamsToNativeEngine()
-        }
-
-        while (isPitchCaptureRunning) {
-            val readCount = try {
-                recorder.read(inShorts, 0, inShorts.size)
-            } catch (_: Exception) {
-                break
-            }
-            if (readCount <= 0) continue
-
-            val frames = readCount / 2
-            if (frames <= 0) continue
-
-            if (useNativeSo) {
-                // Eksekusi langsung melalui C++ libfras_dsp_native.so (31-Band EQ + WSOLA Pitch + M/S + Limiter)
-                NativeDspEngine.nativeProcessPcm16(inShorts, outShorts, frames)
-            } else {
-                System.arraycopy(inShorts, 0, outShorts, 0, readCount)
-            }
-
-            try {
-                player.write(outShorts, 0, frames * 2)
-            } catch (_: Exception) {
-                break
-            }
-        }
-    }
-
-    private fun syncParamsToNativeEngine() {
-        syncNativeSoParameters()
-    }
-
-    fun getNativeEngineSignature(): String {
-        return if (NativeDspEngine.isLoaded) {
-            NativeDspEngine.nativeGetEngineInfo()
-        } else {
-            "JVM Fallback DSP Engine"
-        }
-    }
-
-    fun stopSystemAudioPitchCapture() {
-        isPitchCaptureRunning = false
-        try { pitchCaptureThread?.join(250) } catch (_: Exception) {}
-        pitchCaptureThread = null
-        try { playbackCaptureRecord?.stop() } catch (_: Exception) {}
-        try { playbackCaptureRecord?.release() } catch (_: Exception) {}
-        playbackCaptureRecord = null
-        try { pitchAudioTrack?.stop() } catch (_: Exception) {}
-        try { pitchAudioTrack?.release() } catch (_: Exception) {}
-        pitchAudioTrack = null
-        try { mediaProjection?.stop() } catch (_: Exception) {}
-        mediaProjection = null
-        mainHandler.post { captureStateCallback?.invoke(false) }
     }
 
     private fun startForegroundNotification() {
@@ -467,7 +212,7 @@ class FrasDspService : Service() {
                 "Fras-31EQ Global DSP Engine",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "31-Band ISO Equalizer & Brickwall Limiter Service"
+                description = "31-Band ISO Equalizer, Tube Amp & Punch Compressor Service"
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.createNotificationChannel(channel)
@@ -475,7 +220,7 @@ class FrasDspService : Service() {
 
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Fras-31EQ Studio Pro")
-            .setContentText("31-Band ISO Global Audio Engine Aktif")
+            .setContentText("31-Band ISO + Tube Amp & Compressor Aktif")
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setOngoing(true)
             .build()
@@ -491,7 +236,6 @@ class FrasDspService : Service() {
                 startForeground(NOTIFICATION_ID, notification)
             }
         } catch (_: Exception) {
-            // Hindari ForegroundServiceStartNotAllowedException di Android 12-15+
         }
     }
 
@@ -532,6 +276,11 @@ class FrasDspService : Service() {
         clarity: Int,
         bass: Int,
         width: Int,
+        ampDriveDb: Float,
+        tubeWarmth: Int,
+        compThresholdDb: Float,
+        compRatio: Float,
+        compMakeupDb: Float,
         bands: FloatArray
     ) {
         dspEnabled = enabled
@@ -540,28 +289,17 @@ class FrasDspService : Service() {
         clarityPercent = clarity.coerceIn(0, 100)
         bassBoostPercent = bass.coerceIn(0, 100)
         stereoWidthPercent = width.coerceIn(0, 150)
+        this.ampDriveDb = ampDriveDb.coerceIn(0f, 12f)
+        this.tubeWarmthPercent = tubeWarmth.coerceIn(0, 100)
+        this.compThresholdDb = compThresholdDb.coerceIn(-36f, 0f)
+        this.compRatio = compRatio.coerceIn(1f, 12f)
+        this.compMakeupDb = compMakeupDb.coerceIn(0f, 10f)
         for (i in 0 until minOf(31, bands.size)) {
             bandGains[i] = bands[i].coerceIn(-12f, 12f)
         }
 
         syncNativeSoParameters()
 
-        if (sessionEffectsMap.isEmpty()) {
-            attachEffectsToSession(0)
-        } else {
-            sessionEffectsMap.values.forEach { applyParametersToSession(it) }
-        }
-    }
-
-    fun updatePitchSemitones(semitones: Int) {
-        pitchSemitones = semitones.coerceIn(-12, 12)
-        syncNativeSoParameters()
-        if (nativeSoReady) {
-            try {
-                NativeDspEngine.nativeSetPitchSemitones(pitchSemitones)
-            } catch (_: Exception) {
-            }
-        }
         if (sessionEffectsMap.isEmpty()) {
             attachEffectsToSession(0)
         } else {
@@ -580,7 +318,7 @@ class FrasDspService : Service() {
                     true,
                     31,
                     true,
-                    31,
+                    2,
                     true,
                     31,
                     true
@@ -595,7 +333,6 @@ class FrasDspService : Service() {
             }
         }
 
-        // Fallback untuk Android 8.0 / 8.1 (tanpa Virtualizer deprecated)
         try {
             val eq = Equalizer(0, sessionId)
             val bass = BassBoost(0, sessionId)
@@ -618,17 +355,49 @@ class FrasDspService : Service() {
                 dp.enabled = dspEnabled
                 val eq = DynamicsProcessing.Eq(true, true, 31)
                 val stereoPresence = ((stereoWidthPercent - 100) / 50f) * 2.5f
+                val tubeWarmthLow = (tubeWarmthPercent / 100f) * 2.5f
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
                     val subBoost = if (freq <= 80f) (bassBoostPercent / 100f) * 6.5f else 0f
+                    val warmthBoost = if (freq in 100f..350f) tubeWarmthLow else 0f
                     val airBoost = if (freq >= 5000f) (clarityPercent / 100f) * 6.5f else 0f
                     val spatialAir = if (freq in 2500f..12500f) stereoPresence else 0f
-                    val totalGain = (bandGains[i] + masterEqDb + subBoost + airBoost + spatialAir).coerceIn(-15f, 15f)
+                    val totalGain = (bandGains[i] + masterEqDb + subBoost + warmthBoost + airBoost + spatialAir).coerceIn(-15f, 15f)
                     val band = DynamicsProcessing.EqBand(true, freq, totalGain)
                     eq.setBand(i, band)
                 }
                 dp.setPreEqAllChannelsTo(eq)
                 dp.setPostEqAllChannelsTo(eq)
+
+                // Hardware Multi-Band Compressor (Low Punch + High Presence)
+                val mbc = DynamicsProcessing.Mbc(true, compRatio > 1.05f, 2)
+                val lowBand = DynamicsProcessing.MbcBand(
+                    true,
+                    250f,
+                    15f,
+                    120f,
+                    compRatio,
+                    compThresholdDb,
+                    6f,
+                    -24f,
+                    ampDriveDb * 0.5f,
+                    compMakeupDb
+                )
+                val highBand = DynamicsProcessing.MbcBand(
+                    true,
+                    20000f,
+                    10f,
+                    100f,
+                    compRatio,
+                    compThresholdDb + 2f,
+                    6f,
+                    -24f,
+                    ampDriveDb * 0.4f,
+                    compMakeupDb * 0.85f
+                )
+                mbc.setBand(0, lowBand)
+                mbc.setBand(1, highBand)
+                dp.setMbcAllChannelsTo(mbc)
 
                 val limiter = DynamicsProcessing.Limiter(
                     true,
@@ -638,7 +407,7 @@ class FrasDspService : Service() {
                     80.0f,
                     20.0f,
                     -1.5f,
-                    0.0f
+                    compMakeupDb * 0.5f
                 )
                 dp.setLimiterAllChannelsTo(limiter)
             } catch (_: Exception) {
@@ -646,7 +415,6 @@ class FrasDspService : Service() {
             return
         }
 
-        // Fallback Legacy Equalizer Mapping
         try {
             effects.legacyEqualizer?.let { eq ->
                 eq.enabled = dspEnabled
@@ -666,7 +434,7 @@ class FrasDspService : Service() {
                             nearestIdx = i
                         }
                     }
-                    val targetDb = (bandGains[nearestIdx] + masterEqDb).coerceIn(-12f, 12f)
+                    val targetDb = (bandGains[nearestIdx] + masterEqDb + ampDriveDb * 0.4f).coerceIn(-12f, 12f)
                     val millibels = (targetDb * 100).toInt().coerceIn(minLevel.toInt(), maxLevel.toInt())
                     eq.setBandLevel(b.toShort(), millibels.toShort())
                 }
@@ -695,7 +463,6 @@ class FrasDspService : Service() {
     }
 
     override fun onDestroy() {
-        stopSystemAudioPitchCapture()
         try {
             audioVisualizer?.enabled = false
             audioVisualizer?.release()

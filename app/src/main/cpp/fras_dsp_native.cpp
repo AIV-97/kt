@@ -3,7 +3,6 @@
 #include <cstring>
 #include <algorithm>
 #include <atomic>
-#include <vector>
 #include <mutex>
 
 // Konstanta standar matematika & ISO 31-Band Frequencies
@@ -16,8 +15,7 @@ static constexpr double ISO_FREQUENCIES[NUM_BANDS] = {
 };
 
 /**
- * Filter Biquad Stereo 64-bit Double Precision (Direct Form I / Transposed Direct Form II)
- * Menghindari quantization noise pada frekuensi sub-bass rendah (20Hz - 80Hz).
+ * Filter Biquad Stereo 64-bit Double Precision (Transposed Direct Form II)
  */
 struct StereoBiquad {
     double b0 = 1.0, b1 = 0.0, b2 = 0.0;
@@ -94,173 +92,72 @@ struct StereoBiquad {
 };
 
 /**
- * Mesin WSOLA (Waveform Similarity Overlap-Add) + Cubic Hermite Pitch Shifter
- * Menjaga kejernihan vokal karaoke tanpa artefak tremolo/phaser.
+ * Class-A Vacuum Tube Harmonic Saturator
+ * Menambahkan harmonik ke-2 dan ke-3 yang hangat pada musik tipis/datar.
  */
-class WsolaPitchShifter {
+class TubeHarmonicAmplifier {
 public:
-    void init(int sr) {
-        sampleRate = std::max(8000, sr);
-        grainSize = static_cast<int>(sampleRate * 0.046); // ~46ms grain
-        if (grainSize % 2 != 0) grainSize++;
-        halfGrain = grainSize / 2;
-        searchRadius = static_cast<int>(sampleRate * 0.014); // ±14ms search radius
-        delayLen = sampleRate * 2;
+    inline void processStereo(double& L, double& R, double driveLinear, double warmthPct) const {
+        L *= driveLinear;
+        R *= driveLinear;
+        if (warmthPct <= 0.1) return;
 
-        bufL.assign(delayLen, 0.0);
-        bufR.assign(delayLen, 0.0);
-        hannWin.resize(grainSize);
-        for (int i = 0; i < grainSize; ++i) {
-            hannWin[i] = 0.5 * (1.0 - std::cos((2.0 * PI * i) / (grainSize - 1)));
-        }
+        const double drive = 1.0 + (warmthPct / 100.0) * 4.5;
+        const double norm = 1.0 / std::tanh(drive);
+        const double wet = (warmthPct / 100.0) * 0.65;
+        const double dry = 1.0 - (warmthPct / 100.0) * 0.45;
 
-        writeIdx = 0;
-        grainPosA = 0;
-        grainReadA = 0.0;
-        grainPosB = halfGrain;
-        grainReadB = 0.0;
-        initialized = false;
-        smoothedSemitones = 0.0;
+        const double satL = std::tanh(L * drive + 0.08 * L * L) * norm;
+        const double satR = std::tanh(R * drive + 0.08 * R * R) * norm;
+
+        L = L * dry + satL * wet;
+        R = R * dry + satR * wet;
+    }
+};
+
+/**
+ * Pro Mastering Punch Compressor (RMS/Peak Envelope + Makeup Gain)
+ */
+class MasteringCompressor {
+public:
+    void init(double sr) {
+        sampleRate = sr;
+        envDb = -96.0;
+        attackCoeff = std::exp(-1.0 / (0.015 * sr));
+        releaseCoeff = std::exp(-1.0 / (0.140 * sr));
     }
 
-    void processSample(double inL, double inR, double targetSemitones, double& outL, double& outR) {
-        if (delayLen <= 0 || grainSize <= 0) {
-            outL = inL;
-            outR = inR;
+    inline void processStereo(double& L, double& R, double thresholdDb, double ratio, double makeupLinear) {
+        if (ratio <= 1.02) {
+            L *= makeupLinear;
+            R *= makeupLinear;
             return;
         }
 
-        bufL[writeIdx] = inL;
-        bufR[writeIdx] = inR;
+        const double peak = std::max(std::abs(L), std::abs(R)) + 1e-12;
+        const double inDb = 20.0 * std::log10(peak);
 
-        smoothedSemitones += (targetSemitones - smoothedSemitones) * 0.0025;
-        const bool isBypass = std::abs(smoothedSemitones) < 0.015;
-
-        if (!initialized && writeIdx > grainSize * 2) {
-            grainReadA = static_cast<double>((writeIdx - grainSize + delayLen) % delayLen);
-            grainReadB = grainReadA;
-            initialized = true;
-        }
-
-        if (isBypass || !initialized) {
-            outL = inL;
-            outR = inR;
-            grainReadA = static_cast<double>((writeIdx - grainSize + delayLen) % delayLen);
-            grainReadB = grainReadA;
+        if (inDb > envDb) {
+            envDb = attackCoeff * envDb + (1.0 - attackCoeff) * inDb;
         } else {
-            const double pitchRatio = std::pow(2.0, smoothedSemitones / 12.0);
-
-            if (grainPosA >= grainSize) {
-                grainPosA = 0;
-                double tailL[128], tailR[128];
-                for (int k = 0; k < 128; ++k) {
-                    tailL[k] = readCubic(bufL, grainReadB + k);
-                    tailR[k] = readCubic(bufR, grainReadB + k);
-                }
-                const double nominalStart = static_cast<double>(writeIdx) - grainSize * 1.35;
-                const int bestOff = findBestPhaseOffset(nominalStart, tailL, tailR, 128);
-                grainReadA = wrapPos(nominalStart + bestOff);
-            }
-
-            if (grainPosB >= grainSize) {
-                grainPosB = 0;
-                double tailL[128], tailR[128];
-                for (int k = 0; k < 128; ++k) {
-                    tailL[k] = readCubic(bufL, grainReadA + k);
-                    tailR[k] = readCubic(bufR, grainReadA + k);
-                }
-                const double nominalStart = static_cast<double>(writeIdx) - grainSize * 1.35;
-                const int bestOff = findBestPhaseOffset(nominalStart, tailL, tailR, 128);
-                grainReadB = wrapPos(nominalStart + bestOff);
-            }
-
-            const double winA = hannWin[grainPosA];
-            const double winB = hannWin[grainPosB];
-            const double norm = 1.0 / std::max(0.5, winA + winB);
-
-            const double sAL = readCubic(bufL, grainReadA);
-            const double sAR = readCubic(bufR, grainReadA);
-            const double sBL = readCubic(bufL, grainReadB);
-            const double sBR = readCubic(bufR, grainReadB);
-
-            outL = (sAL * winA + sBL * winB) * norm;
-            outR = (sAR * winA + sBR * winB) * norm;
-
-            grainReadA = wrapPos(grainReadA + pitchRatio);
-            grainReadB = wrapPos(grainReadB + pitchRatio);
-
-            grainPosA++;
-            grainPosB++;
+            envDb = releaseCoeff * envDb + (1.0 - releaseCoeff) * inDb;
         }
 
-        writeIdx = (writeIdx + 1) % delayLen;
+        double gainReductionDb = 0.0;
+        if (envDb > thresholdDb) {
+            gainReductionDb = (thresholdDb - envDb) * (1.0 - 1.0 / ratio);
+        }
+
+        const double gainLinear = std::pow(10.0, gainReductionDb / 20.0) * makeupLinear;
+        L *= gainLinear;
+        R *= gainLinear;
     }
 
 private:
-    int sampleRate = 48000;
-    int grainSize = 2208;
-    int halfGrain = 1104;
-    int searchRadius = 672;
-    int delayLen = 96000;
-
-    std::vector<double> bufL;
-    std::vector<double> bufR;
-    std::vector<double> hannWin;
-
-    int writeIdx = 0;
-    int grainPosA = 0;
-    double grainReadA = 0.0;
-    int grainPosB = 1104;
-    double grainReadB = 0.0;
-    bool initialized = false;
-    double smoothedSemitones = 0.0;
-
-    inline double wrapPos(double pos) const {
-        double p = std::fmod(pos, static_cast<double>(delayLen));
-        if (p < 0.0) p += delayLen;
-        return p;
-    }
-
-    inline double readCubic(const std::vector<double>& buf, double pos) const {
-        double wrapped = wrapPos(pos);
-        int idx = static_cast<int>(wrapped);
-        double frac = wrapped - idx;
-
-        int im1 = (idx - 1 + delayLen) % delayLen;
-        int i1 = (idx + 1) % delayLen;
-        int i2 = (idx + 2) % delayLen;
-
-        double y0 = buf[im1];
-        double y1 = buf[idx];
-        double y2 = buf[i1];
-        double y3 = buf[i2];
-
-        double c0 = y1;
-        double c1 = 0.5 * (y2 - y0);
-        double c2 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3;
-        double c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
-
-        return ((c3 * frac + c2) * frac + c1) * frac + c0;
-    }
-
-    int findBestPhaseOffset(double basePos, const double* targetL, const double* targetR, int corrLen) const {
-        int bestOffset = 0;
-        double maxCorr = -1e18;
-        for (int off = -searchRadius; off <= searchRadius; off += 3) {
-            double corr = 0.0;
-            for (int k = 0; k < corrLen; k += 2) {
-                int p = static_cast<int>(wrapPos(basePos + off + k));
-                double sig = (bufL[p] + bufR[p]) * 0.5;
-                double ref = (targetL[k] + targetR[k]) * 0.5;
-                corr += sig * ref;
-            }
-            if (corr > maxCorr) {
-                maxCorr = corr;
-                bestOffset = off;
-            }
-        }
-        return bestOffset;
-    }
+    double sampleRate = 48000.0;
+    double envDb = -96.0;
+    double attackCoeff = 0.99;
+    double releaseCoeff = 0.999;
 };
 
 /**
@@ -271,8 +168,8 @@ public:
     void init(double sr) {
         sampleRate = sr;
         envelope = 0.0;
-        attackCoeff = std::exp(-1.0 / (0.0015 * sr)); // 1.5 ms fast attack
-        releaseCoeff = std::exp(-1.0 / (0.085 * sr)); // 85 ms smooth release
+        attackCoeff = std::exp(-1.0 / (0.0015 * sr));
+        releaseCoeff = std::exp(-1.0 / (0.085 * sr));
     }
 
     inline void processStereo(double& L, double& R, bool enabled) {
@@ -316,15 +213,20 @@ struct FrasDspContext {
 
     std::atomic<bool> dspEnabled{true};
     std::atomic<bool> limiterEnabled{true};
-    std::atomic<int> pitchSemitones{0};
 
     double masterPreampLinear = 1.0;
     double sideWidthFactor = 1.0;
+    double ampDriveLinear = 1.2589;
+    double tubeWarmthPct = 35.0;
+    double compThresholdDb = -16.0;
+    double compRatio = 3.5;
+    double compMakeupLinear = 1.3335;
 
+    TubeHarmonicAmplifier tubeAmp;
     StereoBiquad eqBands[NUM_BANDS];
     StereoBiquad bassShelf;
     StereoBiquad clarityShelf;
-    WsolaPitchShifter pitchShifter;
+    MasteringCompressor compressor;
     BrickwallLimiter limiter;
 
     void initialize(int sr) {
@@ -338,7 +240,7 @@ struct FrasDspContext {
         bassShelf.setLowShelf(sampleRate, 65.0, 0.707, 0.0);
         clarityShelf.reset();
         clarityShelf.setHighShelf(sampleRate, 6500.0, 0.707, 0.0);
-        pitchShifter.init(static_cast<int>(sampleRate));
+        compressor.init(sampleRate);
         limiter.init(sampleRate);
     }
 
@@ -349,17 +251,29 @@ struct FrasDspContext {
         float clarityPct,
         float bassPct,
         float widthPct,
-        int pitchSt,
+        float ampDriveDb,
+        float tubeWarmth,
+        float compThresh,
+        float compRat,
+        float compMakeup,
         const float* bands31
     ) {
         std::lock_guard<std::mutex> lock(paramMutex);
         dspEnabled.store(enabled, std::memory_order_relaxed);
         limiterEnabled.store(limiterOn, std::memory_order_relaxed);
-        pitchSemitones.store(std::clamp(pitchSt, -12, 12), std::memory_order_relaxed);
 
         const double clampedMaster = std::clamp(static_cast<double>(masterDb), -12.0, 12.0);
         masterPreampLinear = std::pow(10.0, clampedMaster / 20.0);
         sideWidthFactor = std::clamp(static_cast<double>(widthPct) / 100.0, 0.0, 1.5);
+
+        const double clampedDrive = std::clamp(static_cast<double>(ampDriveDb), 0.0, 12.0);
+        ampDriveLinear = std::pow(10.0, clampedDrive / 20.0);
+        tubeWarmthPct = std::clamp(static_cast<double>(tubeWarmth), 0.0, 100.0);
+
+        compThresholdDb = std::clamp(static_cast<double>(compThresh), -36.0, 0.0);
+        compRatio = std::clamp(static_cast<double>(compRat), 1.0, 12.0);
+        const double clampedMakeup = std::clamp(static_cast<double>(compMakeup), 0.0, 10.0);
+        compMakeupLinear = std::pow(10.0, clampedMakeup / 20.0);
 
         for (int i = 0; i < NUM_BANDS; ++i) {
             double g = std::clamp(static_cast<double>(bands31[i]), -12.0, 12.0);
@@ -397,7 +311,11 @@ Java_com_fraschze97_fras31eq_NativeDspEngine_nativeUpdateParams(
     jfloat clarity,
     jfloat bass,
     jfloat width,
-    jint pitchSemitones,
+    jfloat ampDriveDb,
+    jfloat tubeWarmth,
+    jfloat compThresholdDb,
+    jfloat compRatio,
+    jfloat compMakeupDb,
     jfloatArray bandsArray
 ) {
     float localBands[NUM_BANDS] = {0.0f};
@@ -414,18 +332,13 @@ Java_com_fraschze97_fras31eq_NativeDspEngine_nativeUpdateParams(
         clarity,
         bass,
         width,
-        pitchSemitones,
+        ampDriveDb,
+        tubeWarmth,
+        compThresholdDb,
+        compRatio,
+        compMakeupDb,
         localBands
     );
-}
-
-JNIEXPORT void JNICALL
-Java_com_fraschze97_fras31eq_NativeDspEngine_nativeSetPitchSemitones(
-    JNIEnv* /*env*/,
-    jobject /*thiz*/,
-    jint semitones
-) {
-    gDsp.pitchSemitones.store(std::clamp(static_cast<int>(semitones), -12, 12), std::memory_order_relaxed);
 }
 
 JNIEXPORT void JNICALL
@@ -438,7 +351,6 @@ Java_com_fraschze97_fras31eq_NativeDspEngine_nativeProcessPcm16(
 ) {
     if (inShorts == nullptr || outShorts == nullptr || numFrames <= 0) return;
 
-    const int totalSamples = numFrames * 2;
     jboolean isCopyIn = JNI_FALSE;
     jboolean isCopyOut = JNI_FALSE;
 
@@ -453,7 +365,6 @@ Java_com_fraschze97_fras31eq_NativeDspEngine_nativeProcessPcm16(
 
     const bool active = gDsp.dspEnabled.load(std::memory_order_relaxed);
     const bool useLimiter = gDsp.limiterEnabled.load(std::memory_order_relaxed);
-    const double targetPitch = active ? static_cast<double>(gDsp.pitchSemitones.load(std::memory_order_relaxed)) : 0.0;
 
     std::unique_lock<std::mutex> lock(gDsp.paramMutex, std::try_to_lock);
     const bool hasLock = lock.owns_lock();
@@ -462,20 +373,13 @@ Java_com_fraschze97_fras31eq_NativeDspEngine_nativeProcessPcm16(
         const int idxL = f * 2;
         const int idxR = idxL + 1;
 
-        double rawL = static_cast<double>(inPtr[idxL]) / 32768.0;
-        double rawR = static_cast<double>(inPtr[idxR]) / 32768.0;
-
-        // 1. WSOLA Real-Time Pitch Shifter
-        double pitchedL = rawL;
-        double pitchedR = rawR;
-        if (hasLock) {
-            gDsp.pitchShifter.processSample(rawL, rawR, targetPitch, pitchedL, pitchedR);
-        }
-
-        double procL = pitchedL;
-        double procR = pitchedR;
+        double procL = static_cast<double>(inPtr[idxL]) / 32768.0;
+        double procR = static_cast<double>(inPtr[idxR]) / 32768.0;
 
         if (active && hasLock) {
+            // 1. Class-A Tube Harmonic Amplifier
+            gDsp.tubeAmp.processStereo(procL, procR, gDsp.ampDriveLinear, gDsp.tubeWarmthPct);
+
             // 2. Master EQ Preamp Gain
             procL *= gDsp.masterPreampLinear;
             procR *= gDsp.masterPreampLinear;
@@ -494,9 +398,12 @@ Java_com_fraschze97_fras31eq_NativeDspEngine_nativeProcessPcm16(
             const double side = (procL - procR) * 0.5 * gDsp.sideWidthFactor;
             procL = mid + side;
             procR = mid - side;
+
+            // 6. Pro Mastering Punch Compressor
+            gDsp.compressor.processStereo(procL, procR, gDsp.compThresholdDb, gDsp.compRatio, gDsp.compMakeupLinear);
         }
 
-        // 6. Brickwall Speaker Limiter (-1.0 dBFS)
+        // 7. Brickwall Speaker Limiter (-1.0 dBFS)
         if (hasLock) {
             gDsp.limiter.processStereo(procL, procR, useLimiter);
         } else {
@@ -517,7 +424,7 @@ Java_com_fraschze97_fras31eq_NativeDspEngine_nativeGetEngineInfo(
     JNIEnv* env,
     jobject /*thiz*/
 ) {
-    return env->NewStringUTF("Fras-31EQ C++17 64-Bit Float Native DSP Engine (31-Band ISO + WSOLA Pitch + M/S + Brickwall Limiter)");
+    return env->NewStringUTF("Fras-31EQ C++17 64-Bit Float Native DSP Engine (Tube Amp + 31-Band ISO + Mastering Compressor + Brickwall Limiter)");
 }
 
 } // extern "C"
