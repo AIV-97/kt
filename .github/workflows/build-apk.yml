@@ -21,8 +21,14 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Setup Android SDK & NDK (C++ CMake Support)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'ndk;26.3.11579264 cmake;3.22.1'
+
       - name: Generate Clean AndroidManifest.xml
         run: |
+          mkdir -p app/src/main
           cat << 'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -111,16 +117,18 @@ jobs:
       - name: Build Official Signed Release APK
         run: gradle assembleRelease --no-daemon
 
-      - name: Verify APK Signature (v1/v2/v3) & Rename Output
+      - name: Verify Native C++ .so Libraries & APK Signature
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
           RAW_APK="app/build/outputs/apk/release/app-release.apk"
-          SIGNED_APK="app/build/outputs/apk/release/Fras-31EQ-Studio-Pro-v3.1.1-Signed.apk"
+          SIGNED_APK="app/build/outputs/apk/release/Fras-31EQ-Studio-Pro-v3.2.0-Signed.apk"
           cp "$RAW_APK" "$SIGNED_APK"
+          echo "=== Verifying Embedded Native C++ .so Shared Libraries ==="
+          unzip -l "$SIGNED_APK" | grep "libfras_dsp_native.so"
           "$APKSIGNER" verify --verbose "$SIGNED_APK"
 
       - name: Upload Official Signed APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Fras-31EQ-Studio-Pro-Official-Signed-APK
-          path: app/build/outputs/apk/release/Fras-31EQ-Studio-Pro-v3.1.1-Signed.apk
+          path: app/build/outputs/apk/release/Fras-31EQ-Studio-Pro-v3.2.0-Signed.apk
