@@ -373,7 +373,7 @@
                     <span id="limiterBadge" class="text-emerald-400 flex items-center gap-1 truncate">
                         <i class="fa-solid fa-shield-halved text-[9px]"></i> SAFE LIMITER
                     </span>
-                    <span id="globalDspBadge" class="hidden text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">GLOBAL EQ</span>
+                    <span id="globalDspBadge" class="hidden text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">C++ .SO DSP</span>
                 </div>
             </div>
         </div>
@@ -966,7 +966,7 @@
                     </div>
                     <div>
                         <h3 class="text-sm font-extrabold text-white">Fras-31EQ Studio Pro</h3>
-                        <p class="text-[10px] font-mono-tech text-cyan-300">Version 3.1.0 • Liquid Glass DSP</p>
+                        <p class="text-[10px] font-mono-tech text-cyan-300">Version 3.2.0 • C++ Native .SO DSP</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeAboutModal()" class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center text-slate-300 hover:text-white">
@@ -3137,10 +3137,22 @@ window.addEventListener('DOMContentLoaded', () => {
 
     if (window.AndroidDSP) {
         const badge = document.getElementById('globalDspBadge');
-        if (badge) badge.classList.remove('hidden');
+        if (badge) {
+            const hasCxx = typeof window.AndroidDSP.isNativeCxxLoaded === 'function' && window.AndroidDSP.isNativeCxxLoaded();
+            badge.textContent = hasCxx ? 'C++ .SO DSP' : 'GLOBAL EQ';
+            badge.classList.remove('hidden');
+        }
         syncNativeAndroidDsp();
     }
 });
+
+window.onNativeEngineStatus = function(hasCxx) {
+    const badge = document.getElementById('globalDspBadge');
+    if (badge) {
+        badge.textContent = hasCxx ? 'C++ .SO DSP' : 'GLOBAL EQ';
+        badge.classList.remove('hidden');
+    }
+};
 </script>
 </body>
 </html>

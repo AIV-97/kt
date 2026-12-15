@@ -11,8 +11,25 @@ android {
         applicationId = "com.fraschze97.fras31eq"
         minSdk = 26
         targetSdk = 35
-        versionCode = 311
-        versionName = "3.1.1"
+        versionCode = 320
+        versionName = "3.2.0"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
+
+        externalNativeBuild {
+            cmake {
+                cppFlags += listOf("-std=c++17", "-O3", "-ffast-math")
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     // Konfigurasi penandatanganan resmi dari Environment Variables / Keystore CI

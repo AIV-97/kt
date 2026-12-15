@@ -32,6 +32,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.Process
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import java.util.Locale
@@ -99,6 +100,7 @@ class FrasDspService : Service() {
     @Volatile private var isPitchCaptureRunning = false
     private var pitchCaptureThread: Thread? = null
     private var captureStateCallback: ((Boolean) -> Unit)? = null
+    private var nativeSoReady = false
 
     private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
 
@@ -118,11 +120,49 @@ class FrasDspService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        initNativeSoEngine()
         startForegroundNotification()
         registerAudioSessionObserver()
         attachEffectsToSession(0)
         initGlobalVisualizer()
     }
+
+    private fun getOptimalHardwareSampleRate(): Int {
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val rateStr = am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)
+        return rateStr?.toIntOrNull()?.coerceIn(44100, 96000) ?: 48000
+    }
+
+    private fun initNativeSoEngine() {
+        if (NativeDspEngine.isLoaded) {
+            try {
+                NativeDspEngine.nativeInit(getOptimalHardwareSampleRate())
+                nativeSoReady = true
+                syncNativeSoParameters()
+            } catch (_: Exception) {
+                nativeSoReady = false
+            }
+        }
+    }
+
+    private fun syncNativeSoParameters() {
+        if (!nativeSoReady) return
+        try {
+            NativeDspEngine.nativeUpdateParams(
+                dspEnabled,
+                limiterEnabled,
+                masterEqDb,
+                clarityPercent.toFloat(),
+                bassBoostPercent.toFloat(),
+                stereoWidthPercent.toFloat(),
+                pitchSemitones,
+                bandGains
+            )
+        } catch (_: Exception) {
+        }
+    }
+
+    fun isNativeSoLoaded(): Boolean = nativeSoReady
 
     override fun onBind(intent: Intent?): IBinder = binder
 
@@ -237,7 +277,12 @@ class FrasDspService : Service() {
             val projection = mpm.getMediaProjection(resultCode, data) ?: return
             mediaProjection = projection
 
-            val sampleRate = 48000
+            val sampleRate = getOptimalHardwareSampleRate()
+            if (nativeSoReady) {
+                NativeDspEngine.nativeInit(sampleRate)
+                syncNativeSoParameters()
+            }
+
             val captureConfig = AudioPlaybackCaptureConfiguration.Builder(projection)
                 .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
                 .addMatchingUsage(AudioAttributes.USAGE_GAME)
@@ -254,15 +299,18 @@ class FrasDspService : Service() {
                 sampleRate,
                 AudioFormat.CHANNEL_IN_STEREO,
                 AudioFormat.ENCODING_PCM_16BIT
-            ).coerceAtLeast(4096)
+            ).coerceAtLeast(2048)
+
+            // Ukuran buffer ringkas untuk latensi ultra-rendah (~10-15ms)
+            val lowLatencyBufBytes = (minBuf * 2).coerceAtMost(8192)
 
             val recorder = AudioRecord.Builder()
                 .setAudioFormat(audioFormat)
-                .setBufferSizeInBytes(minBuf * 2)
+                .setBufferSizeInBytes(lowLatencyBufBytes)
                 .setAudioPlaybackCaptureConfig(captureConfig)
                 .build()
 
-            val player = AudioTrack.Builder()
+            val playerBuilder = AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -276,9 +324,13 @@ class FrasDspService : Service() {
                         .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
                         .build()
                 )
-                .setBufferSizeInBytes(minBuf * 2)
+                .setBufferSizeInBytes(lowLatencyBufBytes)
                 .setTransferMode(AudioTrack.MODE_STREAM)
-                .build()
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                playerBuilder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+            }
+            val player = playerBuilder.build()
 
             playbackCaptureRecord = recorder
             pitchAudioTrack = player
@@ -288,17 +340,55 @@ class FrasDspService : Service() {
             recorder.startRecording()
             player.play()
 
-            // Attach 31-Band EQ ke sesi AudioTrack output pitch shifter
-            attachEffectsToSession(player.audioSessionId)
+            // Attach Hardware DynamicsProcessing jika C++ .so tidak aktif
+            if (!nativeSoReady) {
+                attachEffectsToSession(player.audioSessionId)
+            }
 
             pitchCaptureThread = Thread({
-                processPitchShiftLoop(recorder, player, sampleRate, minBuf / 2)
-            }, "FrasPitchCaptureThread").apply {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+                if (nativeSoReady) {
+                    processNativeCxxLowLatencyLoop(recorder, player, lowLatencyBufBytes / 2)
+                } else {
+                    processPitchShiftLoop(recorder, player, sampleRate, lowLatencyBufBytes / 2)
+                }
+            }, "FrasNativeCxxAudioThread").apply {
                 priority = Thread.MAX_PRIORITY
                 start()
             }
         } catch (_: Exception) {
             stopSystemAudioPitchCapture()
+        }
+    }
+
+    /**
+     * Eksekusi DSP 64-bit Float langsung di dalam library C++ libfras_dsp_native.so
+     * (31-Band ISO Biquad + WSOLA Pitch Shifter + M/S Widener + Brickwall Limiter)
+     */
+    private fun processNativeCxxLowLatencyLoop(
+        recorder: AudioRecord,
+        player: AudioTrack,
+        chunkShorts: Int
+    ) {
+        val inShorts = ShortArray(chunkShorts)
+        val outShorts = ShortArray(chunkShorts)
+
+        while (isPitchCaptureRunning) {
+            val readCount = try {
+                recorder.read(inShorts, 0, inShorts.size, AudioRecord.READ_BLOCKING)
+            } catch (_: Exception) {
+                break
+            }
+            if (readCount <= 1) continue
+
+            val frames = readCount / 2
+            NativeDspEngine.nativeProcessPcm16(inShorts, outShorts, frames)
+
+            try {
+                player.write(outShorts, 0, frames * 2, AudioTrack.WRITE_BLOCKING)
+            } catch (_: Exception) {
+                break
+            }
         }
     }
 
@@ -308,78 +398,14 @@ class FrasDspService : Service() {
         sampleRate: Int,
         chunkShorts: Int
     ) {
-        // WSOLA (Waveform Similarity Overlap-Add) + Cubic Hermite Interpolation
-        // Menyelaraskan fase gelombang tiap grain agar suara bebas bergetar & tidak mengayun
-        val grainSize = (sampleRate * 0.046).toInt()
-        val halfGrain = grainSize / 2
-        val searchRadius = (sampleRate * 0.014).toInt()
-        val delayLen = sampleRate * 2
-
-        val delayL = FloatArray(delayLen)
-        val delayR = FloatArray(delayLen)
-
-        val hannWin = FloatArray(grainSize) { i ->
-            (0.5 * (1.0 - cos((2.0 * PI * i) / (grainSize - 1)))).toFloat()
-        }
-
-        fun readCubic(buf: FloatArray, pos: Double): Float {
-            var idx = kotlin.math.floor(pos).toInt()
-            val frac = (pos - idx).toFloat()
-            idx = ((idx % delayLen) + delayLen) % delayLen
-
-            val im1 = (idx - 1 + delayLen) % delayLen
-            val i1 = (idx + 1) % delayLen
-            val i2 = (idx + 2) % delayLen
-
-            val y0 = buf[im1]
-            val y1 = buf[idx]
-            val y2 = buf[i1]
-            val y3 = buf[i2]
-
-            val c0 = y1
-            val c1 = 0.5f * (y2 - y0)
-            val c2 = y0 - 2.5f * y1 + 2.0f * y2 - 0.5f * y3
-            val c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2)
-
-            return ((c3 * frac + c2) * frac + c1) * frac + c0
-        }
-
-        val refL = FloatArray(128)
-        val refR = FloatArray(128)
-
-        fun findBestPhaseOffset(basePos: Double): Int {
-            var bestOff = 0
-            var maxCorr = -1e18
-            var off = -searchRadius
-            while (off <= searchRadius) {
-                var corr = 0.0
-                var k = 0
-                while (k < 128) {
-                    val p = (((basePos + off + k).toInt() % delayLen) + delayLen) % delayLen
-                    val sig = (delayL[p] + delayR[p]) * 0.5
-                    val ref = (refL[k] + refR[k]) * 0.5
-                    corr += sig * ref
-                    k += 2
-                }
-                if (corr > maxCorr) {
-                    maxCorr = corr
-                    bestOff = off
-                }
-                off += 3
-            }
-            return bestOff
-        }
-
-        var writeIdx = 0
-        var grainPosA = 0
-        var grainReadA = 0.0
-        var grainPosB = halfGrain
-        var grainReadB = 0.0
-        var initialized = false
-        var smoothedSemitones = pitchSemitones.toDouble()
-
         val inShorts = ShortArray(chunkShorts)
         val outShorts = ShortArray(chunkShorts)
+        val useNativeSo = NativeDspEngine.isLoaded
+
+        if (useNativeSo) {
+            NativeDspEngine.nativeInit(sampleRate)
+            syncParamsToNativeEngine()
+        }
 
         while (isPitchCaptureRunning) {
             val readCount = try {
@@ -389,92 +415,45 @@ class FrasDspService : Service() {
             }
             if (readCount <= 0) continue
 
-            val targetSt = if (dspEnabled) pitchSemitones.toDouble() else 0.0
-            smoothedSemitones += (targetSt - smoothedSemitones) * 0.12
-            val isBypass = kotlin.math.abs(smoothedSemitones) < 0.015
-            val pitchRatio = 2.0.pow(smoothedSemitones / 12.0)
+            val frames = readCount / 2
+            if (frames <= 0) continue
 
-            var i = 0
-            while (i + 1 < readCount) {
-                val sampleL = inShorts[i] / 32768f
-                val sampleR = inShorts[i + 1] / 32768f
-
-                delayL[writeIdx] = sampleL
-                delayR[writeIdx] = sampleR
-
-                if (!initialized && writeIdx > grainSize * 2) {
-                    grainReadA = ((writeIdx - grainSize + delayLen) % delayLen).toDouble()
-                    grainReadB = ((writeIdx - grainSize + delayLen) % delayLen).toDouble()
-                    initialized = true
-                }
-
-                val outL: Float
-                val outR: Float
-
-                if (isBypass || !initialized) {
-                    outL = 0f
-                    outR = 0f
-                    grainReadA = ((writeIdx - grainSize + delayLen) % delayLen).toDouble()
-                    grainReadB = ((writeIdx - grainSize + delayLen) % delayLen).toDouble()
-                } else {
-                    if (grainPosA >= grainSize) {
-                        grainPosA = 0
-                        for (k in 0 until 128) {
-                            refL[k] = readCubic(delayL, grainReadB + k)
-                            refR[k] = readCubic(delayR, grainReadB + k)
-                        }
-                        val nominalStart = writeIdx - grainSize * 1.35
-                        val adj = findBestPhaseOffset(nominalStart)
-                        grainReadA = (((nominalStart + adj) % delayLen) + delayLen) % delayLen
-                    }
-
-                    if (grainPosB >= grainSize) {
-                        grainPosB = 0
-                        for (k in 0 until 128) {
-                            refL[k] = readCubic(delayL, grainReadA + k)
-                            refR[k] = readCubic(delayR, grainReadA + k)
-                        }
-                        val nominalStart = writeIdx - grainSize * 1.35
-                        val adj = findBestPhaseOffset(nominalStart)
-                        grainReadB = (((nominalStart + adj) % delayLen) + delayLen) % delayLen
-                    }
-
-                    val winA = hannWin[grainPosA]
-                    val winB = hannWin[grainPosB]
-                    val normFactor = 1.0f / maxOf(0.5f, winA + winB)
-
-                    val sAL = readCubic(delayL, grainReadA)
-                    val sAR = readCubic(delayR, grainReadA)
-                    val sBL = readCubic(delayL, grainReadB)
-                    val sBR = readCubic(delayR, grainReadB)
-
-                    outL = ((sAL * winA + sBL * winB) * normFactor).coerceIn(-1f, 1f)
-                    outR = ((sAR * winA + sBR * winB) * normFactor).coerceIn(-1f, 1f)
-
-                    grainReadA += pitchRatio
-                    if (grainReadA >= delayLen) grainReadA -= delayLen
-                    grainReadB += pitchRatio
-                    if (grainReadB >= delayLen) grainReadB -= delayLen
-
-                    grainPosA++
-                    grainPosB++
-                }
-
-                outShorts[i] = (outL * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                outShorts[i + 1] = (outR * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-
-                writeIdx++
-                if (writeIdx >= delayLen) writeIdx = 0
-                i += 2
+            if (useNativeSo) {
+                // Eksekusi langsung melalui C++ libfras_dsp_native.so (31-Band EQ + WSOLA Pitch + M/S + Limiter)
+                NativeDspEngine.nativeProcessPcm16(inShorts, outShorts, frames)
+            } else {
+                System.arraycopy(inShorts, 0, outShorts, 0, readCount)
             }
 
-            if (!isBypass) {
-                try {
-                    player.write(outShorts, 0, readCount)
-                } catch (_: Exception) {
-                    break
-                }
+            try {
+                player.write(outShorts, 0, frames * 2)
+            } catch (_: Exception) {
+                break
             }
+        }
+    }
+
+    private fun syncParamsToNativeEngine() {
+        if (!NativeDspEngine.isLoaded) return
+        NativeDspEngine.nativeUpdateParams(
+            dspEnabled,
+            limiterEnabled,
+            masterEqDb,
+            clarityPercent.toFloat(),
+            bassBoostPercent.toFloat(),
+            stereoWidthPercent.toFloat(),
+            pitchSemitones,
+            bandGains
+        )
+    }
+
+    fun isNativeSoLoaded(): Boolean = NativeDspEngine.isLoaded
+
+    fun getNativeEngineSignature(): String {
+        return if (NativeDspEngine.isLoaded) {
+            NativeDspEngine.nativeGetEngineInfo()
+        } else {
+            "JVM Fallback DSP Engine"
         }
     }
 
@@ -577,6 +556,8 @@ class FrasDspService : Service() {
             bandGains[i] = bands[i].coerceIn(-12f, 12f)
         }
 
+        syncNativeSoParameters()
+
         if (sessionEffectsMap.isEmpty()) {
             attachEffectsToSession(0)
         } else {
@@ -586,6 +567,12 @@ class FrasDspService : Service() {
 
     fun updatePitchSemitones(semitones: Int) {
         pitchSemitones = semitones.coerceIn(-12, 12)
+        if (nativeSoReady) {
+            try {
+                NativeDspEngine.nativeSetPitchSemitones(pitchSemitones)
+            } catch (_: Exception) {
+            }
+        }
         if (sessionEffectsMap.isEmpty()) {
             attachEffectsToSession(0)
         } else {

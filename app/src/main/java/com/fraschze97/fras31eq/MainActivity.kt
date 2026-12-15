@@ -62,9 +62,13 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             dspService?.initGlobalVisualizer()
+            val isNativeSo = dspService?.isNativeSoLoaded() == true
             runOnUiThread {
                 if (::webView.isInitialized) {
-                    webView.evaluateJavascript("if(typeof syncNativeAndroidDsp==='function'){syncNativeAndroidDsp();}", null)
+                    webView.evaluateJavascript(
+                        "if(typeof syncNativeAndroidDsp==='function'){syncNativeAndroidDsp();}if(window.onNativeEngineStatus){window.onNativeEngineStatus($isNativeSo);}",
+                        null
+                    )
                 }
             }
         }
@@ -281,32 +285,8 @@ class MainActivity : AppCompatActivity() {
 
     inner class AndroidDspBridge {
         @JavascriptInterface
-        fun syncGlobalDsp(
-            enabled: Boolean,
-            limiter: Boolean,
-            masterDb: Float,
-            clarity: Int,
-            bass: Int,
-            width: Int,
-            bandsJson: String
-        ) {
-            try {
-                val arr = JSONArray(bandsJson)
-                val bands = FloatArray(31) { i ->
-                    if (i < arr.length()) arr.getDouble(i).toFloat() else 0f
-                }
-                runOnUiThread {
-                    dspService?.updateAllFromJs(enabled, limiter, masterDb, clarity, bass, width, bands)
-                }
-            } catch (_: Exception) {
-            }
-        }
-
-        @JavascriptInterface
-        fun setPitchSemitones(semitones: Int) {
-            runOnUiThread {
-                dspService?.updatePitchSemitones(semitones)
-            }
+        fun isNativeCxxLoaded(): Boolean {
+            return NativeDspEngine.isLoaded
         }
 
         @JavascriptInterface
