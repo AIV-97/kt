@@ -555,6 +555,7 @@ class FrasDspService : Service() {
 
     fun updatePitchSemitones(semitones: Int) {
         pitchSemitones = semitones.coerceIn(-12, 12)
+        syncNativeSoParameters()
         if (nativeSoReady) {
             try {
                 NativeDspEngine.nativeSetPitchSemitones(pitchSemitones)
@@ -578,8 +579,8 @@ class FrasDspService : Service() {
                     2,
                     true,
                     31,
-                    false,
-                    0,
+                    true,
+                    31,
                     true,
                     31,
                     true

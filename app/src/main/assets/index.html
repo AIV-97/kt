@@ -1241,21 +1241,18 @@ function initAudioEngine() {
     sourceGainNode = audioCtx.createGain();
     sourceGainNode.gain.value = 0.85;
 
-    // Real-Time Karaoke Pitch Shifter (Raised-Cosine Crossfade Delay Line)
-    const postPitchNode = createRealtimePitchShifter(audioCtx, sourceGainNode);
-
-    // Master DSP Bypass Routing (Dry vs Wet)
+    // Master DSP Bypass Routing (Dry vs Wet) langsung dari sourceGainNode
     dryBypassGain = audioCtx.createGain();
     wetDspGain = audioCtx.createGain();
     dryBypassGain.gain.value = state.dspEnabled ? 0.0 : 1.0;
     wetDspGain.gain.value = state.dspEnabled ? 1.0 : 0.0;
 
-    postPitchNode.connect(dryBypassGain);
+    sourceGainNode.connect(dryBypassGain);
 
     // Master EQ Preamp Gain Node (-12dB to +12dB)
     masterEqPreampNode = audioCtx.createGain();
     masterEqPreampNode.gain.value = Math.pow(10, state.masterEqGain / 20);
-    postPitchNode.connect(masterEqPreampNode);
+    sourceGainNode.connect(masterEqPreampNode);
 
     // 31-Band ISO Peaking Filters
     let prevNode = masterEqPreampNode;
@@ -1326,7 +1323,9 @@ function initAudioEngine() {
     midGainNode.connect(stereoMerger, 0, 1);
     outRightFromSide.connect(stereoMerger, 0, 1);
 
-    stereoMerger.connect(wetDspGain);
+    // Real-Time Karaoke Pitch Shifter ditempatkan setelah M/S Stereo Merger sebelum Limiter
+    const postPitchNode = createRealtimePitchShifter(audioCtx, stereoMerger);
+    postPitchNode.connect(wetDspGain);
 
     // Brickwall Speaker Limiter (-1.0 dB)
     limiterNode = audioCtx.createDynamicsCompressor();
@@ -1512,11 +1511,6 @@ function createRealtimePitchShifter(ctx, inputNode) {
             if (writeIdx >= delayLen) writeIdx = 0;
         }
     };
-
-    const silentSink = ctx.createGain();
-    silentSink.gain.value = 0.0;
-    node.connect(silentSink);
-    silentSink.connect(ctx.destination);
 
     inputNode.connect(node);
     pitchShifterNode = node;
@@ -2690,6 +2684,7 @@ function applyPresetByName(name) {
 }
 
 function applyPresetObject(preset) {
+    initAudioEngine();
     state.activePreset = preset.name;
     preset.gains.forEach((g, idx) => setBandGain(idx, g, false));
 

@@ -290,6 +290,43 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun syncGlobalDsp(
+            enabled: Boolean,
+            limiter: Boolean,
+            masterDb: Float,
+            clarity: Int,
+            bass: Int,
+            width: Int,
+            bandsJson: String
+        ) {
+            try {
+                val jsonArray = JSONArray(bandsJson)
+                val bands = FloatArray(31) { idx ->
+                    if (idx < jsonArray.length()) jsonArray.getDouble(idx).toFloat() else 0f
+                }
+                runOnUiThread {
+                    dspService?.updateAllFromJs(
+                        enabled = enabled,
+                        limiter = limiter,
+                        masterDb = masterDb,
+                        clarity = clarity,
+                        bass = bass,
+                        width = width,
+                        bands = bands
+                    )
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        @JavascriptInterface
+        fun setPitchSemitones(semitones: Int) {
+            runOnUiThread {
+                dspService?.updatePitchSemitones(semitones)
+            }
+        }
+
+        @JavascriptInterface
         fun toggleSystemPitchCapture() {
             runOnUiThread {
                 if (dspService?.isSystemPitchCaptureActive() == true) {
