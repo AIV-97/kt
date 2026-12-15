@@ -11,17 +11,36 @@ android {
         applicationId = "com.fraschze97.fras31eq"
         minSdk = 26
         targetSdk = 35
-        versionCode = 310
-        versionName = "3.1.0"
+        versionCode = 311
+        versionName = "3.1.1"
+    }
+
+    // Konfigurasi penandatanganan resmi dari Environment Variables / Keystore CI
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("KEYSTORE_FILE")
+            if (!keystorePath.isNullOrBlank() && file(keystorePath).exists()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "Fras31EqStudioPro2026!"
+                keyAlias = System.getenv("KEY_ALIAS") ?: "fras31eq_release_key"
+                keyPassword = System.getenv("KEY_PASSWORD") ?: "Fras31EqStudioPro2026!"
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        debug {
+            // Memastikan debug build menggunakan applicationId berbeda agar tidak bentrok dengan versi Release resmi
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
         }
     }
 

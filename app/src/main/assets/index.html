@@ -1353,22 +1353,85 @@ function initAudioEngine() {
 }
 
 /**
- * Low-Latency Raised-Cosine Window Pitch Shifter for Karaoke & Live Audio
- * Protected against WebView Garbage Collection and read/write pointer collisions.
+ * Stabilized WSOLA (Waveform Similarity Overlap-Add) + Cubic Hermite Pitch Shifter
+ * Menghilangkan efek bergetar (tremolo/phaser) dan suara mengayun dengan menyelaraskan fase gelombang.
  */
 function createRealtimePitchShifter(ctx, inputNode) {
     const bufferSize = 2048;
     const node = ctx.createScriptProcessor(bufferSize, 2, 2);
-    const windowSamples = Math.floor(ctx.sampleRate * 0.065);
-    const minSafetyOffset = 48;
-    const delayLen = windowSamples + bufferSize + 512;
+    const sampleRate = ctx.sampleRate;
+
+    // Ukuran grain optimal (~46ms) untuk menjaga kejernihan vokal & kestabilan bass
+    const grainSize = Math.floor(sampleRate * 0.046);
+    const halfGrain = grainSize >> 1;
+    const searchRadius = Math.floor(sampleRate * 0.014); // ±14ms pencarian titik fase terbaik
+    const delayLen = sampleRate * 2; // Ring buffer 2 detik yang sangat aman
+
     const bufL = new Float32Array(delayLen);
     const bufR = new Float32Array(delayLen);
+
+    // Precompute Raised-Cosine (Hann) Window untuk crossfade mulus tanpa bergetar
+    const hannWin = new Float32Array(grainSize);
+    for (let i = 0; i < grainSize; i++) {
+        hannWin[i] = 0.5 * (1.0 - Math.cos((2.0 * Math.PI * i) / (grainSize - 1)));
+    }
+
+    // Cubic Hermite Interpolator 4-titik (mencegah distorsi aliasing nada tinggi)
+    const readCubic = (buf, pos) => {
+        let idx = Math.floor(pos);
+        const frac = pos - idx;
+        idx = ((idx % delayLen) + delayLen) % delayLen;
+
+        const im1 = (idx - 1 + delayLen) % delayLen;
+        const i1 = (idx + 1) % delayLen;
+        const i2 = (idx + 2) % delayLen;
+
+        const y0 = buf[im1];
+        const y1 = buf[idx];
+        const y2 = buf[i1];
+        const y3 = buf[i2];
+
+        const c0 = y1;
+        const c1 = 0.5 * (y2 - y0);
+        const c2 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3;
+        const c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
+
+        return ((c3 * frac + c2) * frac + c1) * frac + c0;
+    };
+
+    // Mencari offset baca terbaik yang cocok dengan ekor grain sebelumnya (Waveform Correlation)
+    const findBestPhaseOffset = (basePos, targetL, targetR, corrLen) => {
+        let bestOffset = 0;
+        let maxCorr = -1e18;
+        const step = 3; // Sub-sampling untuk performa CPU ringan di Android
+        for (let off = -searchRadius; off <= searchRadius; off += step) {
+            let corr = 0;
+            for (let k = 0; k < corrLen; k += 2) {
+                const p = (((basePos + off + k) % delayLen) + delayLen) % delayLen;
+                const sig = (bufL[p] + bufR[p]) * 0.5;
+                const ref = (targetL[k] + targetR[k]) * 0.5;
+                corr += sig * ref;
+            }
+            if (corr > maxCorr) {
+                maxCorr = corr;
+                bestOffset = off;
+            }
+        }
+        return bestOffset;
+    };
+
     let writeIdx = 0;
-    let phase = 0;
+    let grainPosA = 0;
+    let grainReadA = 0;
+    let grainPosB = halfGrain;
+    let grainReadB = 0;
+    let initialized = false;
     let smoothedSemitones = state.pitchSemitones;
 
-    // Prevent WebView/Chrome Garbage Collector from killing ScriptProcessorNode
+    const tailRefL = new Float32Array(128);
+    const tailRefR = new Float32Array(128);
+
+    // Cegah Garbage Collector Android WebView mematikan processor
     window._activePitchProcessor = node;
 
     node.onaudioprocess = (e) => {
@@ -1378,51 +1441,71 @@ function createRealtimePitchShifter(ctx, inputNode) {
         const outR = e.outputBuffer.getChannelData(1);
 
         const targetSemitones = state.dspEnabled ? state.pitchSemitones : 0;
-        smoothedSemitones += (targetSemitones - smoothedSemitones) * 0.18;
-        const pitchFactor = Math.pow(2, smoothedSemitones / 12);
-        const isBypass = Math.abs(smoothedSemitones) < 0.01;
-        const phasorStep = (1.0 - pitchFactor) / windowSamples;
+        smoothedSemitones += (targetSemitones - smoothedSemitones) * 0.12;
+        const pitchRatio = Math.pow(2, smoothedSemitones / 12);
+        const isBypass = Math.abs(smoothedSemitones) < 0.015;
 
         for (let i = 0; i < bufferSize; i++) {
             bufL[writeIdx] = inL[i];
             bufR[writeIdx] = inR[i];
 
-            if (isBypass) {
+            if (!initialized && writeIdx > grainSize * 2) {
+                grainReadA = (writeIdx - grainSize + delayLen) % delayLen;
+                grainReadB = (writeIdx - grainSize + delayLen) % delayLen;
+                initialized = true;
+            }
+
+            if (isBypass || !initialized) {
                 outL[i] = inL[i];
                 outR[i] = inR[i];
+                grainReadA = (writeIdx - grainSize + delayLen) % delayLen;
+                grainReadB = (writeIdx - grainSize + delayLen) % delayLen;
             } else {
-                phase += phasorStep;
-                if (phase >= 1.0) phase -= 1.0;
-                if (phase < 0.0) phase += 1.0;
+                // Reset Grain A dengan penyelarasan fase WSOLA saat mencapai akhir grain
+                if (grainPosA >= grainSize) {
+                    grainPosA = 0;
+                    for (let k = 0; k < 128; k++) {
+                        const rp = grainReadB + k;
+                        tailRefL[k] = readCubic(bufL, rp);
+                        tailRefR[k] = readCubic(bufR, rp);
+                    }
+                    const nominalStart = writeIdx - grainSize * 1.35;
+                    const phaseAdj = findBestPhaseOffset(nominalStart, tailRefL, tailRefR, 128);
+                    grainReadA = ((nominalStart + phaseAdj) % delayLen + delayLen) % delayLen;
+                }
 
-                const phase2 = (phase + 0.5) >= 1.0 ? (phase - 0.5) : (phase + 0.5);
-                const delay1 = minSafetyOffset + phase * windowSamples;
-                const delay2 = minSafetyOffset + phase2 * windowSamples;
+                // Reset Grain B dengan penyelarasan fase WSOLA
+                if (grainPosB >= grainSize) {
+                    grainPosB = 0;
+                    for (let k = 0; k < 128; k++) {
+                        const rp = grainReadA + k;
+                        tailRefL[k] = readCubic(bufL, rp);
+                        tailRefR[k] = readCubic(bufR, rp);
+                    }
+                    const nominalStart = writeIdx - grainSize * 1.35;
+                    const phaseAdj = findBestPhaseOffset(nominalStart, tailRefL, tailRefR, 128);
+                    grainReadB = ((nominalStart + phaseAdj) % delayLen + delayLen) % delayLen;
+                }
 
-                const gain1 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase));
-                const gain2 = 0.5 * (1.0 - Math.cos(2.0 * Math.PI * phase2));
+                const winA = hannWin[grainPosA];
+                const winB = hannWin[grainPosB];
+                const normFactor = 1.0 / Math.max(0.5, winA + winB);
 
-                let read1 = writeIdx - delay1;
-                if (read1 < 0) read1 += delayLen;
-                let read2 = writeIdx - delay2;
-                if (read2 < 0) read2 += delayLen;
+                const sAL = readCubic(bufL, grainReadA);
+                const sAR = readCubic(bufR, grainReadA);
+                const sBL = readCubic(bufL, grainReadB);
+                const sBR = readCubic(bufR, grainReadB);
 
-                const r1Floor = read1 | 0;
-                const r1Next = (r1Floor + 1) % delayLen;
-                const r1Frac = read1 - r1Floor;
+                outL[i] = (sAL * winA + sBL * winB) * normFactor;
+                outR[i] = (sAR * winA + sBR * winB) * normFactor;
 
-                const r2Floor = read2 | 0;
-                const r2Next = (r2Floor + 1) % delayLen;
-                const r2Frac = read2 - r2Floor;
+                grainReadA += pitchRatio;
+                if (grainReadA >= delayLen) grainReadA -= delayLen;
+                grainReadB += pitchRatio;
+                if (grainReadB >= delayLen) grainReadB -= delayLen;
 
-                const sampleL1 = bufL[r1Floor] + (bufL[r1Next] - bufL[r1Floor]) * r1Frac;
-                const sampleL2 = bufL[r2Floor] + (bufL[r2Next] - bufL[r2Floor]) * r2Frac;
-
-                const sampleR1 = bufR[r1Floor] + (bufR[r1Next] - bufR[r1Floor]) * r1Frac;
-                const sampleR2 = bufR[r2Floor] + (bufR[r2Next] - bufR[r2Floor]) * r2Frac;
-
-                outL[i] = sampleL1 * gain1 + sampleL2 * gain2;
-                outR[i] = sampleR1 * gain1 + sampleR2 * gain2;
+                grainPosA++;
+                grainPosB++;
             }
 
             writeIdx++;
@@ -1430,7 +1513,6 @@ function createRealtimePitchShifter(ctx, inputNode) {
         }
     };
 
-    // Keep silent tail alive so Android WebView always pumps onaudioprocess
     const silentSink = ctx.createGain();
     silentSink.gain.value = 0.0;
     node.connect(silentSink);

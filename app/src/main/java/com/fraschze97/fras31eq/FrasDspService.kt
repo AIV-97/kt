@@ -308,13 +308,74 @@ class FrasDspService : Service() {
         sampleRate: Int,
         chunkShorts: Int
     ) {
-        val windowSamples = (sampleRate * 0.060).toInt() // 60ms raised-cosine grain
-        val safetyOffset = 64
-        val delayLen = windowSamples + 4096
+        // WSOLA (Waveform Similarity Overlap-Add) + Cubic Hermite Interpolation
+        // Menyelaraskan fase gelombang tiap grain agar suara bebas bergetar & tidak mengayun
+        val grainSize = (sampleRate * 0.046).toInt()
+        val halfGrain = grainSize / 2
+        val searchRadius = (sampleRate * 0.014).toInt()
+        val delayLen = sampleRate * 2
+
         val delayL = FloatArray(delayLen)
         val delayR = FloatArray(delayLen)
+
+        val hannWin = FloatArray(grainSize) { i ->
+            (0.5 * (1.0 - cos((2.0 * PI * i) / (grainSize - 1)))).toFloat()
+        }
+
+        fun readCubic(buf: FloatArray, pos: Double): Float {
+            var idx = kotlin.math.floor(pos).toInt()
+            val frac = (pos - idx).toFloat()
+            idx = ((idx % delayLen) + delayLen) % delayLen
+
+            val im1 = (idx - 1 + delayLen) % delayLen
+            val i1 = (idx + 1) % delayLen
+            val i2 = (idx + 2) % delayLen
+
+            val y0 = buf[im1]
+            val y1 = buf[idx]
+            val y2 = buf[i1]
+            val y3 = buf[i2]
+
+            val c0 = y1
+            val c1 = 0.5f * (y2 - y0)
+            val c2 = y0 - 2.5f * y1 + 2.0f * y2 - 0.5f * y3
+            val c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2)
+
+            return ((c3 * frac + c2) * frac + c1) * frac + c0
+        }
+
+        val refL = FloatArray(128)
+        val refR = FloatArray(128)
+
+        fun findBestPhaseOffset(basePos: Double): Int {
+            var bestOff = 0
+            var maxCorr = -1e18
+            var off = -searchRadius
+            while (off <= searchRadius) {
+                var corr = 0.0
+                var k = 0
+                while (k < 128) {
+                    val p = (((basePos + off + k).toInt() % delayLen) + delayLen) % delayLen
+                    val sig = (delayL[p] + delayR[p]) * 0.5
+                    val ref = (refL[k] + refR[k]) * 0.5
+                    corr += sig * ref
+                    k += 2
+                }
+                if (corr > maxCorr) {
+                    maxCorr = corr
+                    bestOff = off
+                }
+                off += 3
+            }
+            return bestOff
+        }
+
         var writeIdx = 0
-        var phase = 0.0
+        var grainPosA = 0
+        var grainReadA = 0.0
+        var grainPosB = halfGrain
+        var grainReadB = 0.0
+        var initialized = false
         var smoothedSemitones = pitchSemitones.toDouble()
 
         val inShorts = ShortArray(chunkShorts)
@@ -329,10 +390,9 @@ class FrasDspService : Service() {
             if (readCount <= 0) continue
 
             val targetSt = if (dspEnabled) pitchSemitones.toDouble() else 0.0
-            smoothedSemitones += (targetSt - smoothedSemitones) * 0.15
-            val isBypass = kotlin.math.abs(smoothedSemitones) < 0.02
+            smoothedSemitones += (targetSt - smoothedSemitones) * 0.12
+            val isBypass = kotlin.math.abs(smoothedSemitones) < 0.015
             val pitchRatio = 2.0.pow(smoothedSemitones / 12.0)
-            val phasorStep = (1.0 - pitchRatio) / windowSamples
 
             var i = 0
             while (i + 1 < readCount) {
@@ -342,45 +402,62 @@ class FrasDspService : Service() {
                 delayL[writeIdx] = sampleL
                 delayR[writeIdx] = sampleR
 
+                if (!initialized && writeIdx > grainSize * 2) {
+                    grainReadA = ((writeIdx - grainSize + delayLen) % delayLen).toDouble()
+                    grainReadB = ((writeIdx - grainSize + delayLen) % delayLen).toDouble()
+                    initialized = true
+                }
+
                 val outL: Float
                 val outR: Float
 
-                if (isBypass) {
-                    // Saat 0 st, kecilkan output capture agar tidak double dengan suara asli YouTube
+                if (isBypass || !initialized) {
                     outL = 0f
                     outR = 0f
+                    grainReadA = ((writeIdx - grainSize + delayLen) % delayLen).toDouble()
+                    grainReadB = ((writeIdx - grainSize + delayLen) % delayLen).toDouble()
                 } else {
-                    phase += phasorStep
-                    if (phase >= 1.0) phase -= 1.0
-                    if (phase < 0.0) phase += 1.0
+                    if (grainPosA >= grainSize) {
+                        grainPosA = 0
+                        for (k in 0 until 128) {
+                            refL[k] = readCubic(delayL, grainReadB + k)
+                            refR[k] = readCubic(delayR, grainReadB + k)
+                        }
+                        val nominalStart = writeIdx - grainSize * 1.35
+                        val adj = findBestPhaseOffset(nominalStart)
+                        grainReadA = (((nominalStart + adj) % delayLen) + delayLen) % delayLen
+                    }
 
-                    val phase2 = if (phase + 0.5 >= 1.0) phase - 0.5 else phase + 0.5
-                    val d1 = safetyOffset + phase * windowSamples
-                    val d2 = safetyOffset + phase2 * windowSamples
+                    if (grainPosB >= grainSize) {
+                        grainPosB = 0
+                        for (k in 0 until 128) {
+                            refL[k] = readCubic(delayL, grainReadA + k)
+                            refR[k] = readCubic(delayR, grainReadA + k)
+                        }
+                        val nominalStart = writeIdx - grainSize * 1.35
+                        val adj = findBestPhaseOffset(nominalStart)
+                        grainReadB = (((nominalStart + adj) % delayLen) + delayLen) % delayLen
+                    }
 
-                    val g1 = (0.5 * (1.0 - cos(2.0 * PI * phase))).toFloat()
-                    val g2 = (0.5 * (1.0 - cos(2.0 * PI * phase2))).toFloat()
+                    val winA = hannWin[grainPosA]
+                    val winB = hannWin[grainPosB]
+                    val normFactor = 1.0f / maxOf(0.5f, winA + winB)
 
-                    var r1 = writeIdx - d1
-                    if (r1 < 0) r1 += delayLen
-                    var r2 = writeIdx - d2
-                    if (r2 < 0) r2 += delayLen
+                    val sAL = readCubic(delayL, grainReadA)
+                    val sAR = readCubic(delayR, grainReadA)
+                    val sBL = readCubic(delayL, grainReadB)
+                    val sBR = readCubic(delayR, grainReadB)
 
-                    val r1F = r1.toInt()
-                    val r1N = (r1F + 1) % delayLen
-                    val frac1 = (r1 - r1F).toFloat()
+                    outL = ((sAL * winA + sBL * winB) * normFactor).coerceIn(-1f, 1f)
+                    outR = ((sAR * winA + sBR * winB) * normFactor).coerceIn(-1f, 1f)
 
-                    val r2F = r2.toInt()
-                    val r2N = (r2F + 1) % delayLen
-                    val frac2 = (r2 - r2F).toFloat()
+                    grainReadA += pitchRatio
+                    if (grainReadA >= delayLen) grainReadA -= delayLen
+                    grainReadB += pitchRatio
+                    if (grainReadB >= delayLen) grainReadB -= delayLen
 
-                    val sL1 = delayL[r1F] + (delayL[r1N] - delayL[r1F]) * frac1
-                    val sL2 = delayL[r2F] + (delayL[r2N] - delayL[r2F]) * frac2
-                    val sR1 = delayR[r1F] + (delayR[r1N] - delayR[r1F]) * frac1
-                    val sR2 = delayR[r2F] + (delayR[r2N] - delayR[r2F]) * frac2
-
-                    outL = (sL1 * g1 + sL2 * g2).coerceIn(-1f, 1f)
-                    outR = (sR1 * g1 + sR2 * g2).coerceIn(-1f, 1f)
+                    grainPosA++
+                    grainPosB++
                 }
 
                 outShorts[i] = (outL * 32767f).toInt().coerceIn(-32768, 32767).toShort()
