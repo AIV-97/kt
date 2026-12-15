@@ -747,9 +747,9 @@
                     <div class="flex items-center justify-between bg-slate-950/70 border border-cyan-400/25 rounded-2xl px-3 py-2">
                         <div class="min-w-0 pr-2">
                             <div class="text-[10px] font-bold text-cyan-200 flex items-center gap-1.5">
-                                <i class="fa-solid fa-microphone-lines text-cyan-400"></i> Live Pitch Capture (YouTube / Mic)
+                                <i class="fa-solid fa-wave-square text-cyan-400"></i> Live Pitch Capture (YouTube Internal)
                             </div>
-                            <p class="text-[9px] text-slate-400 truncate">Tangkap suara YouTube/Karaoke ke Pitch Shifter real-time</p>
+                            <p class="text-[9px] text-slate-400 truncate">Tangkap audio internal YouTube & ubah nada tanpa noise mic</p>
                         </div>
                         <button type="button" id="livePitchCaptureBtn" onclick="toggleLivePitchCapture()" class="px-2.5 py-1.5 rounded-xl text-[10px] font-mono-tech font-bold bg-white/10 text-slate-200 border border-white/15 active:scale-95 transition shrink-0 cursor-pointer">
                             OFF
@@ -2260,10 +2260,32 @@ function resetPitchShift() {
     showToast('Pitch Shifter direset ke 0 st');
 }
 
+window.onNativePitchCaptureState = function(isActive) {
+    const btn = document.getElementById('livePitchCaptureBtn');
+    if (!btn) return;
+    if (isActive) {
+        btn.textContent = 'YOUTUBE ON';
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-[10px] font-mono-tech font-bold bg-emerald-500/25 text-emerald-300 border border-emerald-400/50 active:scale-95 transition shrink-0 cursor-pointer';
+    } else {
+        btn.textContent = 'OFF';
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-[10px] font-mono-tech font-bold bg-white/10 text-slate-200 border border-white/15 active:scale-95 transition shrink-0 cursor-pointer';
+    }
+};
+
 let liveCaptureStream = null;
 let liveCaptureSource = null;
 
 async function toggleLivePitchCapture() {
+    // Jika berjalan di Android APK, gunakan Native AudioPlaybackCapture (menyadap audio internal YouTube langsung)
+    if (window.AndroidDSP && typeof window.AndroidDSP.toggleSystemPitchCapture === 'function') {
+        try {
+            window.AndroidDSP.setPitchSemitones(state.pitchSemitones);
+            window.AndroidDSP.toggleSystemPitchCapture();
+            return;
+        } catch (e) {}
+    }
+
+    // Fallback untuk browser desktop/web
     const btn = document.getElementById('livePitchCaptureBtn');
     if (liveCaptureStream) {
         liveCaptureStream.getTracks().forEach((t) => t.stop());

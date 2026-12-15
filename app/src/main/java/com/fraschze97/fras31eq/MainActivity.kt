@@ -2,12 +2,15 @@ package com.fraschze97.fras31eq
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.media.AudioManager
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -48,6 +51,13 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
+            dspService?.setCaptureStateListener { active ->
+                runOnUiThread {
+                    if (::webView.isInitialized) {
+                        webView.evaluateJavascript("if(window.onNativePitchCaptureState){window.onNativePitchCaptureState($active);}", null)
+                    }
+                }
+            }
             dspService?.initGlobalVisualizer()
             runOnUiThread {
                 if (::webView.isInitialized) {
@@ -58,8 +68,34 @@ class MainActivity : AppCompatActivity() {
 
         override fun onServiceDisconnected(name: ComponentName?) {
             dspService?.setRtaListener(null)
+            dspService?.setCaptureStateListener(null)
             dspService = null
             isServiceBound = false
+        }
+    }
+
+    private val mediaProjectionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            val serviceIntent = Intent(this, FrasDspService::class.java).apply {
+                action = FrasDspService.ACTION_START_PITCH_CAPTURE
+                putExtra(FrasDspService.EXTRA_RESULT_CODE, result.resultCode)
+                putExtra(FrasDspService.EXTRA_RESULT_DATA, result.data)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(serviceIntent)
+            } else {
+                startService(serviceIntent)
+            }
+            Toast.makeText(this, "YouTube Live Pitch Capture Aktif!", Toast.LENGTH_SHORT).show()
+        } else {
+            runOnUiThread {
+                if (::webView.isInitialized) {
+                    webView.evaluateJavascript("if(window.onNativePitchCaptureState){window.onNativePitchCaptureState(false);}", null)
+                }
+            }
+            Toast.makeText(this, "Izin tangkap audio sistem dibatalkan", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -248,6 +284,25 @@ class MainActivity : AppCompatActivity() {
         fun setPitchSemitones(semitones: Int) {
             runOnUiThread {
                 dspService?.updatePitchSemitones(semitones)
+            }
+        }
+
+        @JavascriptInterface
+        fun toggleSystemPitchCapture() {
+            runOnUiThread {
+                if (dspService?.isSystemPitchCaptureActive() == true) {
+                    val stopIntent = Intent(this@MainActivity, FrasDspService::class.java).apply {
+                        action = FrasDspService.ACTION_STOP_PITCH_CAPTURE
+                    }
+                    startService(stopIntent)
+                } else {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                        mediaProjectionLauncher.launch(mpm.createScreenCaptureIntent())
+                    } else {
+                        Toast.makeText(this@MainActivity, "Membutuhkan Android 10+ untuk tangkap audio YouTube", Toast.LENGTH_LONG).show()
+                    }
+                }
             }
         }
     }
