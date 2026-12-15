@@ -26,82 +26,44 @@ jobs:
         with:
           packages: 'ndk;26.3.11579264 cmake;3.22.1'
 
-      - name: Generate Clean AndroidManifest.xml
-        run: |
-          mkdir -p app/src/main
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
-              <application
-                  android:allowBackup="true"
-                  android:icon="@mipmap/ic_launcher"
-                  android:roundIcon="@mipmap/ic_launcher_round"
-                  android:label="Fras-31EQ Studio Pro"
-                  android:supportsRtl="true"
-                  android:theme="@style/Theme.Fras31EQ"
-                  android:hardwareAccelerated="true"
-                  android:usesCleartextTraffic="true">
-
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:screenOrientation="portrait"
-                      android:configChanges="orientation|screenSize|keyboardHidden">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-
-                  <service
-                      android:name=".FrasDspService"
-                      android:enabled="true"
-                      android:exported="false"
-                      android:foregroundServiceType="mediaPlayback|mediaProjection" />
-
-              </application>
-          </manifest>
-          EOF
-
-      - name: Prepare Consistent Release Keystore
+      - name: Prepare Persistent Release Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          mkdir -p "$RUNNER_TEMP/keystore"
-          KEYSTORE_PATH="$RUNNER_TEMP/keystore/fras31eq-release.jks"
+          mkdir -p app/keystore
+          KEYSTORE_PATH="$GITHUB_WORKSPACE/app/keystore/fras31eq-release.jks"
           STORE_PASS="${KEYSTORE_PASSWORD:-Fras31EqStudioPro2026!}"
           ALIAS_NAME="${KEY_ALIAS:-fras31eq_release_key}"
           KEY_PASS="${KEY_PASSWORD:-Fras31EqStudioPro2026!}"
 
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            echo "Loaded persistent keystore from GitHub Secrets."
+          elif [ -f "$KEYSTORE_PATH" ]; then
+            echo "Using committed persistent keystore from repository."
           else
-            # Buat keystore deterministik dengan identitas tetap untuk penandatanganan resmi
+            # Buat keystore tetap dengan tanggal mulai statis (-startdate) agar deterministik
             keytool -genkeypair -v \
               -keystore "$KEYSTORE_PATH" \
               -storetype JKS \
               -keyalg RSA \
               -keysize 2048 \
+              -startdate "2026/01/01 00:00:00" \
               -validity 10000 \
               -alias "$ALIAS_NAME" \
               -storepass "$STORE_PASS" \
               -keypass "$KEY_PASS" \
               -dname "CN=Fras-31EQ Studio Pro, OU=Audio DSP Engineering, O=fraschze97, L=Bandung, ST=West Java, C=ID"
+
+            echo "=================================================================="
+            echo "PENTING: Simpan KEYSTORE_BASE64 di bawah ini ke GitHub Secrets"
+            echo "agar tanda tangan APK tidak pernah berubah pada build berikutnya:"
+            base64 -w 0 "$KEYSTORE_PATH"
+            echo ""
+            echo "=================================================================="
           fi
 
           echo "KEYSTORE_FILE=$KEYSTORE_PATH" >> $GITHUB_ENV
@@ -121,14 +83,14 @@ jobs:
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
           RAW_APK="app/build/outputs/apk/release/app-release.apk"
-          SIGNED_APK="app/build/outputs/apk/release/Fras-31EQ-Studio-Pro-v3.2.0-Signed.apk"
+          SIGNED_APK="app/build/outputs/apk/release/Fras-31EQ-Studio-Pro-v3.2.${{ github.run_number }}-Signed.apk"
           cp "$RAW_APK" "$SIGNED_APK"
           echo "=== Verifying Embedded Native C++ .so Shared Libraries ==="
           unzip -l "$SIGNED_APK" | grep "libfras_dsp_native.so"
-          "$APKSIGNER" verify --verbose "$SIGNED_APK"
+          "$APKSIGNER" verify --verbose --print-certs "$SIGNED_APK"
 
       - name: Upload Official Signed APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Fras-31EQ-Studio-Pro-Official-Signed-APK
-          path: app/build/outputs/apk/release/Fras-31EQ-Studio-Pro-v3.2.0-Signed.apk
+          path: app/build/outputs/apk/release/Fras-31EQ-Studio-Pro-v3.2.${{ github.run_number }}-Signed.apk
