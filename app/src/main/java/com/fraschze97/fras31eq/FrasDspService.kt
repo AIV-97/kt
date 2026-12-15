@@ -23,7 +23,7 @@ import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
 import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
-import android.media.audiofx.Virtualizer
+import android.media.audiofx.PresetReverb
 import android.media.audiofx.Visualizer
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -69,13 +69,13 @@ class FrasDspService : Service() {
         val dynamicsProcessing: DynamicsProcessing? = null,
         val legacyEqualizer: Equalizer? = null,
         val legacyBassBoost: BassBoost? = null,
-        val legacyVirtualizer: Virtualizer? = null
+        val spatialReverb: PresetReverb? = null
     ) {
         fun release() {
             try { dynamicsProcessing?.release() } catch (_: Exception) {}
             try { legacyEqualizer?.release() } catch (_: Exception) {}
             try { legacyBassBoost?.release() } catch (_: Exception) {}
-            try { legacyVirtualizer?.release() } catch (_: Exception) {}
+            try { spatialReverb?.release() } catch (_: Exception) {}
         }
     }
 
@@ -613,21 +613,15 @@ class FrasDspService : Service() {
                 val dp = DynamicsProcessing(0, sessionId, config)
                 val effects = SessionEffects(dynamicsProcessing = dp)
                 sessionEffectsMap[sessionId] = effects
-                applyParametersToSession(effects)
-                return
-            } catch (_: Exception) {
-            }
-        }
-
-        // Fallback untuk Android 8.0 / 8.1
+        // Fallback untuk Android 8.0 / 8.1 (tanpa Virtualizer deprecated)
         try {
             val eq = Equalizer(0, sessionId)
             val bass = BassBoost(0, sessionId)
-            val virt = Virtualizer(0, sessionId)
+            val reverb = PresetReverb(0, sessionId)
             val effects = SessionEffects(
                 legacyEqualizer = eq,
                 legacyBassBoost = bass,
-                legacyVirtualizer = virt
+                spatialReverb = reverb
             )
             sessionEffectsMap[sessionId] = effects
             applyParametersToSession(effects)
@@ -641,11 +635,13 @@ class FrasDspService : Service() {
             try {
                 dp.enabled = dspEnabled
                 val eq = DynamicsProcessing.Eq(true, true, 31)
+                val stereoPresence = ((stereoWidthPercent - 100) / 50f) * 2.5f
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
                     val subBoost = if (freq <= 80f) (bassBoostPercent / 100f) * 6.5f else 0f
                     val airBoost = if (freq >= 5000f) (clarityPercent / 100f) * 6.5f else 0f
-                    val totalGain = (bandGains[i] + masterEqDb + subBoost + airBoost).coerceIn(-15f, 15f)
+                    val spatialAir = if (freq in 2500f..12500f) stereoPresence else 0f
+                    val totalGain = (bandGains[i] + masterEqDb + subBoost + airBoost + spatialAir).coerceIn(-15f, 15f)
                     val band = DynamicsProcessing.EqBand(true, freq, totalGain)
                     eq.setBand(i, band)
                 }
@@ -701,11 +697,15 @@ class FrasDspService : Service() {
                 }
             }
 
-            effects.legacyVirtualizer?.let { virt ->
-                virt.enabled = dspEnabled && stereoWidthPercent > 100
-                if (virt.strengthSupported) {
-                    val strength = ((stereoWidthPercent - 100) * 20).coerceIn(0, 1000)
-                    virt.setStrength(strength.toShort())
+            effects.spatialReverb?.let { rev ->
+                val wideEnabled = dspEnabled && stereoWidthPercent > 115
+                rev.enabled = wideEnabled
+                if (wideEnabled) {
+                    rev.preset = if (stereoWidthPercent >= 135) {
+                        PresetReverb.PRESET_MEDIUMHALL
+                    } else {
+                        PresetReverb.PRESET_SMALLROOM
+                    }
                 }
             }
         } catch (_: Exception) {
