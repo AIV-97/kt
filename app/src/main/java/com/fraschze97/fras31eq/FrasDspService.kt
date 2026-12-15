@@ -434,20 +434,8 @@ class FrasDspService : Service() {
     }
 
     private fun syncParamsToNativeEngine() {
-        if (!NativeDspEngine.isLoaded) return
-        NativeDspEngine.nativeUpdateParams(
-            dspEnabled,
-            limiterEnabled,
-            masterEqDb,
-            clarityPercent.toFloat(),
-            bassBoostPercent.toFloat(),
-            stereoWidthPercent.toFloat(),
-            pitchSemitones,
-            bandGains
-        )
+        syncNativeSoParameters()
     }
-
-    fun isNativeSoLoaded(): Boolean = NativeDspEngine.isLoaded
 
     fun getNativeEngineSignature(): String {
         return if (NativeDspEngine.isLoaded) {
