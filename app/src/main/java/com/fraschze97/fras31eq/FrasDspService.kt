@@ -613,6 +613,12 @@ class FrasDspService : Service() {
                 val dp = DynamicsProcessing(0, sessionId, config)
                 val effects = SessionEffects(dynamicsProcessing = dp)
                 sessionEffectsMap[sessionId] = effects
+                applyParametersToSession(effects)
+                return
+            } catch (_: Exception) {
+            }
+        }
+
         // Fallback untuk Android 8.0 / 8.1 (tanpa Virtualizer deprecated)
         try {
             val eq = Equalizer(0, sessionId)
