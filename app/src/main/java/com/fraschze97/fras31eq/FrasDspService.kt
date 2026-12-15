@@ -367,33 +367,33 @@ class FrasDspService : Service() {
                     eq.setBand(i, band)
                 }
                 dp.setPreEqAllChannelsTo(eq)
-                dp.setPostEqAllChannelsTo(eq)
-
-                // Hardware Multi-Band Compressor (Low Punch + High Presence)
+                // Hardware Multi-Band Compressor (Low Punch + High Presence) - 11 Parameter Resmi Android API
                 val mbc = DynamicsProcessing.Mbc(true, compRatio > 1.05f, 2)
                 val lowBand = DynamicsProcessing.MbcBand(
-                    true,
-                    250f,
-                    15f,
-                    120f,
-                    compRatio,
-                    compThresholdDb,
-                    6f,
-                    -24f,
-                    ampDriveDb * 0.5f,
-                    compMakeupDb
+                    true,               // enabled
+                    250f,               // cutoffFrequency (Hz)
+                    15f,                // attackTime (ms)
+                    120f,               // releaseTime (ms)
+                    compRatio,          // ratio
+                    compThresholdDb,    // threshold (dB)
+                    6f,                 // kneeWidth (dB)
+                    -90f,               // noiseGateThreshold (dB)
+                    1.0f,               // expanderRatio
+                    ampDriveDb * 0.5f,  // preGain (dB)
+                    compMakeupDb        // postGain (dB)
                 )
                 val highBand = DynamicsProcessing.MbcBand(
-                    true,
-                    20000f,
-                    10f,
-                    100f,
-                    compRatio,
-                    compThresholdDb + 2f,
-                    6f,
-                    -24f,
-                    ampDriveDb * 0.4f,
-                    compMakeupDb * 0.85f
+                    true,                   // enabled
+                    20000f,                 // cutoffFrequency (Hz)
+                    10f,                    // attackTime (ms)
+                    100f,                   // releaseTime (ms)
+                    compRatio,              // ratio
+                    compThresholdDb + 2f,   // threshold (dB)
+                    6f,                     // kneeWidth (dB)
+                    -90f,                   // noiseGateThreshold (dB)
+                    1.0f,                   // expanderRatio
+                    ampDriveDb * 0.4f,      // preGain (dB)
+                    compMakeupDb * 0.85f    // postGain (dB)
                 )
                 mbc.setBand(0, lowBand)
                 mbc.setBand(1, highBand)
