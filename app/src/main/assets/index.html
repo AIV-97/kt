@@ -87,6 +87,29 @@
             animation: floatMesh 16s ease-in-out infinite alternate;
         }
 
+        /* Custom Gallery Wallpaper Layer */
+        .wallpaper-layer {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 0;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.45s ease;
+        }
+
+        .wallpaper-dim-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(5, 7, 14, 0.58) 0%, rgba(5, 7, 14, 0.72) 50%, rgba(5, 7, 14, 0.85) 100%);
+            z-index: 0;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.45s ease;
+        }
+
         .orb-blue {
             width: 270px;
             height: 270px;
@@ -411,6 +434,10 @@
 <body>
 
 <div class="phone-shell" id="appShell">
+    <!-- Custom Gallery Wallpaper & Adaptive Glass Tint Layer -->
+    <div id="customWallpaperLayer" class="wallpaper-layer"></div>
+    <div id="customWallpaperOverlay" class="wallpaper-dim-overlay"></div>
+
     <!-- Ambient Liquid Glass Mesh Background -->
     <div class="ambient-orb orb-blue"></div>
     <div class="ambient-orb orb-magenta"></div>
@@ -813,7 +840,7 @@
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-2xl bg-[#5AC8FA]/20 border border-[#5AC8FA]/40 flex items-center justify-center text-[#5AC8FA] shrink-0">
-                            <i class="fa-solid fa-sparkles text-sm"></i>
+                            <i class="fa-solid fa-gem text-sm"></i>
                         </div>
                         <div>
                             <h3 class="text-[13px] font-bold text-white">Crystal Clarity Exciter</h3>
@@ -962,7 +989,7 @@
             </button>
 
             <button type="button" onclick="switchTab('fx', 2)" class="nav-tab-btn py-2 rounded-[22px] flex flex-col items-center justify-center gap-1 text-white/55">
-                <i class="fa-solid fa-sparkles text-sm"></i>
+                <i class="fa-solid fa-wand-sparkles text-sm"></i>
                 <span class="text-[10px] font-bold tracking-tight">Clarity & FX</span>
             </button>
 
@@ -1050,16 +1077,16 @@
     </div>
 
     <!-- Sheet Modal for Theme & Dynamic Color -->
-    <div id="themeAppModal" class="hidden fixed sm:absolute inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-center justify-center p-5">
-        <div class="liquid-glass w-full max-w-sm rounded-[32px] p-5 space-y-4">
-            <div class="flex items-center justify-between">
+    <div id="themeAppModal" class="hidden fixed sm:absolute inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="liquid-glass w-full max-w-sm max-h-[88vh] rounded-[32px] p-4 flex flex-col">
+            <div class="flex items-center justify-between shrink-0 pb-3 border-b border-white/10">
                 <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-[#BF5AF2]">
                         <i class="fa-solid fa-palette text-sm"></i>
                     </div>
                     <div>
-                        <h3 class="text-[15px] font-bold text-white">Tema & Dynamic Color</h3>
-                        <p class="text-[11px] text-white/55">Kustomisasi warna & reaksi audio real-time</p>
+                        <h3 class="text-[15px] font-bold text-white">Tema & Custom Wallpaper</h3>
+                        <p class="text-[11px] text-white/55">Palet studio, galeri HP & Dynamic Color</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeThemeModal()" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-white/80">
@@ -1067,83 +1094,179 @@
                 </button>
             </div>
 
-            <!-- Dynamic Color Toggle -->
-            <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-3 flex items-center justify-between gap-3">
-                <div>
-                    <div class="text-[12px] font-bold text-white flex items-center gap-1.5">
-                        <i class="fa-solid fa-wand-sparkles text-[#5AC8FA] text-[10px]"></i>
-                        <span>Dynamic Color Engine</span>
+            <div class="flex-1 overflow-y-auto no-scrollbar py-3 space-y-3.5">
+                <!-- Dynamic Color Toggle -->
+                <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-3 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-[12px] font-bold text-white flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-sparkles text-[#5AC8FA] text-[10px]"></i>
+                            <span>Dynamic Color Engine</span>
+                        </div>
+                        <p class="text-[10px] text-white/55 mt-0.5">Warna otomatis mengikuti preset & dentuman audio</p>
                     </div>
-                    <p class="text-[10px] text-white/55 mt-0.5">Warna otomatis mengikuti preset & dentuman audio</p>
+                    <label class="native-switch">
+                        <input type="checkbox" id="dynamicColorToggle" onchange="toggleDynamicColor(this.checked)">
+                        <span class="native-switch-slider"></span>
+                    </label>
                 </div>
-                <label class="native-switch">
-                    <input type="checkbox" id="dynamicColorToggle" onchange="toggleDynamicColor(this.checked)">
-                    <span class="native-switch-slider"></span>
-                </label>
+
+                <!-- Custom Gallery Wallpaper & Custom Color Studio -->
+                <div class="bg-white/[0.06] border border-white/14 rounded-2xl p-3 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[12px] font-bold text-white flex items-center gap-1.5">
+                            <i class="fa-solid fa-image text-[#5AC8FA] text-xs"></i>
+                            <span>Custom Tema & Wallpaper Galeri</span>
+                        </span>
+                        <button type="button" id="removeWallpaperBtn" onclick="clearCustomWallpaper()" class="hidden text-[10px] font-bold text-[#FF375F] px-2 py-0.5 rounded-full bg-[#FF375F]/15 border border-[#FF375F]/35">
+                            Hapus Foto
+                        </button>
+                    </div>
+
+                    <!-- Gallery Image Picker + Dim Slider -->
+                    <div class="flex items-center gap-2">
+                        <label class="flex-1 glass-pill spring-tap py-2 px-3 rounded-xl flex items-center justify-center gap-2 text-[11px] font-bold text-white cursor-pointer">
+                            <i class="fa-solid fa-photo-film text-[#5AC8FA] text-xs"></i>
+                            <span>Pilih Foto dari Galeri HP</span>
+                            <input type="file" id="wallpaperFileInput" accept="image/*" class="hidden" onchange="handleWallpaperUpload(event)">
+                        </label>
+                    </div>
+
+                    <!-- Wallpaper Dim/Blur Intensity -->
+                    <div id="wallpaperDimControl" class="hidden space-y-1 pt-1">
+                        <div class="flex justify-between text-[10px] text-white/65">
+                            <span>Kegelapan Latar (Kontras Teks)</span>
+                            <span id="wallpaperDimVal" class="font-mono-tech font-bold text-[#5AC8FA]">68%</span>
+                        </div>
+                        <input type="range" id="wallpaperDimSlider" min="25" max="90" value="68" class="glass-slider h-1.5" oninput="updateWallpaperDim(this.value)">
+                    </div>
+
+                    <!-- Custom Primary & Secondary Color Pickers -->
+                    <div class="grid grid-cols-2 gap-2 pt-1 border-t border-white/10">
+                        <label class="flex items-center justify-between bg-black/40 border border-white/12 rounded-xl px-2.5 py-2 cursor-pointer">
+                            <div>
+                                <div class="text-[10px] font-bold text-white">Warna Utama</div>
+                                <div id="customPrimaryHex" class="text-[9px] font-mono-tech text-white/55">#0A84FF</div>
+                            </div>
+                            <input type="color" id="customPrimaryPicker" value="#0A84FF" onchange="applyCustomUserPalette()" class="w-7 h-7 rounded-lg border-0 bg-transparent cursor-pointer">
+                        </label>
+
+                        <label class="flex items-center justify-between bg-black/40 border border-white/12 rounded-xl px-2.5 py-2 cursor-pointer">
+                            <div>
+                                <div class="text-[10px] font-bold text-white">Warna Aksen</div>
+                                <div id="customSecondaryHex" class="text-[9px] font-mono-tech text-white/55">#5AC8FA</div>
+                            </div>
+                            <input type="color" id="customSecondaryPicker" value="#5AC8FA" onchange="applyCustomUserPalette()" class="w-7 h-7 rounded-lg border-0 bg-transparent cursor-pointer">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Theme Swatches (9 Curated Studio Themes) -->
+                <div class="space-y-2">
+                    <span class="text-[11px] font-semibold text-white/70 px-1">Palet Warna Studio (9 Tema)</span>
+                    <div class="grid grid-cols-1 gap-2" id="themeOptionsList">
+                        <button type="button" onclick="applyAppTheme('ocean')" data-themekey="ocean" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-[#5AC8FA]/70 bg-white/10 text-left">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#0A84FF] to-[#5AC8FA] border border-white/40"></span>
+                                <div>
+                                    <div class="text-[12px] font-bold text-white">Liquid Ocean</div>
+                                    <div class="text-[10px] text-white/50">Biru Safir & Cyan Kristal</div>
+                                </div>
+                            </div>
+                            <i class="theme-check-icon fa-solid fa-circle-check text-[#5AC8FA] text-xs"></i>
+                        </button>
+
+                        <button type="button" onclick="applyAppTheme('nebula')" data-themekey="nebula" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-white/12 bg-white/[0.05] text-left">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#BF5AF2] to-[#FF375F] border border-white/40"></span>
+                                <div>
+                                    <div class="text-[12px] font-bold text-white">Royal Nebula</div>
+                                    <div class="text-[10px] text-white/50">Ungu Violet & Magenta</div>
+                                </div>
+                            </div>
+                            <i class="theme-check-icon fa-solid fa-circle-check text-[#BF5AF2] text-xs hidden"></i>
+                        </button>
+
+                        <button type="button" onclick="applyAppTheme('emerald')" data-themekey="emerald" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-white/12 bg-white/[0.05] text-left">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#30D158] to-[#FFD60A] border border-white/40"></span>
+                                <div>
+                                    <div class="text-[12px] font-bold text-white">Emerald Gold</div>
+                                    <div class="text-[10px] text-white/50">Hijau Zamrud & Emas Analog</div>
+                                </div>
+                            </div>
+                            <i class="theme-check-icon fa-solid fa-circle-check text-[#30D158] text-xs hidden"></i>
+                        </button>
+
+                        <button type="button" onclick="applyAppTheme('crimson')" data-themekey="crimson" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-white/12 bg-white/[0.05] text-left">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#FF375F] to-[#FF9F0A] border border-white/40"></span>
+                                <div>
+                                    <div class="text-[12px] font-bold text-white">Crimson Tube</div>
+                                    <div class="text-[10px] text-white/50">Merah Ruby & Hangat Tabung</div>
+                                </div>
+                            </div>
+                            <i class="theme-check-icon fa-solid fa-circle-check text-[#FF9F0A] text-xs hidden"></i>
+                        </button>
+
+                        <button type="button" onclick="applyAppTheme('cyberpunk')" data-themekey="cyberpunk" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-white/12 bg-white/[0.05] text-left">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#00F5D4] to-[#F72585] border border-white/40"></span>
+                                <div>
+                                    <div class="text-[12px] font-bold text-white">Cyberpunk Neon</div>
+                                    <div class="text-[10px] text-white/50">Toska Elektrik & Neon Pink</div>
+                                </div>
+                            </div>
+                            <i class="theme-check-icon fa-solid fa-circle-check text-[#00F5D4] text-xs hidden"></i>
+                        </button>
+
+                        <button type="button" onclick="applyAppTheme('sunset')" data-themekey="sunset" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-white/12 bg-white/[0.05] text-left">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#FF6B35] to-[#FFD166] border border-white/40"></span>
+                                <div>
+                                    <div class="text-[12px] font-bold text-white">Solar Sunset</div>
+                                    <div class="text-[10px] text-white/50">Oranye Senja & Kuning Hangat</div>
+                                </div>
+                            </div>
+                            <i class="theme-check-icon fa-solid fa-circle-check text-[#FFD166] text-xs hidden"></i>
+                        </button>
+
+                        <button type="button" onclick="applyAppTheme('arctic')" data-themekey="arctic" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-white/12 bg-white/[0.05] text-left">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#38BDF8] to-[#E0F2FE] border border-white/40"></span>
+                                <div>
+                                    <div class="text-[12px] font-bold text-white">Arctic Frost</div>
+                                    <div class="text-[10px] text-white/50">Biru Es Glasier & Putih Kristal</div>
+                                </div>
+                            </div>
+                            <i class="theme-check-icon fa-solid fa-circle-check text-[#38BDF8] text-xs hidden"></i>
+                        </button>
+
+                        <button type="button" onclick="applyAppTheme('sakura')" data-themekey="sakura" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-white/12 bg-white/[0.05] text-left">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#FB7185] to-[#FBCFE8] border border-white/40"></span>
+                                <div>
+                                    <div class="text-[12px] font-bold text-white">Sakura Bloom</div>
+                                    <div class="text-[10px] text-white/50">Merah Muda Sakura & Pastel</div>
+                                </div>
+                            </div>
+                            <i class="theme-check-icon fa-solid fa-circle-check text-[#FB7185] text-xs hidden"></i>
+                        </button>
+
+                        <button type="button" onclick="applyAppTheme('stealth')" data-themekey="stealth" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-white/12 bg-white/[0.05] text-left">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#8E8E93] to-[#F2F2F7] border border-white/40"></span>
+                                <div>
+                                    <div class="text-[12px] font-bold text-white">Obsidian Stealth</div>
+                                    <div class="text-[10px] text-white/50">Titanium Silver & Monokrom OLED</div>
+                                </div>
+                            </div>
+                            <i class="theme-check-icon fa-solid fa-circle-check text-white text-xs hidden"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
 
-            <!-- Theme Swatches -->
-            <div class="space-y-2">
-                <span class="text-[11px] font-semibold text-white/70 px-1">Pilih Palet Warna Studio</span>
-                <div class="grid grid-cols-1 gap-2" id="themeOptionsList">
-                    <button type="button" onclick="applyAppTheme('ocean')" data-themekey="ocean" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-[#5AC8FA]/70 bg-white/10 text-left">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#0A84FF] to-[#5AC8FA] border border-white/40"></span>
-                            <div>
-                                <div class="text-[12px] font-bold text-white">Liquid Ocean</div>
-                                <div class="text-[10px] text-white/50">Biru Safir & Cyan Kristal</div>
-                            </div>
-                        </div>
-                        <i class="theme-check-icon fa-solid fa-circle-check text-[#5AC8FA] text-xs"></i>
-                    </button>
-
-                    <button type="button" onclick="applyAppTheme('nebula')" data-themekey="nebula" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-white/12 bg-white/[0.05] text-left">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#BF5AF2] to-[#FF375F] border border-white/40"></span>
-                            <div>
-                                <div class="text-[12px] font-bold text-white">Royal Nebula</div>
-                                <div class="text-[10px] text-white/50">Ungu Violet & Magenta</div>
-                            </div>
-                        </div>
-                        <i class="theme-check-icon fa-solid fa-circle-check text-[#BF5AF2] text-xs hidden"></i>
-                    </button>
-
-                    <button type="button" onclick="applyAppTheme('emerald')" data-themekey="emerald" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-white/12 bg-white/[0.05] text-left">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#30D158] to-[#FFD60A] border border-white/40"></span>
-                            <div>
-                                <div class="text-[12px] font-bold text-white">Emerald Gold</div>
-                                <div class="text-[10px] text-white/50">Hijau Zamrud & Emas Analog</div>
-                            </div>
-                        </div>
-                        <i class="theme-check-icon fa-solid fa-circle-check text-[#30D158] text-xs hidden"></i>
-                    </button>
-
-                    <button type="button" onclick="applyAppTheme('crimson')" data-themekey="crimson" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-white/12 bg-white/[0.05] text-left">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#FF375F] to-[#FF9F0A] border border-white/40"></span>
-                            <div>
-                                <div class="text-[12px] font-bold text-white">Crimson Tube</div>
-                                <div class="text-[10px] text-white/50">Merah Ruby & Hangat Tabung</div>
-                            </div>
-                        </div>
-                        <i class="theme-check-icon fa-solid fa-circle-check text-[#FF9F0A] text-xs hidden"></i>
-                    </button>
-
-                    <button type="button" onclick="applyAppTheme('stealth')" data-themekey="stealth" class="theme-choice-btn spring-tap flex items-center justify-between p-2.5 rounded-2xl border border-white/12 bg-white/[0.05] text-left">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-[#8E8E93] to-[#F2F2F7] border border-white/40"></span>
-                            <div>
-                                <div class="text-[12px] font-bold text-white">Obsidian Stealth</div>
-                                <div class="text-[10px] text-white/50">Titanium Silver & Monokrom OLED</div>
-                            </div>
-                        </div>
-                        <i class="theme-check-icon fa-solid fa-circle-check text-white text-xs hidden"></i>
-                    </button>
-                </div>
-            </div>
-
-            <button type="button" onclick="closeThemeModal()" class="w-full py-2.5 rounded-2xl text-[13px] font-bold bg-[#0A84FF] text-white spring-tap">Terapkan Tema</button>
+            <button type="button" onclick="closeThemeModal()" class="w-full py-2.5 rounded-2xl text-[13px] font-bold bg-[#0A84FF] text-white spring-tap shrink-0 mt-1">Selesai & Terapkan</button>
         </div>
     </div>
 
@@ -1556,8 +1679,23 @@ const state = {
     isBatchUpdating: false,
     themeKey: localStorage.getItem('fras_dsp_theme') || 'ocean',
     dynamicColorEnabled: localStorage.getItem('fras_dsp_dynamic_color') === 'true',
+    customPrimary: localStorage.getItem('fras_custom_primary') || '#0A84FF',
+    customSecondary: localStorage.getItem('fras_custom_secondary') || '#5AC8FA',
+    customWallpaper: localStorage.getItem('fras_custom_wallpaper') || '',
+    wallpaperDim: parseInt(localStorage.getItem('fras_wallpaper_dim') || '68', 10),
     customPresets: JSON.parse(localStorage.getItem('aura_dsp_custom_presets') || '[]')
 };
+
+function hexToRgba(hex, alpha) {
+    const clean = hex.replace('#', '');
+    const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+    const num = parseInt(full, 16);
+    if (isNaN(num)) return `rgba(90, 200, 250, ${alpha})`;
+    const r = (num >> 16) & 255;
+    const g = (num >> 8) & 255;
+    const b = num & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
 
 const APP_THEMES = {
     ocean: {
@@ -1604,6 +1742,50 @@ const APP_THEMES = {
         rtaMid: 'rgba(255, 55, 95, 0.50)',
         rtaBot: 'rgba(255, 55, 95, 0.14)'
     },
+    cyberpunk: {
+        name: 'Cyberpunk Neon',
+        primary: '#00F5D4',
+        secondary: '#F72585',
+        glow1: '#00F5D4',
+        glow2: '#F72585',
+        glow3: '#7209B7',
+        rtaTop: 'rgba(247, 37, 133, 0.82)',
+        rtaMid: 'rgba(0, 245, 212, 0.48)',
+        rtaBot: 'rgba(114, 9, 183, 0.16)'
+    },
+    sunset: {
+        name: 'Solar Sunset',
+        primary: '#FF6B35',
+        secondary: '#FFD166',
+        glow1: '#FF6B35',
+        glow2: '#EF476F',
+        glow3: '#FFD166',
+        rtaTop: 'rgba(255, 209, 102, 0.82)',
+        rtaMid: 'rgba(255, 107, 53, 0.50)',
+        rtaBot: 'rgba(239, 71, 111, 0.15)'
+    },
+    arctic: {
+        name: 'Arctic Frost',
+        primary: '#38BDF8',
+        secondary: '#E0F2FE',
+        glow1: '#38BDF8',
+        glow2: '#818CF8',
+        glow3: '#BAE6FD',
+        rtaTop: 'rgba(224, 242, 254, 0.80)',
+        rtaMid: 'rgba(56, 189, 248, 0.48)',
+        rtaBot: 'rgba(129, 140, 248, 0.15)'
+    },
+    sakura: {
+        name: 'Sakura Bloom',
+        primary: '#FB7185',
+        secondary: '#FBCFE8',
+        glow1: '#FB7185',
+        glow2: '#E879F9',
+        glow3: '#FDA4AF',
+        rtaTop: 'rgba(251, 207, 232, 0.80)',
+        rtaMid: 'rgba(251, 113, 133, 0.50)',
+        rtaBot: 'rgba(232, 121, 249, 0.15)'
+    },
     stealth: {
         name: 'Obsidian Stealth',
         primary: '#AEAEB2',
@@ -1614,6 +1796,17 @@ const APP_THEMES = {
         rtaTop: 'rgba(242, 242, 247, 0.75)',
         rtaMid: 'rgba(174, 174, 178, 0.42)',
         rtaBot: 'rgba(99, 99, 102, 0.12)'
+    },
+    custom: {
+        name: 'Custom Studio',
+        primary: '#0A84FF',
+        secondary: '#5AC8FA',
+        glow1: '#0A84FF',
+        glow2: '#5AC8FA',
+        glow3: '#30D158',
+        rtaTop: 'rgba(90, 200, 250, 0.80)',
+        rtaMid: 'rgba(10, 132, 255, 0.48)',
+        rtaBot: 'rgba(10, 132, 255, 0.15)'
     }
 };
 
@@ -2962,7 +3155,19 @@ function closeAboutModal() {
 function openThemeModal() {
     const modal = document.getElementById('themeAppModal');
     const toggle = document.getElementById('dynamicColorToggle');
+    const pPicker = document.getElementById('customPrimaryPicker');
+    const sPicker = document.getElementById('customSecondaryPicker');
+    const pHex = document.getElementById('customPrimaryHex');
+    const sHex = document.getElementById('customSecondaryHex');
+    const dimSlider = document.getElementById('wallpaperDimSlider');
+
     if (toggle) toggle.checked = state.dynamicColorEnabled;
+    if (pPicker) pPicker.value = state.customPrimary;
+    if (sPicker) sPicker.value = state.customSecondary;
+    if (pHex) pHex.textContent = state.customPrimary.toUpperCase();
+    if (sHex) sHex.textContent = state.customSecondary.toUpperCase();
+    if (dimSlider) dimSlider.value = state.wallpaperDim;
+
     updateThemeModalSelection();
     if (modal) modal.classList.remove('hidden');
 }
@@ -2970,6 +3175,123 @@ function openThemeModal() {
 function closeThemeModal() {
     const modal = document.getElementById('themeAppModal');
     if (modal) modal.classList.add('hidden');
+}
+
+function syncCustomThemeObject() {
+    APP_THEMES.custom.primary = state.customPrimary;
+    APP_THEMES.custom.secondary = state.customSecondary;
+    APP_THEMES.custom.glow1 = state.customPrimary;
+    APP_THEMES.custom.glow2 = state.customSecondary;
+    APP_THEMES.custom.glow3 = state.customPrimary;
+    APP_THEMES.custom.rtaTop = hexToRgba(state.customSecondary, 0.82);
+    APP_THEMES.custom.rtaMid = hexToRgba(state.customPrimary, 0.50);
+    APP_THEMES.custom.rtaBot = hexToRgba(state.customPrimary, 0.15);
+}
+
+function applyCustomUserPalette() {
+    const pPicker = document.getElementById('customPrimaryPicker');
+    const sPicker = document.getElementById('customSecondaryPicker');
+    const pHex = document.getElementById('customPrimaryHex');
+    const sHex = document.getElementById('customSecondaryHex');
+
+    if (pPicker) state.customPrimary = pPicker.value;
+    if (sPicker) state.customSecondary = sPicker.value;
+    if (pHex) pHex.textContent = state.customPrimary.toUpperCase();
+    if (sHex) sHex.textContent = state.customSecondary.toUpperCase();
+
+    localStorage.setItem('fras_custom_primary', state.customPrimary);
+    localStorage.setItem('fras_custom_secondary', state.customSecondary);
+
+    syncCustomThemeObject();
+    applyAppTheme('custom', false);
+}
+
+function handleWallpaperUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+            // Kompresi ringan agar mulus & muat di localStorage WebView
+            const maxDim = 1080;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+                if (w > h) {
+                    h = Math.round((h * maxDim) / w);
+                    w = maxDim;
+                } else {
+                    w = Math.round((w * maxDim) / h);
+                    h = maxDim;
+                }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+            state.customWallpaper = dataUrl;
+            try {
+                localStorage.setItem('fras_custom_wallpaper', dataUrl);
+            } catch (_) {}
+
+            renderCustomWallpaper();
+            showToast('Wallpaper galeri diterapkan!');
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function updateWallpaperDim(val) {
+    state.wallpaperDim = parseInt(val, 10) || 68;
+    localStorage.setItem('fras_wallpaper_dim', state.wallpaperDim.toString());
+    const valEl = document.getElementById('wallpaperDimVal');
+    if (valEl) valEl.textContent = `${state.wallpaperDim}%`;
+    renderCustomWallpaper();
+}
+
+function clearCustomWallpaper() {
+    state.customWallpaper = '';
+    localStorage.removeItem('fras_custom_wallpaper');
+    renderCustomWallpaper();
+    showToast('Wallpaper galeri dihapus');
+}
+
+function renderCustomWallpaper() {
+    const layer = document.getElementById('customWallpaperLayer');
+    const overlay = document.getElementById('customWallpaperOverlay');
+    const removeBtn = document.getElementById('removeWallpaperBtn');
+    const dimControl = document.getElementById('wallpaperDimControl');
+    const dimVal = document.getElementById('wallpaperDimVal');
+
+    if (dimVal) dimVal.textContent = `${state.wallpaperDim}%`;
+
+    if (state.customWallpaper) {
+        if (layer) {
+            layer.style.backgroundImage = `url("${state.customWallpaper}")`;
+            layer.style.opacity = '1';
+        }
+        if (overlay) {
+            const alpha = (state.wallpaperDim / 100).toFixed(2);
+            overlay.style.background = `linear-gradient(180deg, rgba(5,7,14,${Math.max(0.25, alpha - 0.14).toFixed(2)}) 0%, rgba(5,7,14,${alpha}) 55%, rgba(5,7,14,${Math.min(0.95, parseFloat(alpha) + 0.12).toFixed(2)}) 100%)`;
+            overlay.style.opacity = '1';
+        }
+        if (removeBtn) removeBtn.classList.remove('hidden');
+        if (dimControl) dimControl.classList.remove('hidden');
+    } else {
+        if (layer) {
+            layer.style.backgroundImage = 'none';
+            layer.style.opacity = '0';
+        }
+        if (overlay) overlay.style.opacity = '0';
+        if (removeBtn) removeBtn.classList.add('hidden');
+        if (dimControl) dimControl.classList.add('hidden');
+    }
 }
 
 function updateThemeModalSelection() {
@@ -2989,6 +3311,7 @@ function updateThemeModalSelection() {
 }
 
 function applyAppTheme(themeKey, silent = false) {
+    if (themeKey === 'custom') syncCustomThemeObject();
     const theme = APP_THEMES[themeKey] || APP_THEMES.ocean;
     state.themeKey = themeKey;
     localStorage.setItem('fras_dsp_theme', themeKey);
@@ -3178,6 +3501,8 @@ function setupRtaCanvas() {
 window.addEventListener('DOMContentLoaded', () => {
     updateLiveClock();
     setInterval(updateLiveClock, 15000);
+    syncCustomThemeObject();
+    renderCustomWallpaper();
     applyAppTheme(state.themeKey, true);
     build31BandUI();
     setupMasterEqFader();
