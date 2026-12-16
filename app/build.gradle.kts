@@ -44,6 +44,8 @@ android {
                 storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "Fras31EqStudioPro2026!"
                 keyAlias = System.getenv("KEY_ALIAS") ?: "fras31eq_release_key"
                 keyPassword = System.getenv("KEY_PASSWORD") ?: "Fras31EqStudioPro2026!"
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
