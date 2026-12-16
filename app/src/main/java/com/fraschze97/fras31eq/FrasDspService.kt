@@ -363,124 +363,147 @@ class FrasDspService : Service() {
 
                 val eq = DynamicsProcessing.Eq(true, dspEnabled, 31)
                 val stereoPresence = ((stereoWidthPercent - 100) / 50f) * 1.5f
-                val tubeWarmthLow = (tubeWarmthPercent / 100f) * 1.5f
+                val warmthFactor = tubeWarmthPercent / 100f
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
-                    val subBoost = if (freq <= 80f) (bassBoostPercent / 100f) * 4.0f else 0f
-                    val warmthBoost = if (freq in 100f..350f) tubeWarmthLow else 0f
-                    val airBoost = if (freq >= 5000f) (clarityPercent / 100f) * 4.0f else 0f
-                    val spatialAir = if (freq in 2500f..12500f) stereoPresence else 0f
-                    val totalGain = (bandGains[i] + masterEqDb + unityCompensationDb + subBoost + warmthBoost + airBoost + spatialAir).coerceIn(-15f, 15f)
-                    val band = DynamicsProcessing.EqBand(true, freq, totalGain)
-                    eq.setBand(i, band)
+                    val extraLow = if (freq <= 85f) (bassBoostPercent / 100f) * 4.5f else 0f
+                    // Karakter harmonik Class-A Tube: menebalkan sub-body (60-100Hz), kehangatan tabung (120-350Hz), dan air silk (10kHz+)
+                    val tubeBody = when {
+                        freq in 50f..100f -> warmthFactor * 2.4f
+                        freq in 125f..350f -> warmthFactor * 3.0f
+                        freq in 2500f..5000f -> -warmthFactor * 0.8f
+                        freq >= 10000f -> warmthFactor * 2.0f
+                        else -> 0f
+                    }
+                    val extraHigh = if (freq >= 6300f) (clarityPercent / 100f) * 4.5f else 0f
+                    val extraSpace = if (freq in 2500f..10000f) stereoPresence else 0f
+                    val totalGain = (bandGains[i] + extraLow + tubeBody + extraHigh + extraSpace).coerceIn(-12f, 12f)
+                    eq.setBand(i, DynamicsProcessing.EqBand(true, freq, totalGain))
                 }
-                dp.setPreEqAllChannelsTo(eq)
-                dp.setPostEqAllChannelsTo(eq)
 
-                // Hardware Multi-Band Compressor (aktif hanya jika compRatio > 1.05f)
-                val compActive = dspEnabled && compRatio > 1.05f
-                val mbc = DynamicsProcessing.Mbc(true, compActive, 2)
-                val lowBand = DynamicsProcessing.MbcBand(
-                    true,               // enabled
-                    250f,               // cutoffFrequency (Hz)
-                    15f,                // attackTime (ms)
-                    120f,               // releaseTime (ms)
-                    compRatio,          // ratio
-                    compThresholdDb,    // threshold (dB)
-                    6f,                 // kneeWidth (dB)
-                    -90f,               // noiseGateThreshold (dB)
-                    1.0f,               // expanderRatio
-                    ampDriveDb * 0.35f, // preGain (dB)
-                    compMakeupDb * 0.5f // postGain (dB)
+                // Multi-Band Compressor (Band 0: Sub-Bass Punch, Band 1: Mid/High Clarity)
+                val mbc = DynamicsProcessing.Mbc(true, dspEnabled && compRatio > 1.05f, 2)
+                val band0 = DynamicsProcessing.MbcBand(
+                    true,
+                    180f,
+                    12f,
+                    110f,
+                    compRatio.coerceIn(1f, 12f),
+                    compThresholdDb.coerceIn(-36f, 0f),
+                    6f,
+                    0f,
+                    0f,
+                    compMakeupDb.coerceIn(0f, 6.0f),
+                    0f
                 )
-                val highBand = DynamicsProcessing.MbcBand(
-                    true,                   // enabled
-                    20000f,                 // cutoffFrequency (Hz)
-                    10f,                    // attackTime (ms)
-                    100f,                   // releaseTime (ms)
-                    compRatio,              // ratio
-                    compThresholdDb + 2f,   // threshold (dB)
-                    6f,                     // kneeWidth (dB)
-                    -90f,                   // noiseGateThreshold (dB)
-                    1.0f,                   // expanderRatio
-                    ampDriveDb * 0.3f,      // preGain (dB)
-                    compMakeupDb * 0.45f    // postGain (dB)
+                val band1 = DynamicsProcessing.MbcBand(
+                    true,
+                    20000f,
+                    8f,
+                    90f,
+                    (compRatio * 0.85f).coerceIn(1f, 10f),
+                    (compThresholdDb + 2f).coerceIn(-36f, 0f),
+                    6f,
+                    0f,
+                    0f,
+                    (compMakeupDb * 0.85f).coerceIn(0f, 5.0f),
+                    0f
                 )
-                mbc.setBand(0, lowBand)
-                mbc.setBand(1, highBand)
-                dp.setMbcAllChannelsTo(mbc)
+                mbc.setBand(0, band0)
+                mbc.setBand(1, band1)
 
+                // Brickwall Speaker Limiter (-1.0 dBFS Ceiling)
                 val limiter = DynamicsProcessing.Limiter(
                     true,
                     limiterEnabled,
                     0,
-                    2.0f,
-                    80.0f,
-                    20.0f,
-                    -1.5f,
+                    1.0f,
+                    60.0f,
+                    if (limiterEnabled) 20.0f else 1.0f,
+                    if (limiterEnabled) -1.0f else 0.0f,
                     0.0f
                 )
+
+                val effectivePreampDb = if (dspEnabled) {
+                    (masterEqDb + unityCompensationDb + (ampDriveDb * 0.75f)).coerceIn(-12f, 12f)
+                } else {
+                    0f
+                }
+
+                dp.setInputGainAllChannelsTo(effectivePreampDb)
+                dp.setPreEqAllChannelsTo(eq)
+                dp.setPostEqAllChannelsTo(eq)
+                dp.setMbcAllChannelsTo(mbc)
                 dp.setLimiterAllChannelsTo(limiter)
-                dp.enabled = dspEnabled
+                dp.enabled = true
+                return
             } catch (_: Exception) {
             }
-            return
         }
 
-        try {
-            effects.legacyEqualizer?.let { eq ->
+        effects.legacyEqualizer?.let { eq ->
+            try {
                 eq.enabled = dspEnabled
                 val numBands = eq.numberOfBands.toInt()
                 val range = eq.bandLevelRange
-                val minLevel = range[0]
-                val maxLevel = range[1]
+                val minLevel = range[0].toFloat()
+                val maxLevel = range[1].toFloat()
 
                 for (b in 0 until numBands) {
                     val centerHz = eq.getCenterFreq(b.toShort()) / 1000f
-                    var nearestIdx = 0
-                    var bestDiff = Float.MAX_VALUE
-                    for (i in ISO_FREQUENCIES.indices) {
-                        val diff = kotlin.math.abs(ISO_FREQUENCIES[i] - centerHz)
-                        if (diff < bestDiff) {
-                            bestDiff = diff
-                            nearestIdx = i
-                        }
+                    val mappedGainDb = findClosestIsoGain(centerHz) + (masterEqDb * 0.5f)
+                    val normalized = (mappedGainDb / 15f).coerceIn(-1f, 1f)
+                    val targetMb = if (normalized >= 0) {
+                        (normalized * maxLevel).toInt().toShort()
+                    } else {
+                        (-normalized * minLevel).toInt().toShort()
                     }
-                    val targetDb = (bandGains[nearestIdx] + masterEqDb + ampDriveDb * 0.4f).coerceIn(-12f, 12f)
-                    val millibels = (targetDb * 100).toInt().coerceIn(minLevel.toInt(), maxLevel.toInt())
-                    eq.setBandLevel(b.toShort(), millibels.toShort())
+                    eq.setBandLevel(b.toShort(), targetMb)
                 }
+            } catch (_: Exception) {
             }
+        }
 
-            effects.legacyBassBoost?.let { bb ->
-                bb.enabled = dspEnabled && bassBoostPercent > 0
-                if (bb.strengthSupported) {
-                    bb.setStrength((bassBoostPercent * 10).toShort())
+        effects.legacyBassBoost?.let { bass ->
+            try {
+                bass.enabled = dspEnabled && bassBoostPercent > 0
+                if (bass.strengthSupported) {
+                    bass.setStrength((bassBoostPercent * 10).coerceIn(0, 1000).toShort())
                 }
+            } catch (_: Exception) {
             }
+        }
 
-            effects.spatialReverb?.let { rev ->
-                val wideEnabled = dspEnabled && stereoWidthPercent > 115
-                rev.enabled = wideEnabled
-                if (wideEnabled) {
-                    rev.preset = if (stereoWidthPercent >= 135) {
-                        PresetReverb.PRESET_MEDIUMHALL
+        effects.spatialReverb?.let { reverb ->
+            try {
+                val widen = dspEnabled && stereoWidthPercent > 110
+                reverb.enabled = widen
+                if (widen) {
+                    reverb.preset = if (stereoWidthPercent > 130) {
+                        PresetReverb.PRESET_LARGEHALL
                     } else {
                         PresetReverb.PRESET_SMALLROOM
                     }
                 }
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
         }
     }
 
-    override fun onDestroy() {
-        try {
-            audioVisualizer?.enabled = false
-            audioVisualizer?.release()
-            audioVisualizer = null
-        } catch (_: Exception) {
+    private fun findClosestIsoGain(targetHz: Float): Float {
+        var bestIdx = 0
+        var minDiff = Float.MAX_VALUE
+        for (i in ISO_FREQUENCIES.indices) {
+            val diff = kotlin.math.abs(ISO_FREQUENCIES[i] - targetHz)
+            if (diff < minDiff) {
+                minDiff = diff
+                bestIdx = i
+            }
         }
+        return bandGains[bestIdx]
+    }
+
+    override fun onDestroy() {
         try {
             unregisterReceiver(sessionReceiver)
         } catch (_: Exception) {
@@ -488,6 +511,12 @@ class FrasDspService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && playbackCallback != null) {
             val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             audioManager.unregisterAudioPlaybackCallback(playbackCallback!!)
+        }
+        try {
+            audioVisualizer?.enabled = false
+            audioVisualizer?.release()
+            audioVisualizer = null
+        } catch (_: Exception) {
         }
         sessionEffectsMap.values.forEach { it.release() }
         sessionEffectsMap.clear()

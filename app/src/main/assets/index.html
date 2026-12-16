@@ -1894,18 +1894,21 @@ function updateLiveClock() {
 function makeTubeSaturationCurve(warmthPercent) {
     const samples = 44100;
     const curve = new Float32Array(samples);
-    const amount = (warmthPercent / 100) * 3.8;
-    if (amount <= 0.02) {
+    const w = warmthPercent / 100;
+    if (w <= 0.01) {
         for (let i = 0; i < samples; i++) {
             curve[i] = (i * 2) / samples - 1;
         }
         return curve;
     }
-    const norm = Math.tanh(1 + amount);
+    // Kurva saturasi tabung Class-A (harmonik ke-2 asimetris + kompresi puncak halus)
+    const drive = 1.0 + w * 4.2;
+    const norm = Math.tanh(drive);
     for (let i = 0; i < samples; i++) {
         const x = (i * 2) / samples - 1;
-        const asym = x + 0.06 * x * x;
-        curve[i] = Math.tanh(asym * (1 + amount)) / norm;
+        const asym = x + (0.18 * w) * (x * x - 0.15);
+        const saturated = Math.tanh(asym * drive) / norm;
+        curve[i] = x * (1 - w * 0.45) + saturated * (w * 0.65);
     }
     return curve;
 }
@@ -2690,14 +2693,26 @@ function applyMasteringProfile(profileKey) {
     });
 
     const profiles = {
-        STUDIO: { drive: 0.0, warmth: 25, thresh: -18, ratio: 2.5, makeup: 0.0, label: 'Hi-Fi Studio Master' },
-        TWS:    { drive: 1.0, warmth: 40, thresh: -20, ratio: 3.0, makeup: 0.5, label: 'TWS / IEM Spatial' },
-        CAR:    { drive: 1.5, warmth: 50, thresh: -22, ratio: 3.5, makeup: 1.0, label: 'Car Audio Punch' },
-        HOREG:  { drive: 2.5, warmth: 65, thresh: -24, ratio: 4.5, makeup: 1.5, label: 'Sound PA / Lapangan' }
+        STUDIO: { drive: 1.5, warmth: 35, thresh: -18, ratio: 2.5, makeup: 1.5, label: 'Hi-Fi Studio Master' },
+        TWS:    { drive: 3.0, warmth: 55, thresh: -22, ratio: 3.5, makeup: 2.5, label: 'TWS / IEM Spatial' },
+        CAR:    { drive: 4.5, warmth: 70, thresh: -24, ratio: 4.5, makeup: 3.5, label: 'Car Audio Punch' },
+        HOREG:  { drive: 6.5, warmth: 85, thresh: -28, ratio: 6.0, makeup: 5.0, label: 'Sound PA / Lapangan' }
     };
 
     const p = profiles[profileKey] || profiles.STUDIO;
     state.isBatchUpdating = true;
+
+    const ampToggle = document.getElementById('ampEnableToggle');
+    const compToggle = document.getElementById('compEnableToggle');
+    if (ampToggle && !state.ampEnabled) {
+        ampToggle.checked = true;
+        toggleAmpEnabled(true);
+    }
+    if (compToggle && !state.compEnabled) {
+        compToggle.checked = true;
+        toggleCompEnabled(true);
+    }
+
     const setSliderAndSync = (id, value, fn) => {
         const el = document.getElementById(id);
         if (el) el.value = value;
@@ -2712,7 +2727,7 @@ function applyMasteringProfile(profileKey) {
     state.isBatchUpdating = false;
 
     syncNativeAndroidDsp();
-    showToast(`Profil: ${p.label}`);
+    showToast(`Aktif: ${p.label}`);
 }
 
 function resetAmpAndComp() {
@@ -2723,8 +2738,20 @@ function resetAmpAndComp() {
     if (compToggle) compToggle.checked = false;
     toggleAmpEnabled(false);
     toggleCompEnabled(false);
+
+    const setSliderAndSync = (id, value, fn) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value;
+        fn(value);
+    };
+    setSliderAndSync('ampDriveSlider', 0, updateAmpDrive);
+    setSliderAndSync('tubeWarmthSlider', 25, updateTubeWarmth);
+    setSliderAndSync('compThreshSlider', -18, updateCompThreshold);
+    setSliderAndSync('compRatioSlider', 2.5, updateCompRatio);
+    setSliderAndSync('compMakeupSlider', 0, updateCompMakeup);
     state.isBatchUpdating = false;
-    applyMasteringProfile('STUDIO');
+
+    syncNativeAndroidDsp();
     showToast('Amp & Compressor OFF (Flat)');
 }
 
@@ -3260,9 +3287,9 @@ function setupRtaCanvas() {
             const target = targetSpectrum ? (targetSpectrum[i] || 0) : 0;
             const cur = smoothedRtaBins[i];
             if (target > cur) {
-                smoothedRtaBins[i] = cur + (target - cur) * 0.48; // Fast attack
+                smoothedRtaBins[i] = cur + (target - cur) * 0.48;
             } else {
-                smoothedRtaBins[i] = cur * 0.86; // Silky decay
+                smoothedRtaBins[i] = cur * 0.86;
             }
             if (smoothedRtaBins[i] > rtaPeakHoldBins[i]) {
                 rtaPeakHoldBins[i] = smoothedRtaBins[i];
@@ -3558,7 +3585,6 @@ function handleWallpaperUpload(event) {
     reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
-            // Compress/resize image to fit localStorage safely on mobile devices
             const maxDim = 1080;
             let w = img.width;
             let h = img.height;
