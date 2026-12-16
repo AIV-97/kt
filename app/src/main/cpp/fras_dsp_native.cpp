@@ -8,7 +8,7 @@
 // Konstanta standar matematika & ISO 31-Band Frequencies
 static constexpr double PI = 3.14159265358979323846;
 static constexpr int NUM_BANDS = 31;
-static constexpr double ISO_FREQUENCIES[NUM_BANDS] = {
+static constexpr double ISO_FREQS[NUM_BANDS] = {
     20.0, 25.0, 31.5, 40.0, 50.0, 63.0, 80.0, 100.0, 125.0, 160.0,
     200.0, 250.0, 315.0, 400.0, 500.0, 630.0, 800.0, 1000.0, 1250.0, 1600.0,
     2000.0, 2500.0, 3150.0, 4000.0, 5000.0, 6300.0, 8000.0, 10000.0, 12500.0, 16000.0, 20000.0
@@ -28,7 +28,7 @@ struct StereoBiquad {
     }
 
     void setPeaking(double sampleRate, double freq, double q, double gainDb) {
-        if (freq >= sampleRate * 0.49) {
+        if (freq >= sampleRate * 0.49 || std::abs(gainDb) < 0.01) {
             b0 = 1.0; b1 = 0.0; b2 = 0.0; a1 = 0.0; a2 = 0.0;
             return;
         }
@@ -47,6 +47,10 @@ struct StereoBiquad {
     }
 
     void setLowShelf(double sampleRate, double freq, double slope, double gainDb) {
+        if (std::abs(gainDb) < 0.01) {
+            b0 = 1.0; b1 = 0.0; b2 = 0.0; a1 = 0.0; a2 = 0.0;
+            return;
+        }
         const double A = std::pow(10.0, gainDb / 40.0);
         const double w0 = 2.0 * PI * freq / sampleRate;
         const double cosW0 = std::cos(w0);
@@ -63,8 +67,13 @@ struct StereoBiquad {
     }
 
     void setHighShelf(double sampleRate, double freq, double slope, double gainDb) {
+        if (std::abs(gainDb) < 0.01) {
+            b0 = 1.0; b1 = 0.0; b2 = 0.0; a1 = 0.0; a2 = 0.0;
+            return;
+        }
+        const double clampedFreq = std::min(freq, sampleRate * 0.45);
         const double A = std::pow(10.0, gainDb / 40.0);
-        const double w0 = 2.0 * PI * freq / sampleRate;
+        const double w0 = 2.0 * PI * clampedFreq / sampleRate;
         const double cosW0 = std::cos(w0);
         const double sinW0 = std::sin(w0);
         const double alpha = sinW0 / 2.0 * std::sqrt((A + 1.0 / A) * (1.0 / slope - 1.0) + 2.0);
@@ -92,23 +101,27 @@ struct StereoBiquad {
 };
 
 /**
- * Class-A Vacuum Tube Harmonic Saturator
- * Menambahkan harmonik ke-2 dan ke-3 yang hangat pada musik tipis/datar.
+ * Class-A Vacuum Tube Harmonic Saturator (Kalibrasi Triode Transparan)
+ * Menambahkan harmonik ke-2 yang hangat tanpa distorsi pecah atau mendem.
  */
 class TubeHarmonicAmplifier {
 public:
     inline void processStereo(double& L, double& R, double driveLinear, double warmthPct) const {
         L *= driveLinear;
         R *= driveLinear;
-        if (warmthPct <= 0.1) return;
+        if (warmthPct <= 0.5) return;
 
-        const double drive = 1.0 + (warmthPct / 100.0) * 4.5;
+        const double w = warmthPct / 100.0;
+        const double drive = 1.0 + w * 1.45;
         const double norm = 1.0 / std::tanh(drive);
-        const double wet = (warmthPct / 100.0) * 0.65;
-        const double dry = 1.0 - (warmthPct / 100.0) * 0.45;
+        const double wet = w * 0.32;
+        const double dry = 1.0 - w * 0.30;
 
-        const double satL = std::tanh(L * drive + 0.08 * L * L) * norm;
-        const double satR = std::tanh(R * drive + 0.08 * R * R) * norm;
+        const double asymL = L + (0.08 * w) * (L * L);
+        const double asymR = R + (0.08 * w) * (R * R);
+
+        const double satL = std::tanh(asymL * drive) * norm;
+        const double satR = std::tanh(asymR * drive) * norm;
 
         L = L * dry + satL * wet;
         R = R * dry + satR * wet;
@@ -116,15 +129,16 @@ public:
 };
 
 /**
- * Pro Mastering Punch Compressor (RMS/Peak Envelope + Makeup Gain)
+ * Pro Mastering Punch Compressor (Soft-Knee + Anti-Tremolo Envelope)
+ * Menggunakan Attack 35ms & Release 280ms agar musik YouTube/Streaming tidak berdenyut.
  */
 class MasteringCompressor {
 public:
     void init(double sr) {
         sampleRate = sr;
         envDb = -96.0;
-        attackCoeff = std::exp(-1.0 / (0.015 * sr));
-        releaseCoeff = std::exp(-1.0 / (0.140 * sr));
+        attackCoeff = std::exp(-1.0 / (0.035 * sr));
+        releaseCoeff = std::exp(-1.0 / (0.280 * sr));
     }
 
     inline void processStereo(double& L, double& R, double thresholdDb, double ratio, double makeupLinear) {
@@ -134,6 +148,7 @@ public:
             return;
         }
 
+        const double safeRatio = std::min(ratio, 4.5);
         const double peak = std::max(std::abs(L), std::abs(R)) + 1e-12;
         const double inDb = 20.0 * std::log10(peak);
 
@@ -143,9 +158,19 @@ public:
             envDb = releaseCoeff * envDb + (1.0 - releaseCoeff) * inDb;
         }
 
+        // Soft-Knee 10 dB untuk mencegah pumping/tremolo mendadak pada threshold
+        constexpr double kneeWidth = 10.0;
+        const double halfKnee = kneeWidth * 0.5;
+        const double diff = envDb - thresholdDb;
+
         double gainReductionDb = 0.0;
-        if (envDb > thresholdDb) {
-            gainReductionDb = (thresholdDb - envDb) * (1.0 - 1.0 / ratio);
+        if (diff <= -halfKnee) {
+            gainReductionDb = 0.0;
+        } else if (diff >= halfKnee) {
+            gainReductionDb = -diff * (1.0 - 1.0 / safeRatio);
+        } else {
+            const double kneeFactor = (diff + halfKnee);
+            gainReductionDb = -(1.0 - 1.0 / safeRatio) * (kneeFactor * kneeFactor) / (2.0 * kneeWidth);
         }
 
         const double gainLinear = std::pow(10.0, gainReductionDb / 20.0) * makeupLinear;
@@ -168,8 +193,8 @@ public:
     void init(double sr) {
         sampleRate = sr;
         envelope = 0.0;
-        attackCoeff = std::exp(-1.0 / (0.0015 * sr));
-        releaseCoeff = std::exp(-1.0 / (0.085 * sr));
+        attackCoeff = std::exp(-1.0 / (0.002 * sr));
+        releaseCoeff = std::exp(-1.0 / (0.140 * sr));
     }
 
     inline void processStereo(double& L, double& R, bool enabled) {
@@ -216,11 +241,11 @@ struct FrasDspContext {
 
     double masterPreampLinear = 1.0;
     double sideWidthFactor = 1.0;
-    double ampDriveLinear = 1.2589;
-    double tubeWarmthPct = 35.0;
-    double compThresholdDb = -16.0;
-    double compRatio = 3.5;
-    double compMakeupLinear = 1.3335;
+    double ampDriveLinear = 1.0;
+    double tubeWarmthPct = 25.0;
+    double compThresholdDb = -14.0;
+    double compRatio = 2.0;
+    double compMakeupLinear = 1.0;
 
     TubeHarmonicAmplifier tubeAmp;
     StereoBiquad eqBands[NUM_BANDS];
@@ -234,7 +259,7 @@ struct FrasDspContext {
         sampleRate = static_cast<double>(std::clamp(sr, 22050, 192000));
         for (int i = 0; i < NUM_BANDS; ++i) {
             eqBands[i].reset();
-            eqBands[i].setPeaking(sampleRate, ISO_FREQUENCIES[i], 4.32, 0.0);
+            eqBands[i].setPeaking(sampleRate, ISO_FREQS[i], 4.32, 0.0);
         }
         bassShelf.reset();
         bassShelf.setLowShelf(sampleRate, 65.0, 0.707, 0.0);
@@ -266,24 +291,24 @@ struct FrasDspContext {
         masterPreampLinear = std::pow(10.0, clampedMaster / 20.0);
         sideWidthFactor = std::clamp(static_cast<double>(widthPct) / 100.0, 0.0, 1.5);
 
-        const double clampedDrive = std::clamp(static_cast<double>(ampDriveDb), 0.0, 12.0);
+        const double clampedDrive = std::clamp(static_cast<double>(ampDriveDb), 0.0, 6.0);
         ampDriveLinear = std::pow(10.0, clampedDrive / 20.0);
         tubeWarmthPct = std::clamp(static_cast<double>(tubeWarmth), 0.0, 100.0);
 
-        compThresholdDb = std::clamp(static_cast<double>(compThresh), -36.0, 0.0);
-        compRatio = std::clamp(static_cast<double>(compRat), 1.0, 12.0);
-        const double clampedMakeup = std::clamp(static_cast<double>(compMakeup), 0.0, 10.0);
+        compThresholdDb = std::clamp(static_cast<double>(compThresh), -26.0, 0.0);
+        compRatio = std::clamp(static_cast<double>(compRat), 1.0, 6.0);
+        const double clampedMakeup = std::clamp(static_cast<double>(compMakeup), 0.0, 4.0);
         compMakeupLinear = std::pow(10.0, clampedMakeup / 20.0);
 
         for (int i = 0; i < NUM_BANDS; ++i) {
             double g = std::clamp(static_cast<double>(bands31[i]), -12.0, 12.0);
-            eqBands[i].setPeaking(sampleRate, ISO_FREQUENCIES[i], 4.32, g);
+            eqBands[i].setPeaking(sampleRate, ISO_FREQS[i], 4.32, g);
         }
 
-        const double bassGainDb = (std::clamp(static_cast<double>(bassPct), 0.0, 100.0) / 100.0) * 8.0;
+        const double bassGainDb = (std::clamp(static_cast<double>(bassPct), 0.0, 100.0) / 100.0) * 4.5;
         bassShelf.setLowShelf(sampleRate, 65.0, 0.707, bassGainDb);
 
-        const double clarityGainDb = (std::clamp(static_cast<double>(clarityPct), 0.0, 100.0) / 100.0) * 8.5;
+        const double clarityGainDb = (std::clamp(static_cast<double>(clarityPct), 0.0, 100.0) / 100.0) * 4.5;
         clarityShelf.setHighShelf(sampleRate, 6500.0, 0.707, clarityGainDb);
     }
 };
@@ -424,7 +449,7 @@ Java_com_fraschze97_fras31eq_NativeDspEngine_nativeGetEngineInfo(
     JNIEnv* env,
     jobject /*thiz*/
 ) {
-    return env->NewStringUTF("Fras-31EQ C++17 64-Bit Float Native DSP Engine (Tube Amp + 31-Band ISO + Mastering Compressor + Brickwall Limiter)");
+    return env->NewStringUTF("Fras-31EQ C++17 64-Bit Float Native DSP Engine (Tube Amp + 31-Band ISO + Soft-Knee Mastering Compressor + Brickwall Limiter)");
 }
 
 } // extern "C"

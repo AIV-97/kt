@@ -308,6 +308,10 @@ class FrasDspService : Service() {
     }
 
     private fun attachEffectsToSession(sessionId: Int) {
+        // Hindari pemrosesan ganda (double-stacking) jika global session 0 sudah aktif pada Android P+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && sessionId != 0 && sessionEffectsMap.containsKey(0)) {
+            return
+        }
         if (sessionEffectsMap.containsKey(sessionId)) return
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -358,81 +362,90 @@ class FrasDspService : Service() {
                     if (g > 0f) positiveSum += g
                 }
                 val avgBoost = positiveSum / 31f
-                val fxTrim = ((bassBoostPercent / 100f) * 1.4f) + ((clarityPercent / 100f) * 1.2f)
-                val unityCompensationDb = -minOf(6.0f, avgBoost * 0.65f + fxTrim)
+                val fxTrim = ((bassBoostPercent / 100f) * 1.2f) + ((clarityPercent / 100f) * 1.0f)
+                val unityCompensationDb = -minOf(5.5f, avgBoost * 0.60f + fxTrim)
 
+                // Gunakan PreEq saja (PostEq dimatikan) agar gain 31-Band EQ tidak berlipat ganda 2x
                 val eq = DynamicsProcessing.Eq(true, dspEnabled, 31)
-                val stereoPresence = ((stereoWidthPercent - 100) / 50f) * 1.5f
+                val postEqFlat = DynamicsProcessing.Eq(true, false, 31)
+                val stereoPresence = ((stereoWidthPercent - 100) / 50f) * 1.2f
                 val warmthFactor = tubeWarmthPercent / 100f
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
-                    val extraLow = if (freq <= 85f) (bassBoostPercent / 100f) * 4.5f else 0f
-                    // Karakter harmonik Class-A Tube: menebalkan sub-body (60-100Hz), kehangatan tabung (120-350Hz), dan air silk (10kHz+)
+                    val extraLow = if (freq <= 80f) (bassBoostPercent / 100f) * 3.8f else 0f
+                    // Kurva Class-A Triode Tube yang bersih: sub-warmth halus tanpa mendem di 200-350Hz
                     val tubeBody = when {
-                        freq in 50f..100f -> warmthFactor * 2.4f
-                        freq in 125f..350f -> warmthFactor * 3.0f
-                        freq in 2500f..5000f -> -warmthFactor * 0.8f
-                        freq >= 10000f -> warmthFactor * 2.0f
+                        freq in 40f..80f -> warmthFactor * 1.6f
+                        freq in 100f..160f -> warmthFactor * 1.1f
+                        freq in 250f..400f -> -warmthFactor * 0.6f
+                        freq in 2500f..4000f -> -warmthFactor * 0.5f
+                        freq in 8000f..16000f -> warmthFactor * 1.5f
                         else -> 0f
                     }
-                    val extraHigh = if (freq >= 6300f) (clarityPercent / 100f) * 4.5f else 0f
-                    val extraSpace = if (freq in 2500f..10000f) stereoPresence else 0f
+                    val extraHigh = if (freq >= 6300f) (clarityPercent / 100f) * 3.8f else 0f
+                    val extraSpace = if (freq in 3150f..10000f) stereoPresence else 0f
                     val totalGain = (bandGains[i] + extraLow + tubeBody + extraHigh + extraSpace).coerceIn(-12f, 12f)
                     eq.setBand(i, DynamicsProcessing.EqBand(true, freq, totalGain))
                 }
 
-                // Multi-Band Compressor (Band 0: Sub-Bass Punch, Band 1: Mid/High Clarity)
-                val mbc = DynamicsProcessing.Mbc(true, dspEnabled && compRatio > 1.05f, 2)
+                // Multi-Band Mastering Compressor (Anti-Tremolo / Anti-Pumping untuk YouTube & Streaming)
+                // Menggunakan Attack lambat (35-45ms) agar transien kick lolos & Release halus (280-340ms) agar tidak berdenyut
+                val compActive = dspEnabled && compRatio > 1.05f
+                val mbc = DynamicsProcessing.Mbc(true, compActive, 2)
+                val safeThreshold = compThresholdDb.coerceIn(-24f, -4f)
+                val safeRatio = compRatio.coerceIn(1f, 4.5f)
+                val safeMakeup = compMakeupDb.coerceIn(0f, 3.5f)
+
                 val band0 = DynamicsProcessing.MbcBand(
                     true,
-                    180f,
-                    12f,
-                    110f,
-                    compRatio.coerceIn(1f, 12f),
-                    compThresholdDb.coerceIn(-36f, 0f),
-                    6f,
-                    0f,
-                    0f,
-                    compMakeupDb.coerceIn(0f, 6.0f),
-                    0f
+                    160f,           // Crossover Sub & Low-Bass
+                    42.0f,          // Attack 42ms: membiarkan pukulan kick lewat tanpa tercekik
+                    320.0f,         // Release 320ms: pemulihan halus tanpa efek tremolo/pumping
+                    safeRatio,
+                    safeThreshold,
+                    10.0f,          // Soft Knee 10dB untuk transisi transparan
+                    0.0f,
+                    0.0f,
+                    safeMakeup,
+                    0.0f
                 )
                 val band1 = DynamicsProcessing.MbcBand(
                     true,
-                    20000f,
-                    8f,
-                    90f,
-                    (compRatio * 0.85f).coerceIn(1f, 10f),
-                    (compThresholdDb + 2f).coerceIn(-36f, 0f),
-                    6f,
-                    0f,
-                    0f,
-                    (compMakeupDb * 0.85f).coerceIn(0f, 5.0f),
-                    0f
+                    20000f,         // Crossover Mid & High (Vokal & Instrumen terpisah dari pompaan bass)
+                    32.0f,          // Attack 32ms
+                    260.0f,         // Release 260ms
+                    (1.0f + (safeRatio - 1.0f) * 0.65f).coerceIn(1f, 3.5f),
+                    (safeThreshold + 3.0f).coerceIn(-22f, -2f),
+                    10.0f,
+                    0.0f,
+                    0.0f,
+                    (safeMakeup * 0.75f).coerceIn(0f, 2.5f),
+                    0.0f
                 )
                 mbc.setBand(0, band0)
                 mbc.setBand(1, band1)
 
-                // Brickwall Speaker Limiter (-1.0 dBFS Ceiling)
+                // Brickwall Speaker Limiter (-1.0 dBFS Ceiling dengan Release halus)
                 val limiter = DynamicsProcessing.Limiter(
                     true,
                     limiterEnabled,
                     0,
-                    1.0f,
-                    60.0f,
-                    if (limiterEnabled) 20.0f else 1.0f,
+                    2.5f,
+                    140.0f,
+                    if (limiterEnabled) 12.0f else 1.0f,
                     if (limiterEnabled) -1.0f else 0.0f,
                     0.0f
                 )
 
                 val effectivePreampDb = if (dspEnabled) {
-                    (masterEqDb + unityCompensationDb + (ampDriveDb * 0.75f)).coerceIn(-12f, 12f)
+                    (masterEqDb + unityCompensationDb + (ampDriveDb * 0.45f)).coerceIn(-12f, 8f)
                 } else {
                     0f
                 }
 
                 dp.setInputGainAllChannelsTo(effectivePreampDb)
                 dp.setPreEqAllChannelsTo(eq)
-                dp.setPostEqAllChannelsTo(eq)
+                dp.setPostEqAllChannelsTo(postEqFlat)
                 dp.setMbcAllChannelsTo(mbc)
                 dp.setLimiterAllChannelsTo(limiter)
                 dp.enabled = true

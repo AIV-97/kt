@@ -770,7 +770,7 @@
                             <span class="text-[12px] font-semibold text-white/85">Preamp Input Drive</span>
                             <span id="ampDriveVal" class="font-mono-tech text-[12px] font-bold text-[#FFD60A]">+0.0 dB</span>
                         </div>
-                        <input type="range" id="ampDriveSlider" min="0" max="8" step="0.5" value="0" class="glass-slider" oninput="updateAmpDrive(this.value)">
+                        <input type="range" id="ampDriveSlider" min="0" max="6" step="0.5" value="0" class="glass-slider" oninput="updateAmpDrive(this.value)">
                     </div>
 
                     <!-- Vacuum Tube Harmonic Warmth (0% to 100%) -->
@@ -819,31 +819,31 @@
                         </div>
                     </div>
 
-                    <!-- Threshold (-36 dB to 0 dB) -->
+                    <!-- Threshold (-26 dB to -4 dB) -->
                     <div class="space-y-1.5">
                         <div class="flex justify-between items-center">
                             <span class="text-[12px] font-semibold text-white/85">Threshold</span>
-                            <span id="compThreshVal" class="font-mono-tech text-[12px] font-bold text-[#5AC8FA]">-18.0 dB</span>
+                            <span id="compThreshVal" class="font-mono-tech text-[12px] font-bold text-[#5AC8FA]">-14.0 dB</span>
                         </div>
-                        <input type="range" id="compThreshSlider" min="-36" max="0" step="1" value="-18" class="glass-slider" oninput="updateCompThreshold(this.value)">
+                        <input type="range" id="compThreshSlider" min="-26" max="-4" step="1" value="-14" class="glass-slider" oninput="updateCompThreshold(this.value)">
                     </div>
 
-                    <!-- Compression Ratio (1:1 to 12:1) -->
+                    <!-- Compression Ratio (1:1 to 6:1) -->
                     <div class="space-y-1.5">
                         <div class="flex justify-between items-center">
                             <span class="text-[12px] font-semibold text-white/85">Punch Ratio</span>
-                            <span id="compRatioVal" class="font-mono-tech text-[12px] font-bold text-[#BF5AF2]">2.5 : 1</span>
+                            <span id="compRatioVal" class="font-mono-tech text-[12px] font-bold text-[#BF5AF2]">2.0 : 1</span>
                         </div>
-                        <input type="range" id="compRatioSlider" min="1" max="12" step="0.5" value="2.5" class="glass-slider" oninput="updateCompRatio(this.value)">
+                        <input type="range" id="compRatioSlider" min="1" max="6" step="0.5" value="2.0" class="glass-slider" oninput="updateCompRatio(this.value)">
                     </div>
 
-                    <!-- Auto Makeup Gain (0 dB to +6 dB) -->
+                    <!-- Auto Makeup Gain (0 dB to +4 dB) -->
                     <div class="space-y-1.5">
                         <div class="flex justify-between items-center">
                             <span class="text-[12px] font-semibold text-white/85">Makeup Gain (Unity Compensation)</span>
                             <span id="compMakeupVal" class="font-mono-tech text-[12px] font-bold text-[#30D158]">+0.0 dB</span>
                         </div>
-                        <input type="range" id="compMakeupSlider" min="0" max="6" step="0.5" value="0" class="glass-slider" oninput="updateCompMakeup(this.value)">
+                        <input type="range" id="compMakeupSlider" min="0" max="4" step="0.5" value="0" class="glass-slider" oninput="updateCompMakeup(this.value)">
                     </div>
                 </div>
             </div>
@@ -1679,8 +1679,8 @@ const state = {
     masterEqGain: 0,
     ampDriveDb: 0.0,
     tubeWarmth: 25,
-    compThresholdDb: -18.0,
-    compRatio: 2.5,
+    compThresholdDb: -14.0,
+    compRatio: 2.0,
     compMakeupDb: 0.0,
     clarity: 20,
     bassBoost: 15,
@@ -1901,14 +1901,14 @@ function makeTubeSaturationCurve(warmthPercent) {
         }
         return curve;
     }
-    // Kurva saturasi tabung Class-A (harmonik ke-2 asimetris + kompresi puncak halus)
-    const drive = 1.0 + w * 4.2;
+    // Kurva saturasi triode Class-A yang transparan (harmonik ke-2 lembut tanpa distorsi pecah)
+    const drive = 1.0 + w * 1.45;
     const norm = Math.tanh(drive);
     for (let i = 0; i < samples; i++) {
         const x = (i * 2) / samples - 1;
-        const asym = x + (0.18 * w) * (x * x - 0.15);
+        const asym = x + (0.08 * w) * (x * x);
         const saturated = Math.tanh(asym * drive) / norm;
-        curve[i] = x * (1 - w * 0.45) + saturated * (w * 0.65);
+        curve[i] = x * (1 - w * 0.30) + saturated * (w * 0.32);
     }
     return curve;
 }
@@ -2005,10 +2005,10 @@ function initAudioEngine() {
     // 5. Pro Mastering Punch Compressor + Makeup Gain (Bypassable via state.compEnabled)
     punchCompressorNode = audioCtx.createDynamicsCompressor();
     punchCompressorNode.threshold.value = state.compEnabled ? state.compThresholdDb : 0;
-    punchCompressorNode.knee.value = 6;
+    punchCompressorNode.knee.value = 10;
     punchCompressorNode.ratio.value = state.compEnabled ? state.compRatio : 1;
-    punchCompressorNode.attack.value = 0.015;
-    punchCompressorNode.release.value = 0.14;
+    punchCompressorNode.attack.value = 0.035;
+    punchCompressorNode.release.value = 0.28;
 
     compMakeupNode = audioCtx.createGain();
     compMakeupNode.gain.value = state.compEnabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0;
@@ -2692,15 +2692,39 @@ function applyMasteringProfile(profileKey) {
         }
     });
 
+    // Kalibrasi akustik spesifik perangkat + tuning Tube Amp & Compressor anti-pumping
     const profiles = {
-        STUDIO: { drive: 1.5, warmth: 35, thresh: -18, ratio: 2.5, makeup: 1.5, label: 'Hi-Fi Studio Master' },
-        TWS:    { drive: 3.0, warmth: 55, thresh: -22, ratio: 3.5, makeup: 2.5, label: 'TWS / IEM Spatial' },
-        CAR:    { drive: 4.5, warmth: 70, thresh: -24, ratio: 4.5, makeup: 3.5, label: 'Car Audio Punch' },
-        HOREG:  { drive: 6.5, warmth: 85, thresh: -28, ratio: 6.0, makeup: 5.0, label: 'Sound PA / Lapangan' }
+        STUDIO: {
+            label: 'Hi-Fi Studio Master',
+            drive: 1.0, warmth: 25, thresh: -14, ratio: 2.0, makeup: 0.5,
+            clarity: 22, bass: 15, width: 105,
+            gains: [1.5, 1.5, 1.0, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.5, 1.5, 2.0, 2.0, 2.0, 1.5, 1.0, 0.5]
+        },
+        TWS: {
+            label: 'TWS / IEM Spatial',
+            drive: 1.5, warmth: 35, thresh: -16, ratio: 2.5, makeup: 1.0,
+            clarity: 32, bass: 28, width: 122,
+            gains: [3.5, 3.5, 3.0, 2.5, 1.5, 0.5, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5]
+        },
+        CAR: {
+            label: 'Car Audio Punch',
+            drive: 2.0, warmth: 45, thresh: -17, ratio: 3.0, makeup: 1.5,
+            clarity: 38, bass: 42, width: 116,
+            gains: [4.5, 5.0, 4.5, 3.5, 2.0, 0.5, -1.0, -2.5, -3.5, -3.0, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5]
+        },
+        HOREG: {
+            label: 'Sound PA / Lapangan',
+            drive: 2.5, warmth: 55, thresh: -18, ratio: 3.5, makeup: 2.0,
+            clarity: 42, bass: 60, width: 112,
+            gains: [4.0, 5.0, 6.0, 6.5, 6.0, 4.5, 2.5, 0.5, -1.5, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5]
+        }
     };
 
     const p = profiles[profileKey] || profiles.STUDIO;
     state.isBatchUpdating = true;
+    state.activePreset = p.label;
+    const badge = document.getElementById('activePresetBadge');
+    if (badge) badge.textContent = p.label;
 
     const ampToggle = document.getElementById('ampEnableToggle');
     const compToggle = document.getElementById('compEnableToggle');
@@ -2711,6 +2735,10 @@ function applyMasteringProfile(profileKey) {
     if (compToggle && !state.compEnabled) {
         compToggle.checked = true;
         toggleCompEnabled(true);
+    }
+
+    for (let i = 0; i < 31; i++) {
+        setBandGain(i, p.gains[i], false);
     }
 
     const setSliderAndSync = (id, value, fn) => {
@@ -2724,10 +2752,15 @@ function applyMasteringProfile(profileKey) {
     setSliderAndSync('compThreshSlider', p.thresh, updateCompThreshold);
     setSliderAndSync('compRatioSlider', p.ratio, updateCompRatio);
     setSliderAndSync('compMakeupSlider', p.makeup, updateCompMakeup);
+    setSliderAndSync('claritySlider', p.clarity, updateClarity);
+    setSliderAndSync('bassBoostSlider', p.bass, updateBassBoost);
+    setSliderAndSync('stereoWidthSlider', p.width, updateStereoWidth);
     state.isBatchUpdating = false;
 
+    updateActivePresetCardHighlight();
     syncNativeAndroidDsp();
-    showToast(`Aktif: ${p.label}`);
+    updatePhysicalMixerGuide();
+    showToast(`Kalibrasi: ${p.label}`);
 }
 
 function resetAmpAndComp() {
@@ -2746,8 +2779,8 @@ function resetAmpAndComp() {
     };
     setSliderAndSync('ampDriveSlider', 0, updateAmpDrive);
     setSliderAndSync('tubeWarmthSlider', 25, updateTubeWarmth);
-    setSliderAndSync('compThreshSlider', -18, updateCompThreshold);
-    setSliderAndSync('compRatioSlider', 2.5, updateCompRatio);
+    setSliderAndSync('compThreshSlider', -14, updateCompThreshold);
+    setSliderAndSync('compRatioSlider', 2.0, updateCompRatio);
     setSliderAndSync('compMakeupSlider', 0, updateCompMakeup);
     state.isBatchUpdating = false;
 
