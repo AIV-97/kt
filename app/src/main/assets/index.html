@@ -2003,14 +2003,14 @@ function initAudioEngine() {
 
     // 5. Pro Mastering Punch Compressor + Makeup Gain (Bypassable via state.compEnabled)
     punchCompressorNode = audioCtx.createDynamicsCompressor();
-    punchCompressorNode.threshold.value = state.compEnabled ? state.compThresholdDb : 0;
-    punchCompressorNode.knee.value = 12;
-    punchCompressorNode.ratio.value = state.compEnabled ? Math.min(3.5, state.compRatio) : 1;
-    punchCompressorNode.attack.value = 0.045;
-    punchCompressorNode.release.value = 0.32;
+    punchCompressorNode.threshold.value = state.compEnabled ? Math.max(-18, state.compThresholdDb) : 0;
+    punchCompressorNode.knee.value = 18;
+    punchCompressorNode.ratio.value = state.compEnabled ? Math.min(2.8, state.compRatio) : 1;
+    punchCompressorNode.attack.value = 0.065;
+    punchCompressorNode.release.value = 0.38;
 
     compMakeupNode = audioCtx.createGain();
-    compMakeupNode.gain.value = state.compEnabled ? Math.pow(10, Math.min(2.0, state.compMakeupDb) / 20) : 1.0;
+    compMakeupNode.gain.value = state.compEnabled ? Math.pow(10, Math.min(1.5, state.compMakeupDb) / 20) : 1.0;
 
     stereoMerger.connect(punchCompressorNode);
     punchCompressorNode.connect(compMakeupNode);
@@ -2613,12 +2613,12 @@ function toggleCompEnabled(enabled) {
         wrapper.classList.toggle('pointer-events-none', !enabled);
     }
     if (punchCompressorNode && audioCtx) {
-        punchCompressorNode.threshold.setTargetAtTime(enabled ? state.compThresholdDb : 0, audioCtx.currentTime, 0.02);
-        punchCompressorNode.ratio.setTargetAtTime(enabled ? Math.min(3.5, state.compRatio) : 1, audioCtx.currentTime, 0.02);
+        punchCompressorNode.threshold.setTargetAtTime(enabled ? Math.max(-18, state.compThresholdDb) : 0, audioCtx.currentTime, 0.04);
+        punchCompressorNode.ratio.setTargetAtTime(enabled ? Math.min(2.8, state.compRatio) : 1, audioCtx.currentTime, 0.04);
     }
     if (compMakeupNode && audioCtx) {
-        const makeupLin = enabled ? Math.pow(10, Math.min(2.0, state.compMakeupDb) / 20) : 1.0;
-        compMakeupNode.gain.setTargetAtTime(makeupLin, audioCtx.currentTime, 0.02);
+        const makeupLin = enabled ? Math.pow(10, Math.min(1.5, state.compMakeupDb) / 20) : 1.0;
+        compMakeupNode.gain.setTargetAtTime(makeupLin, audioCtx.currentTime, 0.04);
     }
     if (!state.isBatchUpdating) {
         syncNativeAndroidDsp();
@@ -2652,7 +2652,28 @@ function updateCompThreshold(val) {
     const el = document.getElementById('compThreshVal');
     if (el) el.textContent = `${state.compThresholdDb.toFixed(1)} dB`;
     if (punchCompressorNode && audioCtx) {
-        punchCompressorNode.threshold.setTargetAtTime(state.compEnabled ? state.compThresholdDb : 0, audioCtx.currentTime, 0.02);
+        punchCompressorNode.threshold.setTargetAtTime(state.compEnabled ? Math.max(-18, state.compThresholdDb) : 0, audioCtx.currentTime, 0.04);
+    }
+    if (!state.isBatchUpdating) syncNativeAndroidDsp();
+}
+
+function updateCompRatio(val) {
+    state.compRatio = Math.max(1.0, Math.min(6.0, parseFloat(val) || 2.0));
+    const el = document.getElementById('compRatioVal');
+    if (el) el.textContent = `${state.compRatio.toFixed(1)} : 1`;
+    if (punchCompressorNode && audioCtx) {
+        punchCompressorNode.ratio.setTargetAtTime(state.compEnabled ? Math.min(2.8, state.compRatio) : 1, audioCtx.currentTime, 0.04);
+    }
+    if (!state.isBatchUpdating) syncNativeAndroidDsp();
+}
+
+function updateCompMakeup(val) {
+    state.compMakeupDb = Math.max(0, Math.min(4.0, parseFloat(val) || 0));
+    const el = document.getElementById('compMakeupVal');
+    if (el) el.textContent = `+${state.compMakeupDb.toFixed(1)} dB`;
+    if (compMakeupNode && audioCtx) {
+        const makeupLin = state.compEnabled ? Math.pow(10, Math.min(1.5, state.compMakeupDb) / 20) : 1.0;
+        compMakeupNode.gain.setTargetAtTime(makeupLin, audioCtx.currentTime, 0.04);
     }
     if (!state.isBatchUpdating) syncNativeAndroidDsp();
 }
