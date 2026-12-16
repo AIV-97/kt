@@ -359,55 +359,55 @@ class FrasDspService : Service() {
                     if (g > 0f) positiveSum += g
                 }
                 val avgBoost = positiveSum / 31f
-                val fxTrim = ((bassBoostPercent / 100f) * 1.2f) + ((clarityPercent / 100f) * 1.0f)
-                val unityCompensationDb = -minOf(5.5f, avgBoost * 0.60f + fxTrim)
+                val fxTrim = ((bassBoostPercent / 100f) * 0.7f) + ((clarityPercent / 100f) * 0.6f)
+                val unityCompensationDb = -minOf(3.5f, avgBoost * 0.42f + fxTrim)
 
                 val eq = DynamicsProcessing.Eq(true, dspEnabled, 31)
-                val stereoPresence = ((stereoWidthPercent - 100) / 50f) * 1.2f
+                val stereoPresence = ((stereoWidthPercent - 100) / 50f) * 1.5f
                 val warmthFactor = tubeWarmthPercent / 100f
                 val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
-                val compPunchFactor = if (compActive) ((compRatio - 1.0f) / 5.0f).coerceIn(0f, 1f) else 0f
+                val compPunchFactor = if (compActive) ((compRatio - 1.0f) / 4.5f).coerceIn(0f, 1.2f) else 0f
 
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
-                    val extraLow = if (freq <= 80f) (bassBoostPercent / 100f) * 3.8f else 0f
+                    val extraLow = if (freq <= 80f) (bassBoostPercent / 100f) * 4.2f else 0f
                     val tubeBody = when {
-                        freq in 40f..80f -> warmthFactor * 1.4f
-                        freq in 100f..160f -> warmthFactor * 1.0f
-                        freq in 250f..400f -> -warmthFactor * 0.5f
-                        freq in 2500f..4000f -> -warmthFactor * 0.4f
-                        freq in 8000f..16000f -> warmthFactor * 1.3f
+                        freq in 40f..80f -> warmthFactor * 2.2f
+                        freq in 100f..160f -> warmthFactor * 1.6f
+                        freq in 250f..400f -> -warmthFactor * 0.8f
+                        freq in 2500f..4000f -> -warmthFactor * 0.6f
+                        freq in 8000f..16000f -> warmthFactor * 2.0f
                         else -> 0f
                     }
-                    // Kontur punch harmonis saat Pro Mastering Compressor aktif (pengganti MBC HAL yang sering drop/putus-putus)
+                    // Kontur punch harmonis saat Pro Mastering Compressor aktif
                     val compPunchContour = when {
-                        freq in 50f..100f -> compPunchFactor * 1.6f
-                        freq in 200f..315f -> -compPunchFactor * 1.1f
-                        freq in 2000f..5000f -> compPunchFactor * 1.2f
+                        freq in 40f..100f -> compPunchFactor * 2.8f
+                        freq in 200f..315f -> -compPunchFactor * 1.8f
+                        freq in 2000f..5000f -> compPunchFactor * 2.2f
                         else -> 0f
                     }
-                    val extraHigh = if (freq >= 6300f) (clarityPercent / 100f) * 3.8f else 0f
+                    val extraHigh = if (freq >= 6300f) (clarityPercent / 100f) * 4.2f else 0f
                     val extraSpace = if (freq in 3150f..10000f) stereoPresence else 0f
                     val totalGain = (bandGains[i] + extraLow + tubeBody + compPunchContour + extraHigh + extraSpace).coerceIn(-12f, 12f)
                     eq.setBand(i, DynamicsProcessing.EqBand(true, freq, totalGain))
                 }
 
-                // Integrasi Mastering Compressor + Brickwall Limiter di tahap Limiter hardware agar bebas dropout/putus-putus
+                // Integrasi Mastering Compressor + Brickwall Limiter di tahap Limiter hardware dengan respon cepat & padat
                 val activeDynamicStage = limiterEnabled || compActive
                 val effectiveLimiterThreshold = when {
-                    compActive && limiterEnabled -> (compThresholdDb * 0.45f).coerceIn(-9.0f, -1.5f)
-                    compActive -> (compThresholdDb * 0.50f).coerceIn(-10.0f, -2.0f)
+                    compActive && limiterEnabled -> (compThresholdDb * 0.72f).coerceIn(-18.0f, -2.5f)
+                    compActive -> (compThresholdDb * 0.78f).coerceIn(-20.0f, -3.0f)
                     limiterEnabled -> -1.0f
                     else -> 0.0f
                 }
                 val effectiveLimiterRatio = when {
-                    limiterEnabled && compActive -> (4.0f + compRatio * 1.5f).coerceIn(4.0f, 10.0f)
-                    compActive -> compRatio.coerceIn(1.5f, 4.0f)
-                    limiterEnabled -> 10.0f
+                    limiterEnabled && compActive -> (3.5f + compRatio * 1.8f).coerceIn(4.0f, 12.0f)
+                    compActive -> compRatio.coerceIn(2.0f, 6.0f)
+                    limiterEnabled -> 12.0f
                     else -> 1.0f
                 }
                 val effectivePostGain = if (compActive) {
-                    (compMakeupDb * 0.65f).coerceIn(0f, 1.5f)
+                    (compMakeupDb * 0.90f).coerceIn(0f, 3.5f)
                 } else {
                     0.0f
                 }
@@ -416,16 +416,15 @@ class FrasDspService : Service() {
                     true,
                     activeDynamicStage,
                     0,
-                    8.0f,
-                    220.0f,
+                    3.0f,
+                    140.0f,
                     effectiveLimiterRatio,
                     effectiveLimiterThreshold,
                     effectivePostGain
                 )
 
-                val compHeadroomTrim = if (compActive) -1.2f else 0.0f
                 val effectivePreampDb = if (dspEnabled) {
-                    (masterEqDb + unityCompensationDb + compHeadroomTrim + (ampDriveDb * 0.40f)).coerceIn(-12f, 6f)
+                    (masterEqDb + unityCompensationDb + (ampDriveDb * 0.65f)).coerceIn(-12f, 6f)
                 } else {
                     0f
                 }

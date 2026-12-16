@@ -1901,13 +1901,13 @@ function makeTubeSaturationCurve(warmthPercent) {
         }
         return curve;
     }
-    const drive = 1.0 + w * 1.45;
+    const drive = 1.0 + w * 2.4;
     const norm = Math.tanh(drive);
     for (let i = 0; i < samples; i++) {
         const x = (i * 2) / samples - 1;
-        const asym = x + (0.08 * w) * (x * x);
+        const asym = x + (0.14 * w) * (x * x);
         const saturated = Math.tanh(asym * drive) / norm;
-        curve[i] = x * (1 - w * 0.30) + saturated * (w * 0.32);
+        curve[i] = x * (1 - w * 0.48) + saturated * (w * 0.56);
     }
     return curve;
 }
@@ -2003,14 +2003,14 @@ function initAudioEngine() {
 
     // 5. Pro Mastering Punch Compressor + Makeup Gain (Bypassable via state.compEnabled)
     punchCompressorNode = audioCtx.createDynamicsCompressor();
-    punchCompressorNode.threshold.value = state.compEnabled ? Math.max(-18, state.compThresholdDb) : 0;
-    punchCompressorNode.knee.value = 18;
-    punchCompressorNode.ratio.value = state.compEnabled ? Math.min(2.8, state.compRatio) : 1;
-    punchCompressorNode.attack.value = 0.065;
-    punchCompressorNode.release.value = 0.38;
+    punchCompressorNode.threshold.value = state.compEnabled ? state.compThresholdDb : 0;
+    punchCompressorNode.knee.value = 10;
+    punchCompressorNode.ratio.value = state.compEnabled ? state.compRatio : 1;
+    punchCompressorNode.attack.value = 0.012;
+    punchCompressorNode.release.value = 0.18;
 
     compMakeupNode = audioCtx.createGain();
-    compMakeupNode.gain.value = state.compEnabled ? Math.pow(10, Math.min(1.5, state.compMakeupDb) / 20) : 1.0;
+    compMakeupNode.gain.value = state.compEnabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0;
 
     stereoMerger.connect(punchCompressorNode);
     punchCompressorNode.connect(compMakeupNode);
@@ -2404,8 +2404,8 @@ function computeUnityCompensatedMasterDb() {
         if (state.gains[i] > 0) positiveEnergy += state.gains[i];
     }
     const avgPositiveBoost = positiveEnergy / 31;
-    const fxLift = ((state.bassBoost / 100) * 1.4) + ((state.clarity / 100) * 1.2);
-    const autoTrimDb = -Math.min(6.0, avgPositiveBoost * 0.65 + fxLift);
+    const fxLift = ((state.bassBoost / 100) * 0.75) + ((state.clarity / 100) * 0.65);
+    const autoTrimDb = -Math.min(3.5, avgPositiveBoost * 0.42 + fxLift);
     return Math.max(-12, Math.min(12, state.masterEqGain + autoTrimDb));
 }
 
@@ -2586,6 +2586,7 @@ function setupEqSideArrows() {
  * Analog Tube Amplifier & Mastering Compressor Controls (With Individual ON/OFF Switches)
  */
 function toggleAmpEnabled(enabled) {
+    initAudioEngine();
     state.ampEnabled = enabled;
     const wrapper = document.getElementById('ampControlsWrapper');
     if (wrapper) {
@@ -2606,6 +2607,7 @@ function toggleAmpEnabled(enabled) {
 }
 
 function toggleCompEnabled(enabled) {
+    initAudioEngine();
     state.compEnabled = enabled;
     const wrapper = document.getElementById('compControlsWrapper');
     if (wrapper) {
@@ -2613,12 +2615,12 @@ function toggleCompEnabled(enabled) {
         wrapper.classList.toggle('pointer-events-none', !enabled);
     }
     if (punchCompressorNode && audioCtx) {
-        punchCompressorNode.threshold.setTargetAtTime(enabled ? Math.max(-18, state.compThresholdDb) : 0, audioCtx.currentTime, 0.04);
-        punchCompressorNode.ratio.setTargetAtTime(enabled ? Math.min(2.8, state.compRatio) : 1, audioCtx.currentTime, 0.04);
+        punchCompressorNode.threshold.setTargetAtTime(enabled ? state.compThresholdDb : 0, audioCtx.currentTime, 0.025);
+        punchCompressorNode.ratio.setTargetAtTime(enabled ? state.compRatio : 1, audioCtx.currentTime, 0.025);
     }
     if (compMakeupNode && audioCtx) {
-        const makeupLin = enabled ? Math.pow(10, Math.min(1.5, state.compMakeupDb) / 20) : 1.0;
-        compMakeupNode.gain.setTargetAtTime(makeupLin, audioCtx.currentTime, 0.04);
+        const makeupLin = enabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0;
+        compMakeupNode.gain.setTargetAtTime(makeupLin, audioCtx.currentTime, 0.025);
     }
     if (!state.isBatchUpdating) {
         syncNativeAndroidDsp();
@@ -2652,7 +2654,7 @@ function updateCompThreshold(val) {
     const el = document.getElementById('compThreshVal');
     if (el) el.textContent = `${state.compThresholdDb.toFixed(1)} dB`;
     if (punchCompressorNode && audioCtx) {
-        punchCompressorNode.threshold.setTargetAtTime(state.compEnabled ? Math.max(-18, state.compThresholdDb) : 0, audioCtx.currentTime, 0.04);
+        punchCompressorNode.threshold.setTargetAtTime(state.compEnabled ? state.compThresholdDb : 0, audioCtx.currentTime, 0.025);
     }
     if (!state.isBatchUpdating) syncNativeAndroidDsp();
 }
@@ -2662,7 +2664,7 @@ function updateCompRatio(val) {
     const el = document.getElementById('compRatioVal');
     if (el) el.textContent = `${state.compRatio.toFixed(1)} : 1`;
     if (punchCompressorNode && audioCtx) {
-        punchCompressorNode.ratio.setTargetAtTime(state.compEnabled ? Math.min(2.8, state.compRatio) : 1, audioCtx.currentTime, 0.04);
+        punchCompressorNode.ratio.setTargetAtTime(state.compEnabled ? state.compRatio : 1, audioCtx.currentTime, 0.025);
     }
     if (!state.isBatchUpdating) syncNativeAndroidDsp();
 }
@@ -2672,34 +2674,14 @@ function updateCompMakeup(val) {
     const el = document.getElementById('compMakeupVal');
     if (el) el.textContent = `+${state.compMakeupDb.toFixed(1)} dB`;
     if (compMakeupNode && audioCtx) {
-        const makeupLin = state.compEnabled ? Math.pow(10, Math.min(1.5, state.compMakeupDb) / 20) : 1.0;
-        compMakeupNode.gain.setTargetAtTime(makeupLin, audioCtx.currentTime, 0.04);
-    }
-    if (!state.isBatchUpdating) syncNativeAndroidDsp();
-}
-
-function updateCompRatio(val) {
-    state.compRatio = Math.max(1.0, Math.min(6.0, parseFloat(val) || 2.0));
-    const el = document.getElementById('compRatioVal');
-    if (el) el.textContent = `${state.compRatio.toFixed(1)} : 1`;
-    if (punchCompressorNode && audioCtx) {
-        punchCompressorNode.ratio.setTargetAtTime(state.compEnabled ? Math.min(3.5, state.compRatio) : 1, audioCtx.currentTime, 0.02);
-    }
-    if (!state.isBatchUpdating) syncNativeAndroidDsp();
-}
-
-function updateCompMakeup(val) {
-    state.compMakeupDb = Math.max(0, Math.min(4.0, parseFloat(val) || 0));
-    const el = document.getElementById('compMakeupVal');
-    if (el) el.textContent = `+${state.compMakeupDb.toFixed(1)} dB`;
-    if (compMakeupNode && audioCtx) {
-        const makeupLin = state.compEnabled ? Math.pow(10, Math.min(2.0, state.compMakeupDb) / 20) : 1.0;
-        compMakeupNode.gain.setTargetAtTime(makeupLin, audioCtx.currentTime, 0.02);
+        const makeupLin = state.compEnabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0;
+        compMakeupNode.gain.setTargetAtTime(makeupLin, audioCtx.currentTime, 0.025);
     }
     if (!state.isBatchUpdating) syncNativeAndroidDsp();
 }
 
 function applyMasteringProfile(profileKey) {
+    initAudioEngine();
     document.querySelectorAll('.mprof-btn').forEach((btn) => {
         if (btn.dataset.mprof === profileKey) {
             btn.className = 'mprof-btn py-1.5 rounded-xl text-[10px] font-bold bg-white/18 text-white shadow-sm cursor-pointer';
@@ -2711,27 +2693,27 @@ function applyMasteringProfile(profileKey) {
     const profiles = {
         STUDIO: {
             label: 'Hi-Fi Studio Master',
-            drive: 1.0, warmth: 25, thresh: -14, ratio: 2.0, makeup: 0.5,
-            clarity: 22, bass: 15, width: 105,
-            gains: [1.5, 1.5, 1.0, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.5, 1.5, 2.0, 2.0, 2.0, 1.5, 1.0, 0.5]
+            drive: 1.5, warmth: 32, thresh: -16, ratio: 2.5, makeup: 1.5,
+            clarity: 28, bass: 18, width: 108,
+            gains: [2.0, 2.0, 1.5, 1.0, 0.5, 0, 0, 0, -0.5, -0.5, 0, 0, 0, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 1.5, 1.5, 1.5, 2.0, 2.0, 2.5, 2.5, 2.5, 2.0, 1.5, 1.0]
         },
         TWS: {
             label: 'TWS / IEM Spatial',
-            drive: 1.5, warmth: 35, thresh: -15, ratio: 2.0, makeup: 1.0,
-            clarity: 32, bass: 28, width: 122,
-            gains: [3.5, 3.5, 3.0, 2.5, 1.5, 0.5, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5]
+            drive: 2.5, warmth: 48, thresh: -19, ratio: 3.0, makeup: 2.0,
+            clarity: 42, bass: 38, width: 128,
+            gains: [4.5, 4.5, 4.0, 3.0, 2.0, 1.0, 0, -1.0, -1.5, -1.5, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.5, 3.0, 3.0, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 4.0, 3.5, 2.5, 2.0]
         },
         CAR: {
             label: 'Car Audio Punch',
-            drive: 2.0, warmth: 45, thresh: -16, ratio: 2.5, makeup: 1.0,
-            clarity: 38, bass: 42, width: 116,
-            gains: [4.5, 5.0, 4.5, 3.5, 2.0, 0.5, -1.0, -2.5, -3.5, -3.0, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5]
+            drive: 3.5, warmth: 62, thresh: -21, ratio: 3.5, makeup: 2.5,
+            clarity: 48, bass: 58, width: 120,
+            gains: [5.5, 6.5, 6.0, 4.5, 2.5, 0.5, -1.5, -3.5, -4.5, -3.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 2.5, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 4.5, 4.0, 3.0, 2.5, 2.0]
         },
         HOREG: {
             label: 'Sound PA / Lapangan',
-            drive: 2.5, warmth: 55, thresh: -17, ratio: 3.0, makeup: 1.5,
-            clarity: 42, bass: 60, width: 112,
-            gains: [4.0, 5.0, 6.0, 6.5, 6.0, 4.5, 2.5, 0.5, -1.5, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5]
+            drive: 4.5, warmth: 75, thresh: -23, ratio: 4.5, makeup: 3.5,
+            clarity: 55, bass: 78, width: 115,
+            gains: [5.0, 6.5, 8.0, 8.5, 7.5, 5.5, 3.0, 0.5, -2.0, -3.5, -2.5, -1.5, 0, 0.5, 1.0, 1.5, 2.5, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.5, 5.0, 5.5, 5.0, 4.5, 3.5, 3.0, 2.5]
         }
     };
 
@@ -2743,11 +2725,11 @@ function applyMasteringProfile(profileKey) {
 
     const ampToggle = document.getElementById('ampEnableToggle');
     const compToggle = document.getElementById('compEnableToggle');
-    if (ampToggle && !state.ampEnabled) {
+    if (ampToggle) {
         ampToggle.checked = true;
         toggleAmpEnabled(true);
     }
-    if (compToggle && !state.compEnabled) {
+    if (compToggle) {
         compToggle.checked = true;
         toggleCompEnabled(true);
     }
