@@ -1844,6 +1844,18 @@ let synthLoopStartTime = 0;
 let timeTimer = null;
 
 const nativeFftBins = new Float32Array(64);
+const smoothedRtaBins = new Float32Array(64);
+const rtaPeakHoldBins = new Float32Array(64);
+const webFftArray = new Uint8Array(1024);
+const webSpectrumBins = new Float32Array(64);
+const logBinIndices = new Uint16Array(64);
+for (let i = 0; i < 64; i++) {
+    const hz = 20 * Math.pow(1000, i / 63);
+    logBinIndices[i] = Math.min(1023, Math.max(1, Math.floor((hz / 24000) * 1024)));
+}
+let cachedRtaGradient = null;
+let cachedRtaGradHeight = 0;
+let cachedRtaThemeKey = '';
 let lastNativeFftTime = 0;
 let lastMixerAnalysisTime = 0;
 let lastGrUpdate = 0;
@@ -2130,14 +2142,49 @@ function stopReferenceSynthLoop() {
 }
 
 function switchToReferenceLoop() {
-    if (fileAudioEl) fileAudioEl.pause();
-    state.sourceMode = 'synth';
+    initAudioEngine();
+    stopReferenceSynthLoop();
+
+    if (!fileAudioEl) {
+        fileAudioEl = new Audio();
+        fileAudioEl.crossOrigin = 'anonymous';
+        fileMediaSource = audioCtx.createMediaElementSource(fileAudioEl);
+        fileMediaSource.connect(sourceGainNode);
+        fileAudioEl.addEventListener('ended', () => {
+            if (state.sourceMode === 'asset_ref') {
+                fileAudioEl.currentTime = 0;
+                fileAudioEl.play();
+            } else {
+                pauseAudio();
+                const seekSlider = document.getElementById('seekSlider');
+                if (seekSlider) seekSlider.value = 0;
+            }
+        });
+    }
+
+    fileAudioEl.src = 'https://fras31eq.studio.app/audio.mp3';
+    fileAudioEl.currentTime = 0;
+    state.sourceMode = 'asset_ref';
+
     const titleEl = document.getElementById('trackTitle');
     if (titleEl) titleEl.textContent = 'HIFI CEK AUDIO PROFESIONAL 3D STEREO SURROUND';
     const seekSlider = document.getElementById('seekSlider');
     if (seekSlider) seekSlider.value = 0;
-    playAudio();
-    showToast('Reference: Hi-Fi 3D Stereo Surround');
+
+    state.isPlaying = true;
+    const icon = document.getElementById('playPauseIcon');
+    if (icon) icon.className = 'fa-solid fa-pause text-xs';
+
+    fileAudioEl.play().then(() => {
+        startPlaybackProgressTimer();
+        showToast('Memutar: audio.mp3 (Assets)');
+    }).catch(() => {
+        // Fallback otomatis jika dibuka di browser pratinjau tanpa folder assets Android
+        state.sourceMode = 'synth';
+        startReferenceSynthLoop();
+        startPlaybackProgressTimer();
+        showToast('Reference: Hi-Fi 3D Stereo Surround');
+    });
 }
 
 function startPlaybackProgressTimer() {
@@ -2174,7 +2221,6 @@ function playAudio() {
     if ((state.sourceMode === 'file' || state.sourceMode === 'asset_ref') && fileAudioEl) {
         stopReferenceSynthLoop();
         fileAudioEl.play().catch(() => {
-            // Fallback ke 3D Stereo Synth jika dibuka di browser pratinjau tanpa asset APK
             state.sourceMode = 'synth';
             startReferenceSynthLoop();
         });
@@ -2182,8 +2228,8 @@ function playAudio() {
         switchToReferenceLoop();
         return;
     } else {
-        state.sourceMode = 'synth';
-        startReferenceSynthLoop();
+        switchToReferenceLoop();
+        return;
     }
     startPlaybackProgressTimer();
 }
@@ -3135,19 +3181,20 @@ function applyPresetObject(preset) {
 }
 
 /**
- * Real-Time Spectrum Analyzer (Pro-Q 4 RTA)
+ * Real-Time Spectrum Analyzer (Pro-Q 4 RTA) - 60 FPS Smooth Ballistics
  */
 function setupRtaCanvas() {
     const canvas = document.getElementById('rtaCanvas');
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true });
 
     const resize = () => {
         const rect = canvas.parentElement.getBoundingClientRect();
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.max(1, rect.width * dpr);
-        canvas.height = Math.max(1, rect.height * dpr);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(rect.width * dpr));
+        canvas.height = Math.max(1, Math.round(rect.height * dpr));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cachedRtaGradient = null;
     };
     resize();
     window.addEventListener('resize', resize);
@@ -3163,12 +3210,11 @@ function setupRtaCanvas() {
         // Grid lines
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
         ctx.lineWidth = 1;
-        [0.25, 0.5, 0.75].forEach((gy) => {
-            ctx.beginPath();
-            ctx.moveTo(0, h * gy);
-            ctx.lineTo(w, h * gy);
-            ctx.stroke();
-        });
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.25); ctx.lineTo(w, h * 0.25);
+        ctx.moveTo(0, h * 0.50); ctx.lineTo(w, h * 0.50);
+        ctx.moveTo(0, h * 0.75); ctx.lineTo(w, h * 0.75);
+        ctx.stroke();
 
         // Update Compressor GR Meter
         const now = performance.now();
@@ -3183,41 +3229,94 @@ function setupRtaCanvas() {
             if (grBar) grBar.style.width = `${Math.min(100, (Math.abs(grDb) / 18) * 100)}%`;
         }
 
-        // Spectrum Bars (Web Audio Analyser or Native Android Visualizer)
+        // Spectrum Source Selection (Zero-Allocation Buffer Reuse)
         const hasNativeRecent = (now - lastNativeFftTime) < 600;
-        let spectrumValues = null;
+        let targetSpectrum = null;
 
         if (analyserNode && state.isPlaying) {
-            const freqData = new Uint8Array(analyserNode.frequencyBinCount);
-            analyserNode.getByteFrequencyData(freqData);
-            spectrumValues = new Float32Array(64);
-            const nyquist = (audioCtx ? audioCtx.sampleRate : 48000) / 2;
+            analyserNode.getByteFrequencyData(webFftArray);
             for (let i = 0; i < 64; i++) {
-                const hz = 20 * Math.pow(1000, i / 63);
-                const bin = Math.min(freqData.length - 1, Math.floor((hz / nyquist) * freqData.length));
-                spectrumValues[i] = freqData[bin] / 255;
+                const startBin = i === 0 ? 1 : logBinIndices[i - 1];
+                const endBin = Math.max(startBin, logBinIndices[i]);
+                let peak = 0;
+                for (let b = startBin; b <= endBin; b++) {
+                    if (webFftArray[b] > peak) peak = webFftArray[b];
+                }
+                webSpectrumBins[i] = peak / 255;
             }
-            if (now - lastMixerAnalysisTime > 180) {
+            targetSpectrum = webSpectrumBins;
+
+            if (now - lastMixerAnalysisTime > 220) {
                 lastMixerAnalysisTime = now;
-                analyzeLiveSongForMixer(freqData, audioCtx ? audioCtx.sampleRate : 48000);
+                analyzeLiveSongForMixer(webFftArray, audioCtx ? audioCtx.sampleRate : 48000);
             }
         } else if (hasNativeRecent) {
-            spectrumValues = nativeFftBins;
+            targetSpectrum = nativeFftBins;
         }
 
-        if (spectrumValues) {
-            const barGrad = ctx.createLinearGradient(0, 0, 0, h);
-            barGrad.addColorStop(0, activeThemeColors.rtaTop);
-            barGrad.addColorStop(0.55, activeThemeColors.rtaMid);
-            barGrad.addColorStop(1, activeThemeColors.rtaBot);
-            ctx.fillStyle = barGrad;
-
-            const barWidth = w / 64;
-            for (let i = 0; i < 64; i++) {
-                const mag = spectrumValues[i] || 0;
-                const bh = mag * (h - 14);
-                ctx.fillRect(i * barWidth + 1, h - bh, Math.max(1.5, barWidth - 2), bh);
+        // Smooth Attack & Release Ballistics + Peak Hold Line
+        let hasActiveEnergy = false;
+        for (let i = 0; i < 64; i++) {
+            const target = targetSpectrum ? (targetSpectrum[i] || 0) : 0;
+            const cur = smoothedRtaBins[i];
+            if (target > cur) {
+                smoothedRtaBins[i] = cur + (target - cur) * 0.48; // Fast attack
+            } else {
+                smoothedRtaBins[i] = cur * 0.86; // Silky decay
             }
+            if (smoothedRtaBins[i] > rtaPeakHoldBins[i]) {
+                rtaPeakHoldBins[i] = smoothedRtaBins[i];
+            } else {
+                rtaPeakHoldBins[i] *= 0.965;
+            }
+            if (smoothedRtaBins[i] > 0.004 || rtaPeakHoldBins[i] > 0.006) {
+                hasActiveEnergy = true;
+            }
+        }
+
+        if (hasActiveEnergy) {
+            if (!cachedRtaGradient || cachedRtaGradHeight !== h || cachedRtaThemeKey !== state.themeKey) {
+                const barGrad = ctx.createLinearGradient(0, 0, 0, h);
+                barGrad.addColorStop(0, activeThemeColors.rtaTop);
+                barGrad.addColorStop(0.55, activeThemeColors.rtaMid);
+                barGrad.addColorStop(1, activeThemeColors.rtaBot);
+                cachedRtaGradient = barGrad;
+                cachedRtaGradHeight = h;
+                cachedRtaThemeKey = state.themeKey;
+            }
+
+            // Smooth Filled RTA Spectrum Area
+            const stepBarX = w / 63;
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+            for (let i = 0; i < 64; i++) {
+                const x = i * stepBarX;
+                const y = h - smoothedRtaBins[i] * (h - 14);
+                if (i === 0) {
+                    ctx.lineTo(x, y);
+                } else {
+                    const prevX = (i - 1) * stepBarX;
+                    const prevY = h - smoothedRtaBins[i - 1] * (h - 14);
+                    const cpX = (prevX + x) * 0.5;
+                    ctx.bezierCurveTo(cpX, prevY, cpX, y, x, y);
+                }
+            }
+            ctx.lineTo(w, h);
+            ctx.closePath();
+            ctx.fillStyle = cachedRtaGradient;
+            ctx.fill();
+
+            // Subtle Peak Hold Trace
+            ctx.beginPath();
+            for (let i = 0; i < 64; i++) {
+                const x = i * stepBarX;
+                const y = h - rtaPeakHoldBins[i] * (h - 14);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
         }
 
         // 31-Band EQ Spline Curve Overlay

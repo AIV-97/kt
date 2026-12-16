@@ -171,6 +171,7 @@ class FrasDspService : Service() {
             vis.enabled = false
             val captureRange = Visualizer.getCaptureSizeRange()
             vis.captureSize = captureRange[1].coerceAtMost(1024)
+            vis.scalingMode = Visualizer.SCALING_MODE_NORMALIZED
             vis.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
                 override fun onWaveFormDataCapture(visualizer: Visualizer?, waveform: ByteArray?, samplingRate: Int) {}
 
@@ -180,7 +181,8 @@ class FrasDspService : Service() {
 
                     val bins = 64
                     val halfLen = fft.size / 2
-                    val sb = StringBuilder("[")
+                    val sb = StringBuilder(420)
+                    sb.append('[')
                     for (i in 0 until bins) {
                         val norm = i.toFloat() / (bins - 1)
                         val binIdx = (1 + (halfLen.toDouble() - 1.0).pow(norm.toDouble()).toInt()).coerceIn(1, halfLen - 1)
@@ -194,7 +196,7 @@ class FrasDspService : Service() {
                     sb.append(']')
                     cb(sb.toString())
                 }
-            }, Visualizer.getMaxCaptureRate() / 2, false, true)
+            }, Visualizer.getMaxCaptureRate(), false, true)
             vis.enabled = true
             audioVisualizer = vis
         } catch (_: Exception) {

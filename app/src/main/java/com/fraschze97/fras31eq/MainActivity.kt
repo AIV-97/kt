@@ -157,7 +157,7 @@ class MainActivity : AppCompatActivity() {
                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                     val url = request?.url ?: return null
                     if (url.host == "fras31eq.studio.app" && url.path?.endsWith(".mp3", ignoreCase = true) == true) {
-                        val fileName = url.lastPathSegment ?: "ausio.mp3"
+                        val fileName = url.lastPathSegment ?: "audio.mp3"
                         val assetFileName = try {
                             assets.open(fileName).close()
                             fileName
