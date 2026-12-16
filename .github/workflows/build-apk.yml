@@ -39,12 +39,20 @@ jobs:
           ALIAS_NAME="${KEY_ALIAS:-fras31eq_release_key}"
           KEY_PASS="${KEY_PASSWORD:-Fras31EqStudioPro2026!}"
 
+          DECODED_OK=false
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"
-            echo "Loaded persistent keystore from GitHub Secrets."
-          elif [ -f "$KEYSTORE_PATH" ]; then
-            echo "Using committed persistent keystore from repository."
-          else
+            CLEAN_B64=$(printf '%s' "$KEYSTORE_BASE64" | sed 's/[^A-Za-z0-9+/=]//g')
+            if printf '%s' "$CLEAN_B64" | base64 -d > "$KEYSTORE_PATH" 2>/dev/null && \
+               keytool -list -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASS" >/dev/null 2>&1; then
+              echo "Loaded valid persistent keystore from GitHub Secrets."
+              DECODED_OK=true
+            else
+              echo "Warning: KEYSTORE_BASE64 corrupted/truncated, generating fresh valid keystore..."
+              rm -f "$KEYSTORE_PATH"
+            fi
+          fi
+
+          if [ "$DECODED_OK" = false ] && [ ! -f "$KEYSTORE_PATH" ]; then
             keytool -genkeypair -v \
               -keystore "$KEYSTORE_PATH" \
               -storetype JKS \
