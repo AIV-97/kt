@@ -19,6 +19,7 @@ import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -153,6 +154,28 @@ class MainActivity : AppCompatActivity() {
             }
 
             webView.webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                    val url = request?.url ?: return null
+                    if (url.host == "fras31eq.studio.app" && url.path?.endsWith(".mp3", ignoreCase = true) == true) {
+                        val fileName = url.lastPathSegment ?: return null
+                        return try {
+                            val assetStream = assets.open(fileName)
+                            WebResourceResponse("audio/mpeg", "UTF-8", assetStream)
+                        } catch (_: Exception) {
+                            // Cari file .mp3 pertama di root assets jika nama file berbeda
+                            try {
+                                val firstMp3 = assets.list("")?.firstOrNull { it.endsWith(".mp3", ignoreCase = true) }
+                                if (firstMp3 != null) {
+                                    WebResourceResponse("audio/mpeg", "UTF-8", assets.open(firstMp3))
+                                } else null
+                            } catch (_: Exception) {
+                                null
+                            }
+                        }
+                    }
+                    return super.shouldInterceptRequest(view, request)
+                }
+
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val url = request?.url?.toString() ?: return false
                     if (url.startsWith("https://t.me") || url.startsWith("https://www.tiktok.com")) {
