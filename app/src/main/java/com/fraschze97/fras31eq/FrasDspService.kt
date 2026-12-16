@@ -300,11 +300,9 @@ class FrasDspService : Service() {
 
         syncNativeSoParameters()
 
-        if (sessionEffectsMap.isEmpty()) {
-            attachEffectsToSession(0)
-        } else {
-            sessionEffectsMap.values.forEach { applyParametersToSession(it) }
-        }
+        // Pastikan sesi global (0) selalu terpasang & diperbarui langsung saat preset berubah
+        attachEffectsToSession(0)
+        sessionEffectsMap.values.forEach { applyParametersToSession(it) }
     }
 
     private fun attachEffectsToSession(sessionId: Int) {
@@ -352,8 +350,7 @@ class FrasDspService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && effects.dynamicsProcessing != null) {
             val dp = effects.dynamicsProcessing
             try {
-                dp.enabled = dspEnabled
-                val eq = DynamicsProcessing.Eq(true, true, 31)
+                val eq = DynamicsProcessing.Eq(true, dspEnabled, 31)
                 val stereoPresence = ((stereoWidthPercent - 100) / 50f) * 2.5f
                 val tubeWarmthLow = (tubeWarmthPercent / 100f) * 2.5f
                 for (i in 0 until 31) {
@@ -367,8 +364,9 @@ class FrasDspService : Service() {
                     eq.setBand(i, band)
                 }
                 dp.setPreEqAllChannelsTo(eq)
+                dp.setPostEqAllChannelsTo(eq)
                 // Hardware Multi-Band Compressor (Low Punch + High Presence) - 11 Parameter Resmi Android API
-                val mbc = DynamicsProcessing.Mbc(true, compRatio > 1.05f, 2)
+                val mbc = DynamicsProcessing.Mbc(true, dspEnabled && compRatio > 1.05f, 2)
                 val lowBand = DynamicsProcessing.MbcBand(
                     true,               // enabled
                     250f,               // cutoffFrequency (Hz)
@@ -410,6 +408,7 @@ class FrasDspService : Service() {
                     compMakeupDb * 0.5f
                 )
                 dp.setLimiterAllChannelsTo(limiter)
+                dp.enabled = dspEnabled
             } catch (_: Exception) {
             }
             return

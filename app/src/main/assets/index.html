@@ -1178,7 +1178,12 @@ const BUILTIN_PRESETS = [
         gains: new Array(31).fill(0),
         clarity: 0,
         bass: 0,
-        width: 100
+        width: 100,
+        ampDrive: 0.0,
+        tubeWarmth: 0,
+        compThresh: -12.0,
+        compRatio: 1.5,
+        compMakeup: 0.0
     },
     {
         name: "Harman Target 2024",
@@ -1188,7 +1193,12 @@ const BUILTIN_PRESETS = [
         gains: [4.5, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, 0, -0.5, -0.5, 0, 0, 0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0],
         clarity: 25,
         bass: 20,
-        width: 105
+        width: 105,
+        ampDrive: 2.0,
+        tubeWarmth: 30,
+        compThresh: -16.0,
+        compRatio: 3.0,
+        compMakeup: 2.0
     },
     {
         name: "Abbey Road Analog Master",
@@ -1198,7 +1208,12 @@ const BUILTIN_PRESETS = [
         gains: [2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 1.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.0, 0],
         clarity: 30,
         bass: 25,
-        width: 112
+        width: 112,
+        ampDrive: 3.5,
+        tubeWarmth: 65,
+        compThresh: -18.0,
+        compRatio: 3.5,
+        compMakeup: 3.0
     },
     {
         name: "Baxandall Air & Sub Master",
@@ -1208,7 +1223,12 @@ const BUILTIN_PRESETS = [
         gains: [3.5, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.0, 4.5],
         clarity: 40,
         bass: 20,
-        width: 115
+        width: 115,
+        ampDrive: 2.5,
+        tubeWarmth: 25,
+        compThresh: -15.0,
+        compRatio: 2.5,
+        compMakeup: 2.0
     },
     {
         name: "Loudness Streaming (-14 LUFS)",
@@ -1218,7 +1238,12 @@ const BUILTIN_PRESETS = [
         gains: [5.0, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.0, -1.5, -1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 3.0, 3.0, 3.5, 3.5, 4.0, 4.0, 4.5, 4.0, 3.5, 3.0, 2.5],
         clarity: 35,
         bass: 30,
-        width: 110
+        width: 110,
+        ampDrive: 4.0,
+        tubeWarmth: 40,
+        compThresh: -20.0,
+        compRatio: 4.5,
+        compMakeup: 4.5
     },
     {
         name: "SSL Bus Glue & Punch",
@@ -1228,7 +1253,12 @@ const BUILTIN_PRESETS = [
         gains: [1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.0, 0, -1.0, -1.5, -1.5, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.5, 2.5, 3.0, 3.0, 2.5, 2.0, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5],
         clarity: 32,
         bass: 25,
-        width: 108
+        width: 108,
+        ampDrive: 3.0,
+        tubeWarmth: 45,
+        compThresh: -19.0,
+        compRatio: 4.0,
+        compMakeup: 3.5
     },
     {
         name: "Studio Vocal Presence",
@@ -1238,7 +1268,12 @@ const BUILTIN_PRESETS = [
         gains: [-3.0, -2.5, -2.0, -1.0, 0, 0, 0, -0.5, -1.5, -2.0, -2.5, -2.0, -1.0, 0, 1.0, 2.0, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5],
         clarity: 55,
         bass: 10,
-        width: 115
+        width: 115,
+        ampDrive: 2.5,
+        tubeWarmth: 35,
+        compThresh: -18.0,
+        compRatio: 4.0,
+        compMakeup: 3.5
     },
     {
         name: "De-Mud & Boxiness Cut",
@@ -1248,7 +1283,12 @@ const BUILTIN_PRESETS = [
         gains: [1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 0, -1.5, -3.0, -4.0, -4.5, -4.0, -3.0, -1.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0],
         clarity: 38,
         bass: 15,
-        width: 112
+        width: 112,
+        ampDrive: 2.0,
+        tubeWarmth: 20,
+        compThresh: -16.0,
+        compRatio: 3.0,
+        compMakeup: 2.5
     },
     {
         name: "Acoustic, Jazz & Orchestra",
@@ -1258,7 +1298,12 @@ const BUILTIN_PRESETS = [
         gains: [1.5, 2.0, 2.0, 1.5, 1.0, 0.5, 0, 0, -0.5, -0.5, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5],
         clarity: 42,
         bass: 10,
-        width: 125
+        width: 125,
+        ampDrive: 1.5,
+        tubeWarmth: 40,
+        compThresh: -14.0,
+        compRatio: 2.0,
+        compMakeup: 1.5
     },
     {
         name: "Dangdut Koplo & Kendang",
@@ -1268,7 +1313,12 @@ const BUILTIN_PRESETS = [
         gains: [3.5, 4.5, 5.5, 6.5, 6.0, 5.0, 3.5, 1.5, -1.0, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5],
         clarity: 45,
         bass: 65,
-        width: 118
+        width: 118,
+        ampDrive: 4.5,
+        tubeWarmth: 55,
+        compThresh: -21.0,
+        compRatio: 5.0,
+        compMakeup: 5.0
     },
     {
         name: "Modern Pop & Top 40",
@@ -1278,7 +1328,12 @@ const BUILTIN_PRESETS = [
         gains: [3.0, 3.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5],
         clarity: 38,
         bass: 35,
-        width: 115
+        width: 115,
+        ampDrive: 3.0,
+        tubeWarmth: 35,
+        compThresh: -18.0,
+        compRatio: 4.0,
+        compMakeup: 3.5
     },
     {
         name: "Rock & Metal Arena",
@@ -1288,7 +1343,12 @@ const BUILTIN_PRESETS = [
         gains: [3.5, 4.0, 4.5, 4.0, 3.0, 2.0, 1.0, 0, -1.5, -2.5, -3.0, -2.5, -1.0, 0.5, 1.5, 2.5, 3.5, 4.0, 4.0, 3.5, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5],
         clarity: 44,
         bass: 45,
-        width: 120
+        width: 120,
+        ampDrive: 5.0,
+        tubeWarmth: 70,
+        compThresh: -20.0,
+        compRatio: 5.0,
+        compMakeup: 4.5
     },
     {
         name: "R&B & Neo Soul",
@@ -1298,7 +1358,12 @@ const BUILTIN_PRESETS = [
         gains: [5.0, 5.5, 5.0, 4.0, 3.0, 2.0, 1.0, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.5, 2.0, 2.5, 2.5, 3.0, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5],
         clarity: 32,
         bass: 55,
-        width: 116
+        width: 116,
+        ampDrive: 3.0,
+        tubeWarmth: 60,
+        compThresh: -18.0,
+        compRatio: 3.5,
+        compMakeup: 3.5
     },
     {
         name: "Hip-Hop & 808 Trap",
@@ -1308,7 +1373,12 @@ const BUILTIN_PRESETS = [
         gains: [6.5, 7.5, 7.0, 6.0, 4.5, 3.0, 1.5, 0, -1.5, -2.5, -2.5, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 5.5, 5.0, 4.5, 4.0, 3.0],
         clarity: 50,
         bass: 82,
-        width: 120
+        width: 120,
+        ampDrive: 5.5,
+        tubeWarmth: 50,
+        compThresh: -22.0,
+        compRatio: 6.0,
+        compMakeup: 5.5
     },
     {
         name: "Lo-Fi Chill & Study",
@@ -1318,7 +1388,12 @@ const BUILTIN_PRESETS = [
         gains: [2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0.5, 1.0, 1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0, -2.5, -3.0, -3.5, -4.0, -4.5, -5.0, -5.5, -6.0, -6.5, -7.0, -7.5, -8.0],
         clarity: 10,
         bass: 30,
-        width: 112
+        width: 112,
+        ampDrive: 3.5,
+        tubeWarmth: 85,
+        compThresh: -19.0,
+        compRatio: 4.0,
+        compMakeup: 3.5
     },
     {
         name: "K-Pop & Dance Idol",
@@ -1328,7 +1403,12 @@ const BUILTIN_PRESETS = [
         gains: [4.5, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.5, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0],
         clarity: 48,
         bass: 45,
-        width: 125
+        width: 125,
+        ampDrive: 3.5,
+        tubeWarmth: 30,
+        compThresh: -19.0,
+        compRatio: 4.5,
+        compMakeup: 4.0
     },
     {
         name: "Reggae & Dub Sound",
@@ -1338,7 +1418,12 @@ const BUILTIN_PRESETS = [
         gains: [6.0, 6.5, 6.5, 5.5, 4.5, 3.5, 2.0, 0.5, -1.0, -1.5, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.0, 2.5, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0],
         clarity: 30,
         bass: 75,
-        width: 118
+        width: 118,
+        ampDrive: 4.5,
+        tubeWarmth: 65,
+        compThresh: -20.0,
+        compRatio: 4.5,
+        compMakeup: 4.5
     },
     {
         name: "EDM Festival & Club Master",
@@ -1348,7 +1433,12 @@ const BUILTIN_PRESETS = [
         gains: [6.0, 6.5, 6.0, 5.5, 4.5, 3.5, 2.0, 0.5, -1.0, -2.0, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 4.5, 5.0, 5.0, 5.5, 5.0, 4.5, 4.0, 3.5],
         clarity: 48,
         bass: 65,
-        width: 122
+        width: 122,
+        ampDrive: 5.5,
+        tubeWarmth: 45,
+        compThresh: -22.0,
+        compRatio: 6.0,
+        compMakeup: 5.5
     },
     {
         name: "Bas Jedug (Horeg Punch Pro)",
@@ -1358,7 +1448,12 @@ const BUILTIN_PRESETS = [
         gains: [4.5, 5.5, 6.5, 7.5, 8.0, 7.5, 6.0, 4.0, 1.5, -1.0, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 3.5, 3.0, 2.5, 2.0],
         clarity: 35,
         bass: 80,
-        width: 115
+        width: 115,
+        ampDrive: 6.0,
+        tubeWarmth: 65,
+        compThresh: -24.0,
+        compRatio: 7.0,
+        compMakeup: 6.5
     },
     {
         name: "Bas Gler (Deep Sub 35Hz)",
@@ -1368,7 +1463,12 @@ const BUILTIN_PRESETS = [
         gains: [7.5, 8.5, 9.0, 8.0, 6.5, 4.5, 2.5, 0.5, -1.0, -2.0, -2.0, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0],
         clarity: 40,
         bass: 90,
-        width: 118
+        width: 118,
+        ampDrive: 6.5,
+        tubeWarmth: 75,
+        compThresh: -24.0,
+        compRatio: 6.5,
+        compMakeup: 6.5
     },
     {
         name: "AirPods & IEM Audiophile",
@@ -1378,7 +1478,12 @@ const BUILTIN_PRESETS = [
         gains: [4.0, 4.0, 3.5, 3.0, 2.0, 1.0, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 3.5, 3.0, 2.5, 2.0],
         clarity: 38,
         bass: 35,
-        width: 128
+        width: 128,
+        ampDrive: 3.0,
+        tubeWarmth: 45,
+        compThresh: -18.0,
+        compRatio: 4.0,
+        compMakeup: 3.5
     },
     {
         name: "Car Audio & Subwoofer",
@@ -1388,7 +1493,12 @@ const BUILTIN_PRESETS = [
         gains: [5.0, 5.5, 5.0, 4.0, 2.5, 1.0, -1.0, -2.5, -3.5, -3.0, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5],
         clarity: 45,
         bass: 55,
-        width: 120
+        width: 120,
+        ampDrive: 4.5,
+        tubeWarmth: 55,
+        compThresh: -21.0,
+        compRatio: 5.5,
+        compMakeup: 5.0
     },
     {
         name: "Cinema & Dolby Surround",
@@ -1398,7 +1508,12 @@ const BUILTIN_PRESETS = [
         gains: [6.5, 7.0, 6.0, 4.5, 3.0, 1.5, 0, -1.0, -1.5, -1.0, 0, 0.5, 1.5, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 4.0, 3.5, 3.0, 2.5],
         clarity: 46,
         bass: 70,
-        width: 138
+        width: 138,
+        ampDrive: 4.0,
+        tubeWarmth: 50,
+        compThresh: -22.0,
+        compRatio: 5.5,
+        compMakeup: 5.0
     },
     {
         name: "Gaming Footsteps & FPS",
@@ -1408,7 +1523,12 @@ const BUILTIN_PRESETS = [
         gains: [-4.0, -3.5, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, 0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.5, 5.5, 6.0, 6.5, 6.5, 6.0, 5.5, 5.0, 4.5, 4.0, 3.0, 2.0, 1.0, 0],
         clarity: 68,
         bass: 0,
-        width: 135
+        width: 135,
+        ampDrive: 3.5,
+        tubeWarmth: 15,
+        compThresh: -24.0,
+        compRatio: 6.5,
+        compMakeup: 5.5
     }
 ];
 
@@ -2604,26 +2724,28 @@ function renderPresetsGrid() {
     filtered.forEach((preset) => {
         const isActive = state.activePreset === preset.name;
         const isCustom = preset.tag === 'CUSTOM';
-        const card = document.createElement('div');
-        card.role = 'button';
-        card.tabIndex = 0;
+        const card = document.createElement('button');
+        card.type = 'button';
         card.dataset.presetName = preset.name;
-        card.className = `preset-card-lite rounded-[22px] p-3 text-left spring-tap touch-manipulation cursor-pointer flex flex-col justify-between ${isActive ? 'border-[#5AC8FA]/80 bg-[#0A84FF]/18' : ''}`;
-        card.onclick = () => applyPresetObject(preset);
+        card.className = `preset-card-lite rounded-[22px] p-3 text-left spring-tap cursor-pointer flex flex-col justify-between w-full ${isActive ? 'border-[#5AC8FA]/80 bg-[#0A84FF]/18' : ''}`;
+        card.addEventListener('click', (e) => {
+            if (e.target.closest('.delete-preset-btn')) return;
+            applyPresetObject(preset);
+        });
 
         card.innerHTML = `
-            <div>
+            <div class="w-full pointer-events-none">
                 <div class="flex items-center justify-between gap-1 mb-1.5">
                     <span class="preset-badge-tag text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-full ${isActive ? 'bg-[#0A84FF] text-white' : 'bg-white/12 text-white/75'}">${preset.badge || 'CUSTOM'}</span>
                     <div class="flex items-center gap-1.5">
                         <span class="preset-active-dot w-2 h-2 rounded-full bg-[#30D158] shadow-[0_0_8px_#30D158] ${isActive ? '' : 'hidden'}"></span>
-                        ${isCustom ? `<button type="button" onclick="deleteCustomPreset(event, '${preset.name.replace(/'/g, "\\'")}')" title="Hapus" class="text-[#FF375F] px-1"><i class="fa-solid fa-trash-can text-[10px]"></i></button>` : ''}
+                        ${isCustom ? `<span role="button" onclick="deleteCustomPreset(event, '${preset.name.replace(/'/g, "\\'")}')" title="Hapus" class="delete-preset-btn pointer-events-auto text-[#FF375F] px-1"><i class="fa-solid fa-trash-can text-[10px]"></i></span>` : ''}
                     </div>
                 </div>
                 <h3 class="text-[12px] font-bold text-white leading-snug mb-1">${preset.name}</h3>
                 <p class="text-[10px] text-white/55 line-clamp-2 leading-relaxed">${preset.desc}</p>
             </div>
-            <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[9px] font-mono-tech text-white/45">
+            <div class="w-full pointer-events-none mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[9px] font-mono-tech text-white/45">
                 <span>Clarity ${preset.clarity}%</span>
                 <span>Sub ${preset.bass}%</span>
             </div>
@@ -2652,23 +2774,57 @@ function applyPresetByName(name) {
 }
 
 function applyPresetObject(preset) {
+    if (!preset) return;
     initAudioEngine();
     state.activePreset = preset.name;
     state.isBatchUpdating = true;
 
-    preset.gains.forEach((g, idx) => setBandGain(idx, g, false));
+    const gainsList = Array.isArray(preset.gains) ? preset.gains : new Array(31).fill(0);
+    for (let idx = 0; idx < 31; idx++) {
+        setBandGain(idx, gainsList[idx] !== undefined ? gainsList[idx] : 0, false);
+    }
+
+    const clarityVal = preset.clarity !== undefined ? preset.clarity : 25;
+    const bassVal = preset.bass !== undefined ? preset.bass : 20;
+    const widthVal = preset.width !== undefined ? preset.width : 100;
 
     const claritySlider = document.getElementById('claritySlider');
     const bassSlider = document.getElementById('bassBoostSlider');
     const widthSlider = document.getElementById('stereoWidthSlider');
 
-    if (claritySlider) claritySlider.value = preset.clarity;
-    if (bassSlider) bassSlider.value = preset.bass;
-    if (widthSlider) widthSlider.value = preset.width;
+    if (claritySlider) claritySlider.value = clarityVal;
+    if (bassSlider) bassSlider.value = bassVal;
+    if (widthSlider) widthSlider.value = widthVal;
 
-    updateClarity(preset.clarity);
-    updateBassBoost(preset.bass);
-    updateStereoWidth(preset.width);
+    updateClarity(clarityVal);
+    updateBassBoost(bassVal);
+    updateStereoWidth(widthVal);
+
+    if (preset.ampDrive !== undefined) {
+        const ampDriveSlider = document.getElementById('ampDriveSlider');
+        if (ampDriveSlider) ampDriveSlider.value = preset.ampDrive;
+        updateAmpDrive(preset.ampDrive);
+    }
+    if (preset.tubeWarmth !== undefined) {
+        const tubeWarmthSlider = document.getElementById('tubeWarmthSlider');
+        if (tubeWarmthSlider) tubeWarmthSlider.value = preset.tubeWarmth;
+        updateTubeWarmth(preset.tubeWarmth);
+    }
+    if (preset.compThresh !== undefined) {
+        const compThreshSlider = document.getElementById('compThreshSlider');
+        if (compThreshSlider) compThreshSlider.value = preset.compThresh;
+        updateCompThreshold(preset.compThresh);
+    }
+    if (preset.compRatio !== undefined) {
+        const compRatioSlider = document.getElementById('compRatioSlider');
+        if (compRatioSlider) compRatioSlider.value = preset.compRatio;
+        updateCompRatio(preset.compRatio);
+    }
+    if (preset.compMakeup !== undefined) {
+        const compMakeupSlider = document.getElementById('compMakeupSlider');
+        if (compMakeupSlider) compMakeupSlider.value = preset.compMakeup;
+        updateCompMakeup(preset.compMakeup);
+    }
 
     state.isBatchUpdating = false;
 
@@ -2676,15 +2832,12 @@ function applyPresetObject(preset) {
     if (badge) badge.textContent = preset.name;
 
     updateActivePresetCardStyles();
+    syncNativeAndroidDsp();
+    updatePhysicalMixerGuide();
+    if (state.dynamicColorEnabled) {
+        applyDynamicPresetColor(preset);
+    }
     showToast(`Preset: ${preset.name}`);
-
-    requestAnimationFrame(() => {
-        syncNativeAndroidDsp();
-        updatePhysicalMixerGuide();
-        if (state.dynamicColorEnabled) {
-            applyDynamicPresetColor(preset);
-        }
-    });
 }
 
 function openSavePresetModal() {
@@ -2713,7 +2866,12 @@ function confirmSavePreset() {
         gains: [...state.gains],
         clarity: state.clarity,
         bass: state.bassBoost,
-        width: state.stereoWidth
+        width: state.stereoWidth,
+        ampDrive: state.ampDriveDb,
+        tubeWarmth: state.tubeWarmth,
+        compThresh: state.compThresholdDb,
+        compRatio: state.compRatio,
+        compMakeup: state.compMakeupDb
     };
     state.customPresets = state.customPresets.filter((p) => p.name !== name);
     state.customPresets.push(newPreset);

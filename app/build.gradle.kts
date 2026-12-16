@@ -3,8 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-
 android {
     namespace = "com.fraschze97.fras31eq"
     compileSdk = 35
@@ -13,9 +11,8 @@ android {
         applicationId = "com.fraschze97.fras31eq"
         minSdk = 26
         targetSdk = 35
-        // Otomatis naik setiap build CI agar selalu bisa menimpa versi lama tanpa bentrok
-        versionCode = 3200 + ciRunNumber
-        versionName = "3.2.$ciRunNumber"
+        versionCode = 320
+        versionName = "3.2.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -35,12 +32,12 @@ android {
         }
     }
 
+    // Konfigurasi penandatanganan resmi dari Environment Variables / Keystore CI
     signingConfigs {
         create("release") {
-            val keystorePath = System.getenv("KEYSTORE_FILE") ?: "keystore/fras31eq-release.jks"
-            val ksFile = file(keystorePath)
-            if (ksFile.exists()) {
-                storeFile = ksFile
+            val keystorePath = System.getenv("KEYSTORE_FILE")
+            if (!keystorePath.isNullOrBlank() && file(keystorePath).exists()) {
+                storeFile = file(keystorePath)
                 storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "Fras31EqStudioPro2026!"
                 keyAlias = System.getenv("KEY_ALIAS") ?: "fras31eq_release_key"
                 keyPassword = System.getenv("KEY_PASSWORD") ?: "Fras31EqStudioPro2026!"
@@ -58,6 +55,7 @@ android {
             )
         }
         debug {
+            // Memastikan debug build menggunakan applicationId berbeda agar tidak bentrok dengan versi Release resmi
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
