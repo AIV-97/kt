@@ -181,11 +181,15 @@ class MainActivity : AppCompatActivity() {
                     this@MainActivity.filePathCallback?.onReceiveValue(null)
                     this@MainActivity.filePathCallback = filePathCallback
 
+                    val acceptTypes = fileChooserParams?.acceptTypes ?: emptyArray()
+                    val isImagePicker = acceptTypes.any { it.contains("image", ignoreCase = true) }
+
                     val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "audio/*"
+                        type = if (isImagePicker) "image/*" else "audio/*"
                     }
-                    fileChooserLauncher.launch(Intent.createChooser(intent, "Pilih File Audio"))
+                    val chooserTitle = if (isImagePicker) "Pilih Wallpaper dari Galeri" else "Pilih File Audio"
+                    fileChooserLauncher.launch(Intent.createChooser(intent, chooserTitle))
                     return true
                 }
             }
