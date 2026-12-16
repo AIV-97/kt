@@ -40,7 +40,7 @@ jobs:
           KEY_PASS="${KEY_PASSWORD:-Fras31EqStudioPro2026!}"
 
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"
             echo "Loaded persistent keystore from GitHub Secrets."
           elif [ -f "$KEYSTORE_PATH" ]; then
             echo "Using committed persistent keystore from repository."
