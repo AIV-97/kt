@@ -302,13 +302,11 @@ class FrasDspService : Service() {
 
         syncNativeSoParameters()
 
-        // Pastikan sesi global (0) selalu terpasang & diperbarui langsung saat preset berubah
         attachEffectsToSession(0)
         sessionEffectsMap.values.forEach { applyParametersToSession(it) }
     }
 
     private fun attachEffectsToSession(sessionId: Int) {
-        // Hindari pemrosesan ganda (double-stacking) jika global session 0 sudah aktif pada Android P+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && sessionId != 0 && sessionEffectsMap.containsKey(0)) {
             return
         }
@@ -356,7 +354,6 @@ class FrasDspService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && effects.dynamicsProcessing != null) {
             val dp = effects.dynamicsProcessing
             try {
-                // Hitung kompensasi Unity Gain agar perubahan EQ & FX tidak membuat volume melonjak drastis
                 var positiveSum = 0f
                 for (g in bandGains) {
                     if (g > 0f) positiveSum += g
@@ -365,7 +362,6 @@ class FrasDspService : Service() {
                 val fxTrim = ((bassBoostPercent / 100f) * 1.2f) + ((clarityPercent / 100f) * 1.0f)
                 val unityCompensationDb = -minOf(5.5f, avgBoost * 0.60f + fxTrim)
 
-                // Gunakan PreEq saja (PostEq dimatikan) agar gain 31-Band EQ tidak berlipat ganda 2x
                 val eq = DynamicsProcessing.Eq(true, dspEnabled, 31)
                 val postEqFlat = DynamicsProcessing.Eq(true, false, 31)
                 val stereoPresence = ((stereoWidthPercent - 100) / 50f) * 1.2f
@@ -373,13 +369,12 @@ class FrasDspService : Service() {
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
                     val extraLow = if (freq <= 80f) (bassBoostPercent / 100f) * 3.8f else 0f
-                    // Kurva Class-A Triode Tube yang bersih: sub-warmth halus tanpa mendem di 200-350Hz
                     val tubeBody = when {
-                        freq in 40f..80f -> warmthFactor * 1.6f
-                        freq in 100f..160f -> warmthFactor * 1.1f
-                        freq in 250f..400f -> -warmthFactor * 0.6f
-                        freq in 2500f..4000f -> -warmthFactor * 0.5f
-                        freq in 8000f..16000f -> warmthFactor * 1.5f
+                        freq in 40f..80f -> warmthFactor * 1.4f
+                        freq in 100f..160f -> warmthFactor * 1.0f
+                        freq in 250f..400f -> -warmthFactor * 0.5f
+                        freq in 2500f..4000f -> -warmthFactor * 0.4f
+                        freq in 8000f..16000f -> warmthFactor * 1.3f
                         else -> 0f
                     }
                     val extraHigh = if (freq >= 6300f) (clarityPercent / 100f) * 3.8f else 0f
@@ -388,22 +383,21 @@ class FrasDspService : Service() {
                     eq.setBand(i, DynamicsProcessing.EqBand(true, freq, totalGain))
                 }
 
-                // Multi-Band Mastering Compressor (Anti-Tremolo / Anti-Pumping untuk YouTube & Streaming)
-                // Menggunakan Attack lambat (35-45ms) agar transien kick lolos & Release halus (280-340ms) agar tidak berdenyut
-                val compActive = dspEnabled && compRatio > 1.05f
+                // Multi-Band Mastering Compressor (Anti-Pumping & Anti-Distorsi)
+                val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
                 val mbc = DynamicsProcessing.Mbc(true, compActive, 2)
-                val safeThreshold = compThresholdDb.coerceIn(-24f, -4f)
-                val safeRatio = compRatio.coerceIn(1f, 4.5f)
-                val safeMakeup = compMakeupDb.coerceIn(0f, 3.5f)
+                val safeThreshold = compThresholdDb.coerceIn(-18f, -6f)
+                val safeRatio = compRatio.coerceIn(1f, 3.0f)
+                val safeMakeup = compMakeupDb.coerceIn(0f, 1.5f)
 
                 val band0 = DynamicsProcessing.MbcBand(
                     true,
-                    160f,           // Crossover Sub & Low-Bass
-                    42.0f,          // Attack 42ms: membiarkan pukulan kick lewat tanpa tercekik
-                    320.0f,         // Release 320ms: pemulihan halus tanpa efek tremolo/pumping
+                    180f,           // Crossover Sub & Low-Bass
+                    45.0f,          // Attack 45ms: punch bass lolos mulus tanpa tercekik
+                    340.0f,         // Release 340ms: pemulihan halus tanpa pumping/tremolo
                     safeRatio,
                     safeThreshold,
-                    10.0f,          // Soft Knee 10dB untuk transisi transparan
+                    12.0f,          // Soft Knee 12dB
                     0.0f,
                     0.0f,
                     safeMakeup,
@@ -411,15 +405,15 @@ class FrasDspService : Service() {
                 )
                 val band1 = DynamicsProcessing.MbcBand(
                     true,
-                    20000f,         // Crossover Mid & High (Vokal & Instrumen terpisah dari pompaan bass)
-                    32.0f,          // Attack 32ms
-                    260.0f,         // Release 260ms
-                    (1.0f + (safeRatio - 1.0f) * 0.65f).coerceIn(1f, 3.5f),
-                    (safeThreshold + 3.0f).coerceIn(-22f, -2f),
-                    10.0f,
+                    20000f,         // Crossover Mid & High
+                    35.0f,          // Attack 35ms
+                    280.0f,         // Release 280ms
+                    (1.0f + (safeRatio - 1.0f) * 0.55f).coerceIn(1f, 2.5f),
+                    (safeThreshold + 2.5f).coerceIn(-16f, -4f),
+                    12.0f,
                     0.0f,
                     0.0f,
-                    (safeMakeup * 0.75f).coerceIn(0f, 2.5f),
+                    (safeMakeup * 0.75f).coerceIn(0f, 1.2f),
                     0.0f
                 )
                 mbc.setBand(0, band0)
@@ -430,15 +424,16 @@ class FrasDspService : Service() {
                     true,
                     limiterEnabled,
                     0,
-                    2.5f,
-                    140.0f,
-                    if (limiterEnabled) 12.0f else 1.0f,
+                    3.0f,
+                    160.0f,
+                    if (limiterEnabled) 10.0f else 1.0f,
                     if (limiterEnabled) -1.0f else 0.0f,
                     0.0f
                 )
 
+                val compHeadroomTrim = if (compActive) -0.8f else 0.0f
                 val effectivePreampDb = if (dspEnabled) {
-                    (masterEqDb + unityCompensationDb + (ampDriveDb * 0.45f)).coerceIn(-12f, 8f)
+                    (masterEqDb + unityCompensationDb + compHeadroomTrim + (ampDriveDb * 0.40f)).coerceIn(-12f, 6f)
                 } else {
                     0f
                 }

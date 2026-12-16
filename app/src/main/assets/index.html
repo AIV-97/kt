@@ -764,7 +764,7 @@
                         <button type="button" onclick="applyMasteringProfile('HOREG')" data-mprof="HOREG" class="mprof-btn py-1.5 rounded-xl text-[10px] font-semibold text-white/60 cursor-pointer">Sound PA</button>
                     </div>
 
-                    <!-- Preamp Input Drive (+0 to +8 dB) -->
+                    <!-- Preamp Input Drive (+0 to +6 dB) -->
                     <div class="space-y-1.5">
                         <div class="flex justify-between items-center">
                             <span class="text-[12px] font-semibold text-white/85">Preamp Input Drive</span>
@@ -1330,11 +1330,11 @@ const BUILTIN_PRESETS = [
         clarity: 25,
         bass: 20,
         width: 105,
-        ampDrive: 2.0,
-        tubeWarmth: 30,
-        compThresh: -16.0,
-        compRatio: 3.0,
-        compMakeup: 2.0
+        ampDrive: 1.0,
+        tubeWarmth: 22,
+        compThresh: -14.0,
+        compRatio: 2.0,
+        compMakeup: 0.5
     },
     {
         name: "Abbey Road Analog Master",
@@ -1345,11 +1345,11 @@ const BUILTIN_PRESETS = [
         clarity: 30,
         bass: 25,
         width: 112,
-        ampDrive: 3.5,
-        tubeWarmth: 65,
-        compThresh: -18.0,
-        compRatio: 3.5,
-        compMakeup: 3.0
+        ampDrive: 1.5,
+        tubeWarmth: 42,
+        compThresh: -15.0,
+        compRatio: 2.0,
+        compMakeup: 0.5
     },
     {
         name: "Baxandall Air & Sub Master",
@@ -1360,11 +1360,11 @@ const BUILTIN_PRESETS = [
         clarity: 40,
         bass: 20,
         width: 115,
-        ampDrive: 2.5,
-        tubeWarmth: 25,
-        compThresh: -15.0,
-        compRatio: 2.5,
-        compMakeup: 2.0
+        ampDrive: 1.0,
+        tubeWarmth: 20,
+        compThresh: -14.0,
+        compRatio: 1.5,
+        compMakeup: 0.5
     },
     {
         name: "Loudness Streaming (-14 LUFS)",
@@ -1375,11 +1375,11 @@ const BUILTIN_PRESETS = [
         clarity: 35,
         bass: 30,
         width: 110,
-        ampDrive: 4.0,
-        tubeWarmth: 40,
-        compThresh: -20.0,
-        compRatio: 4.5,
-        compMakeup: 4.5
+        ampDrive: 1.5,
+        tubeWarmth: 28,
+        compThresh: -15.0,
+        compRatio: 2.0,
+        compMakeup: 1.0
     },
     {
         name: "SSL Bus Glue & Punch",
@@ -1390,11 +1390,11 @@ const BUILTIN_PRESETS = [
         clarity: 32,
         bass: 25,
         width: 108,
-        ampDrive: 3.0,
-        tubeWarmth: 45,
-        compThresh: -19.0,
-        compRatio: 4.0,
-        compMakeup: 3.5
+        ampDrive: 1.5,
+        tubeWarmth: 32,
+        compThresh: -15.0,
+        compRatio: 2.5,
+        compMakeup: 1.0
     },
     {
         name: "Studio Vocal Presence",
@@ -1405,11 +1405,11 @@ const BUILTIN_PRESETS = [
         clarity: 55,
         bass: 10,
         width: 115,
-        ampDrive: 2.5,
-        tubeWarmth: 35,
-        compThresh: -18.0,
-        compRatio: 4.0,
-        compMakeup: 3.5
+        ampDrive: 1.0,
+        tubeWarmth: 25,
+        compThresh: -14.0,
+        compRatio: 2.0,
+        compMakeup: 1.0
     },
     {
         name: "De-Mud & Boxiness Cut",
@@ -1420,11 +1420,11 @@ const BUILTIN_PRESETS = [
         clarity: 38,
         bass: 15,
         width: 112,
-        ampDrive: 2.0,
-        tubeWarmth: 20,
-        compThresh: -16.0,
-        compRatio: 3.0,
-        compMakeup: 2.5
+        ampDrive: 1.0,
+        tubeWarmth: 18,
+        compThresh: -14.0,
+        compRatio: 2.0,
+        compMakeup: 0.5
     },
     {
         name: "Acoustic, Jazz & Orchestra",
@@ -1435,11 +1435,11 @@ const BUILTIN_PRESETS = [
         clarity: 42,
         bass: 10,
         width: 125,
-        ampDrive: 1.5,
-        tubeWarmth: 40,
-        compThresh: -14.0,
-        compRatio: 2.0,
-        compMakeup: 1.5
+        ampDrive: 1.0,
+        tubeWarmth: 30,
+        compThresh: -13.0,
+        compRatio: 1.5,
+        compMakeup: 0.5
     },
     {
         name: "Dangdut Koplo & Kendang",
@@ -1450,11 +1450,11 @@ const BUILTIN_PRESETS = [
         clarity: 45,
         bass: 65,
         width: 118,
-        ampDrive: 4.5,
-        tubeWarmth: 55,
-        compThresh: -21.0,
-        compRatio: 5.0,
-        compMakeup: 5.0
+        ampDrive: 2.0,
+        tubeWarmth: 40,
+        compThresh: -16.0,
+        compRatio: 2.5,
+        compMakeup: 1.5
     },
     {
         name: "Modern Pop & Top 40",
@@ -1465,11 +1465,11 @@ const BUILTIN_PRESETS = [
         clarity: 38,
         bass: 35,
         width: 115,
-        ampDrive: 3.0,
-        tubeWarmth: 35,
-        compThresh: -18.0,
-        compRatio: 4.0,
-        compMakeup: 3.5
+        ampDrive: 1.5,
+        tubeWarmth: 25,
+        compThresh: -15.0,
+        compRatio: 2.5,
+        compMakeup: 1.0
     },
     {
         name: "Rock & Metal Arena",
@@ -1480,11 +1480,11 @@ const BUILTIN_PRESETS = [
         clarity: 44,
         bass: 45,
         width: 120,
-        ampDrive: 5.0,
-        tubeWarmth: 70,
-        compThresh: -20.0,
-        compRatio: 5.0,
-        compMakeup: 4.5
+        ampDrive: 2.0,
+        tubeWarmth: 48,
+        compThresh: -16.0,
+        compRatio: 2.5,
+        compMakeup: 1.5
     },
     {
         name: "R&B & Neo Soul",
@@ -1495,11 +1495,11 @@ const BUILTIN_PRESETS = [
         clarity: 32,
         bass: 55,
         width: 116,
-        ampDrive: 3.0,
-        tubeWarmth: 60,
-        compThresh: -18.0,
-        compRatio: 3.5,
-        compMakeup: 3.5
+        ampDrive: 1.5,
+        tubeWarmth: 42,
+        compThresh: -15.0,
+        compRatio: 2.0,
+        compMakeup: 1.0
     },
     {
         name: "Hip-Hop & 808 Trap",
@@ -1510,11 +1510,11 @@ const BUILTIN_PRESETS = [
         clarity: 50,
         bass: 82,
         width: 120,
-        ampDrive: 5.5,
-        tubeWarmth: 50,
-        compThresh: -22.0,
-        compRatio: 6.0,
-        compMakeup: 5.5
+        ampDrive: 2.0,
+        tubeWarmth: 38,
+        compThresh: -16.0,
+        compRatio: 3.0,
+        compMakeup: 1.5
     },
     {
         name: "Lo-Fi Chill & Study",
@@ -1525,11 +1525,11 @@ const BUILTIN_PRESETS = [
         clarity: 10,
         bass: 30,
         width: 112,
-        ampDrive: 3.5,
-        tubeWarmth: 85,
-        compThresh: -19.0,
-        compRatio: 4.0,
-        compMakeup: 3.5
+        ampDrive: 1.5,
+        tubeWarmth: 55,
+        compThresh: -15.0,
+        compRatio: 2.5,
+        compMakeup: 1.0
     },
     {
         name: "K-Pop & Dance Idol",
@@ -1540,11 +1540,11 @@ const BUILTIN_PRESETS = [
         clarity: 48,
         bass: 45,
         width: 125,
-        ampDrive: 3.5,
-        tubeWarmth: 30,
-        compThresh: -19.0,
-        compRatio: 4.5,
-        compMakeup: 4.0
+        ampDrive: 1.5,
+        tubeWarmth: 25,
+        compThresh: -15.0,
+        compRatio: 2.5,
+        compMakeup: 1.0
     },
     {
         name: "Reggae & Dub Sound",
@@ -1555,11 +1555,11 @@ const BUILTIN_PRESETS = [
         clarity: 30,
         bass: 75,
         width: 118,
-        ampDrive: 4.5,
-        tubeWarmth: 65,
-        compThresh: -20.0,
-        compRatio: 4.5,
-        compMakeup: 4.5
+        ampDrive: 2.0,
+        tubeWarmth: 45,
+        compThresh: -16.0,
+        compRatio: 2.5,
+        compMakeup: 1.5
     },
     {
         name: "EDM Festival & Club Master",
@@ -1570,11 +1570,11 @@ const BUILTIN_PRESETS = [
         clarity: 48,
         bass: 65,
         width: 122,
-        ampDrive: 5.5,
-        tubeWarmth: 45,
-        compThresh: -22.0,
-        compRatio: 6.0,
-        compMakeup: 5.5
+        ampDrive: 2.0,
+        tubeWarmth: 35,
+        compThresh: -16.0,
+        compRatio: 3.0,
+        compMakeup: 1.5
     },
     {
         name: "Bas Jedug (Horeg Punch Pro)",
@@ -1585,11 +1585,11 @@ const BUILTIN_PRESETS = [
         clarity: 35,
         bass: 80,
         width: 115,
-        ampDrive: 6.0,
-        tubeWarmth: 65,
-        compThresh: -24.0,
-        compRatio: 7.0,
-        compMakeup: 6.5
+        ampDrive: 2.5,
+        tubeWarmth: 45,
+        compThresh: -17.0,
+        compRatio: 3.0,
+        compMakeup: 1.5
     },
     {
         name: "Bas Gler (Deep Sub 35Hz)",
@@ -1600,11 +1600,11 @@ const BUILTIN_PRESETS = [
         clarity: 40,
         bass: 90,
         width: 118,
-        ampDrive: 6.5,
-        tubeWarmth: 75,
-        compThresh: -24.0,
-        compRatio: 6.5,
-        compMakeup: 6.5
+        ampDrive: 2.5,
+        tubeWarmth: 50,
+        compThresh: -17.0,
+        compRatio: 3.0,
+        compMakeup: 1.5
     },
     {
         name: "AirPods & IEM Audiophile",
@@ -1615,11 +1615,11 @@ const BUILTIN_PRESETS = [
         clarity: 38,
         bass: 35,
         width: 128,
-        ampDrive: 3.0,
-        tubeWarmth: 45,
-        compThresh: -18.0,
-        compRatio: 4.0,
-        compMakeup: 3.5
+        ampDrive: 1.5,
+        tubeWarmth: 32,
+        compThresh: -15.0,
+        compRatio: 2.0,
+        compMakeup: 1.0
     },
     {
         name: "Car Audio & Subwoofer",
@@ -1630,11 +1630,11 @@ const BUILTIN_PRESETS = [
         clarity: 45,
         bass: 55,
         width: 120,
-        ampDrive: 4.5,
-        tubeWarmth: 55,
-        compThresh: -21.0,
-        compRatio: 5.5,
-        compMakeup: 5.0
+        ampDrive: 2.0,
+        tubeWarmth: 38,
+        compThresh: -16.0,
+        compRatio: 2.5,
+        compMakeup: 1.5
     },
     {
         name: "Cinema & Dolby Surround",
@@ -1645,11 +1645,11 @@ const BUILTIN_PRESETS = [
         clarity: 46,
         bass: 70,
         width: 138,
-        ampDrive: 4.0,
-        tubeWarmth: 50,
-        compThresh: -22.0,
-        compRatio: 5.5,
-        compMakeup: 5.0
+        ampDrive: 1.5,
+        tubeWarmth: 35,
+        compThresh: -16.0,
+        compRatio: 2.5,
+        compMakeup: 1.5
     },
     {
         name: "Gaming Footsteps & FPS",
@@ -1660,11 +1660,11 @@ const BUILTIN_PRESETS = [
         clarity: 68,
         bass: 0,
         width: 135,
-        ampDrive: 3.5,
+        ampDrive: 1.5,
         tubeWarmth: 15,
-        compThresh: -24.0,
-        compRatio: 6.5,
-        compMakeup: 5.5
+        compThresh: -16.0,
+        compRatio: 3.0,
+        compMakeup: 1.5
     }
 ];
 
@@ -1901,7 +1901,6 @@ function makeTubeSaturationCurve(warmthPercent) {
         }
         return curve;
     }
-    // Kurva saturasi triode Class-A yang transparan (harmonik ke-2 lembut tanpa distorsi pecah)
     const drive = 1.0 + w * 1.45;
     const norm = Math.tanh(drive);
     for (let i = 0; i < samples; i++) {
@@ -2005,13 +2004,13 @@ function initAudioEngine() {
     // 5. Pro Mastering Punch Compressor + Makeup Gain (Bypassable via state.compEnabled)
     punchCompressorNode = audioCtx.createDynamicsCompressor();
     punchCompressorNode.threshold.value = state.compEnabled ? state.compThresholdDb : 0;
-    punchCompressorNode.knee.value = 10;
-    punchCompressorNode.ratio.value = state.compEnabled ? state.compRatio : 1;
-    punchCompressorNode.attack.value = 0.035;
-    punchCompressorNode.release.value = 0.28;
+    punchCompressorNode.knee.value = 12;
+    punchCompressorNode.ratio.value = state.compEnabled ? Math.min(3.5, state.compRatio) : 1;
+    punchCompressorNode.attack.value = 0.045;
+    punchCompressorNode.release.value = 0.32;
 
     compMakeupNode = audioCtx.createGain();
-    compMakeupNode.gain.value = state.compEnabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0;
+    compMakeupNode.gain.value = state.compEnabled ? Math.pow(10, Math.min(2.0, state.compMakeupDb) / 20) : 1.0;
 
     stereoMerger.connect(punchCompressorNode);
     punchCompressorNode.connect(compMakeupNode);
@@ -2022,8 +2021,8 @@ function initAudioEngine() {
     limiterNode.threshold.value = state.limiterEnabled ? -1.0 : 0.0;
     limiterNode.knee.value = 0.0;
     limiterNode.ratio.value = state.limiterEnabled ? 20.0 : 1.0;
-    limiterNode.attack.value = 0.001;
-    limiterNode.release.value = 0.08;
+    limiterNode.attack.value = 0.002;
+    limiterNode.release.value = 0.14;
 
     masterOutputGain = audioCtx.createGain();
     masterOutputGain.gain.value = state.masterVolume;
@@ -2053,7 +2052,6 @@ function triggerReferenceSynthBeat(step) {
     if (!audioCtx || !sourceGainNode || state.sourceMode !== 'synth' || !state.isPlaying) return;
     const now = audioCtx.currentTime;
 
-    // 1. Sub-Bass Deep Gler & Kick Check (38Hz - 95Hz)
     if (step % 4 === 0) {
         const kickOsc = audioCtx.createOscillator();
         const kickGain = audioCtx.createGain();
@@ -2068,7 +2066,6 @@ function triggerReferenceSynthBeat(step) {
         kickOsc.stop(now + 0.38);
     }
 
-    // 2. 3D Stereo Surround Spatial Ping (Kiri -> Kanan -> Tengah -> Lebar)
     if (step % 2 === 0) {
         const panSequence = [-0.95, 0.95, 0.0, -0.75, 0.75, 0.0, -1.0, 1.0];
         const noteSequence = [523.25, 659.25, 783.99, 1046.50, 987.77, 783.99, 659.25, 523.25];
@@ -2097,7 +2094,6 @@ function triggerReferenceSynthBeat(step) {
         pingOsc.stop(now + 0.30);
     }
 
-    // 3. Warm 3D Surround Pad & Crystal Air Sparkle (8kHz - 14kHz)
     if (step % 8 === 0) {
         const freqs = [130.81, 196.0, 261.63, 392.0];
         freqs.forEach((f, idx) => {
@@ -2182,7 +2178,6 @@ function switchToReferenceLoop() {
         startPlaybackProgressTimer();
         showToast('Memutar: audio.mp3 (Assets)');
     }).catch(() => {
-        // Fallback otomatis jika dibuka di browser pratinjau tanpa folder assets Android
         state.sourceMode = 'synth';
         startReferenceSynthLoop();
         startPlaybackProgressTimer();
@@ -2619,10 +2614,10 @@ function toggleCompEnabled(enabled) {
     }
     if (punchCompressorNode && audioCtx) {
         punchCompressorNode.threshold.setTargetAtTime(enabled ? state.compThresholdDb : 0, audioCtx.currentTime, 0.02);
-        punchCompressorNode.ratio.setTargetAtTime(enabled ? state.compRatio : 1, audioCtx.currentTime, 0.02);
+        punchCompressorNode.ratio.setTargetAtTime(enabled ? Math.min(3.5, state.compRatio) : 1, audioCtx.currentTime, 0.02);
     }
     if (compMakeupNode && audioCtx) {
-        const makeupLin = enabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0;
+        const makeupLin = enabled ? Math.pow(10, Math.min(2.0, state.compMakeupDb) / 20) : 1.0;
         compMakeupNode.gain.setTargetAtTime(makeupLin, audioCtx.currentTime, 0.02);
     }
     if (!state.isBatchUpdating) {
@@ -2632,7 +2627,7 @@ function toggleCompEnabled(enabled) {
 }
 
 function updateAmpDrive(val) {
-    state.ampDriveDb = parseFloat(val) || 0;
+    state.ampDriveDb = Math.max(0, Math.min(6, parseFloat(val) || 0));
     const el = document.getElementById('ampDriveVal');
     if (el) el.textContent = `+${state.ampDriveDb.toFixed(1)} dB`;
     if (ampDriveNode && audioCtx) {
@@ -2643,7 +2638,7 @@ function updateAmpDrive(val) {
 }
 
 function updateTubeWarmth(val) {
-    state.tubeWarmth = parseInt(val, 10) || 0;
+    state.tubeWarmth = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
     const el = document.getElementById('tubeWarmthVal');
     if (el) el.textContent = `${state.tubeWarmth}%`;
     if (tubeShaperNode) {
@@ -2653,7 +2648,7 @@ function updateTubeWarmth(val) {
 }
 
 function updateCompThreshold(val) {
-    state.compThresholdDb = parseFloat(val) || -18;
+    state.compThresholdDb = Math.max(-26, Math.min(-4, parseFloat(val) || -14));
     const el = document.getElementById('compThreshVal');
     if (el) el.textContent = `${state.compThresholdDb.toFixed(1)} dB`;
     if (punchCompressorNode && audioCtx) {
@@ -2663,21 +2658,21 @@ function updateCompThreshold(val) {
 }
 
 function updateCompRatio(val) {
-    state.compRatio = parseFloat(val) || 2.5;
+    state.compRatio = Math.max(1.0, Math.min(6.0, parseFloat(val) || 2.0));
     const el = document.getElementById('compRatioVal');
     if (el) el.textContent = `${state.compRatio.toFixed(1)} : 1`;
     if (punchCompressorNode && audioCtx) {
-        punchCompressorNode.ratio.setTargetAtTime(state.compEnabled ? state.compRatio : 1, audioCtx.currentTime, 0.02);
+        punchCompressorNode.ratio.setTargetAtTime(state.compEnabled ? Math.min(3.5, state.compRatio) : 1, audioCtx.currentTime, 0.02);
     }
     if (!state.isBatchUpdating) syncNativeAndroidDsp();
 }
 
 function updateCompMakeup(val) {
-    state.compMakeupDb = parseFloat(val) || 0;
+    state.compMakeupDb = Math.max(0, Math.min(4.0, parseFloat(val) || 0));
     const el = document.getElementById('compMakeupVal');
     if (el) el.textContent = `+${state.compMakeupDb.toFixed(1)} dB`;
     if (compMakeupNode && audioCtx) {
-        const makeupLin = state.compEnabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0;
+        const makeupLin = state.compEnabled ? Math.pow(10, Math.min(2.0, state.compMakeupDb) / 20) : 1.0;
         compMakeupNode.gain.setTargetAtTime(makeupLin, audioCtx.currentTime, 0.02);
     }
     if (!state.isBatchUpdating) syncNativeAndroidDsp();
@@ -2692,7 +2687,6 @@ function applyMasteringProfile(profileKey) {
         }
     });
 
-    // Kalibrasi akustik spesifik perangkat + tuning Tube Amp & Compressor anti-pumping
     const profiles = {
         STUDIO: {
             label: 'Hi-Fi Studio Master',
@@ -2702,19 +2696,19 @@ function applyMasteringProfile(profileKey) {
         },
         TWS: {
             label: 'TWS / IEM Spatial',
-            drive: 1.5, warmth: 35, thresh: -16, ratio: 2.5, makeup: 1.0,
+            drive: 1.5, warmth: 35, thresh: -15, ratio: 2.0, makeup: 1.0,
             clarity: 32, bass: 28, width: 122,
             gains: [3.5, 3.5, 3.0, 2.5, 1.5, 0.5, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5]
         },
         CAR: {
             label: 'Car Audio Punch',
-            drive: 2.0, warmth: 45, thresh: -17, ratio: 3.0, makeup: 1.5,
+            drive: 2.0, warmth: 45, thresh: -16, ratio: 2.5, makeup: 1.0,
             clarity: 38, bass: 42, width: 116,
             gains: [4.5, 5.0, 4.5, 3.5, 2.0, 0.5, -1.0, -2.5, -3.5, -3.0, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5]
         },
         HOREG: {
             label: 'Sound PA / Lapangan',
-            drive: 2.5, warmth: 55, thresh: -18, ratio: 3.5, makeup: 2.0,
+            drive: 2.5, warmth: 55, thresh: -17, ratio: 3.0, makeup: 1.5,
             clarity: 42, bass: 60, width: 112,
             gains: [4.0, 5.0, 6.0, 6.5, 6.0, 4.5, 2.5, 0.5, -1.5, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5]
         }
@@ -3202,28 +3196,31 @@ function applyPresetObject(preset) {
     updateStereoWidth(widthVal);
 
     if (preset.ampDrive !== undefined) {
-        const clampedDrive = Math.min(2.5, preset.ampDrive * 0.4);
+        const clampedDrive = Math.max(0, Math.min(2.5, preset.ampDrive));
         const ampDriveSlider = document.getElementById('ampDriveSlider');
         if (ampDriveSlider) ampDriveSlider.value = clampedDrive;
         updateAmpDrive(clampedDrive);
     }
     if (preset.tubeWarmth !== undefined) {
+        const clampedWarmth = Math.max(0, Math.min(60, preset.tubeWarmth));
         const tubeWarmthSlider = document.getElementById('tubeWarmthSlider');
-        if (tubeWarmthSlider) tubeWarmthSlider.value = preset.tubeWarmth;
-        updateTubeWarmth(preset.tubeWarmth);
+        if (tubeWarmthSlider) tubeWarmthSlider.value = clampedWarmth;
+        updateTubeWarmth(clampedWarmth);
     }
     if (preset.compThresh !== undefined) {
+        const safeThresh = Math.max(-17.0, Math.min(-12.0, preset.compThresh));
         const compThreshSlider = document.getElementById('compThreshSlider');
-        if (compThreshSlider) compThreshSlider.value = preset.compThresh;
-        updateCompThreshold(preset.compThresh);
+        if (compThreshSlider) compThreshSlider.value = safeThresh;
+        updateCompThreshold(safeThresh);
     }
     if (preset.compRatio !== undefined) {
+        const safeRatio = Math.max(1.5, Math.min(3.0, preset.compRatio));
         const compRatioSlider = document.getElementById('compRatioSlider');
-        if (compRatioSlider) compRatioSlider.value = preset.compRatio;
-        updateCompRatio(preset.compRatio);
+        if (compRatioSlider) compRatioSlider.value = safeRatio;
+        updateCompRatio(safeRatio);
     }
     if (preset.compMakeup !== undefined) {
-        const clampedMakeup = Math.min(1.5, preset.compMakeup * 0.25);
+        const clampedMakeup = Math.max(0, Math.min(1.5, preset.compMakeup));
         const compMakeupSlider = document.getElementById('compMakeupSlider');
         if (compMakeupSlider) compMakeupSlider.value = clampedMakeup;
         updateCompMakeup(clampedMakeup);
@@ -3267,7 +3264,6 @@ function setupRtaCanvas() {
 
         ctx.clearRect(0, 0, w, h);
 
-        // Grid lines
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -3276,7 +3272,6 @@ function setupRtaCanvas() {
         ctx.moveTo(0, h * 0.75); ctx.lineTo(w, h * 0.75);
         ctx.stroke();
 
-        // Update Compressor GR Meter
         const now = performance.now();
         if (now - lastGrUpdate > 90) {
             lastGrUpdate = now;
@@ -3289,7 +3284,6 @@ function setupRtaCanvas() {
             if (grBar) grBar.style.width = `${Math.min(100, (Math.abs(grDb) / 18) * 100)}%`;
         }
 
-        // Spectrum Source Selection (Zero-Allocation Buffer Reuse)
         const hasNativeRecent = (now - lastNativeFftTime) < 600;
         let targetSpectrum = null;
 
@@ -3314,7 +3308,6 @@ function setupRtaCanvas() {
             targetSpectrum = nativeFftBins;
         }
 
-        // Smooth Attack & Release Ballistics + Peak Hold Line
         let hasActiveEnergy = false;
         for (let i = 0; i < 64; i++) {
             const target = targetSpectrum ? (targetSpectrum[i] || 0) : 0;
@@ -3345,7 +3338,6 @@ function setupRtaCanvas() {
                 cachedRtaThemeKey = state.themeKey;
             }
 
-            // Smooth Filled RTA Spectrum Area
             const stepBarX = w / 63;
             ctx.beginPath();
             ctx.moveTo(0, h);
@@ -3366,7 +3358,6 @@ function setupRtaCanvas() {
             ctx.fillStyle = cachedRtaGradient;
             ctx.fill();
 
-            // Subtle Peak Hold Trace
             ctx.beginPath();
             for (let i = 0; i < 64; i++) {
                 const x = i * stepBarX;
@@ -3379,7 +3370,6 @@ function setupRtaCanvas() {
             ctx.stroke();
         }
 
-        // 31-Band EQ Spline Curve Overlay
         ctx.beginPath();
         const stepX = w / (31 - 1);
         for (let i = 0; i < 31; i++) {
@@ -3401,7 +3391,6 @@ function setupRtaCanvas() {
         ctx.lineWidth = 2.2;
         ctx.stroke();
 
-        // Fill under EQ curve
         ctx.lineTo(w, h * 0.5);
         ctx.lineTo(0, h * 0.5);
         ctx.closePath();

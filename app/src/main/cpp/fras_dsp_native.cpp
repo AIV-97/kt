@@ -102,11 +102,11 @@ struct StereoBiquad {
 
 /**
  * Class-A Vacuum Tube Harmonic Saturator (Kalibrasi Triode Transparan)
- * Menambahkan harmonik ke-2 yang hangat tanpa distorsi pecah atau mendem.
  */
 class TubeHarmonicAmplifier {
 public:
     inline void processStereo(double& L, double& R, double driveLinear, double warmthPct) const {
+        if (driveLinear <= 1.001 && warmthPct <= 0.5) return;
         L *= driveLinear;
         R *= driveLinear;
         if (warmthPct <= 0.5) return;
@@ -129,26 +129,23 @@ public:
 };
 
 /**
- * Pro Mastering Punch Compressor (Soft-Knee + Anti-Tremolo Envelope)
- * Menggunakan Attack 35ms & Release 280ms agar musik YouTube/Streaming tidak berdenyut.
+ * Pro Mastering Punch Compressor (Soft-Knee 12dB + Anti-Pumping Envelope)
  */
 class MasteringCompressor {
 public:
     void init(double sr) {
         sampleRate = sr;
         envDb = -96.0;
-        attackCoeff = std::exp(-1.0 / (0.035 * sr));
-        releaseCoeff = std::exp(-1.0 / (0.280 * sr));
+        attackCoeff = std::exp(-1.0 / (0.045 * sr));
+        releaseCoeff = std::exp(-1.0 / (0.320 * sr));
     }
 
     inline void processStereo(double& L, double& R, double thresholdDb, double ratio, double makeupLinear) {
-        if (ratio <= 1.02) {
-            L *= makeupLinear;
-            R *= makeupLinear;
+        if (ratio <= 1.02 || thresholdDb >= -0.5) {
             return;
         }
 
-        const double safeRatio = std::min(ratio, 4.5);
+        const double safeRatio = std::min(ratio, 3.5);
         const double peak = std::max(std::abs(L), std::abs(R)) + 1e-12;
         const double inDb = 20.0 * std::log10(peak);
 
@@ -158,8 +155,7 @@ public:
             envDb = releaseCoeff * envDb + (1.0 - releaseCoeff) * inDb;
         }
 
-        // Soft-Knee 10 dB untuk mencegah pumping/tremolo mendadak pada threshold
-        constexpr double kneeWidth = 10.0;
+        constexpr double kneeWidth = 12.0;
         const double halfKnee = kneeWidth * 0.5;
         const double diff = envDb - thresholdDb;
 
@@ -242,9 +238,9 @@ struct FrasDspContext {
     double masterPreampLinear = 1.0;
     double sideWidthFactor = 1.0;
     double ampDriveLinear = 1.0;
-    double tubeWarmthPct = 25.0;
-    double compThresholdDb = -14.0;
-    double compRatio = 2.0;
+    double tubeWarmthPct = 0.0;
+    double compThresholdDb = 0.0;
+    double compRatio = 1.0;
     double compMakeupLinear = 1.0;
 
     TubeHarmonicAmplifier tubeAmp;
@@ -297,7 +293,7 @@ struct FrasDspContext {
 
         compThresholdDb = std::clamp(static_cast<double>(compThresh), -26.0, 0.0);
         compRatio = std::clamp(static_cast<double>(compRat), 1.0, 6.0);
-        const double clampedMakeup = std::clamp(static_cast<double>(compMakeup), 0.0, 4.0);
+        const double clampedMakeup = std::clamp(static_cast<double>(compMakeup), 0.0, 2.0);
         compMakeupLinear = std::pow(10.0, clampedMakeup / 20.0);
 
         for (int i = 0; i < NUM_BANDS; ++i) {
@@ -402,33 +398,26 @@ Java_com_fraschze97_fras31eq_NativeDspEngine_nativeProcessPcm16(
         double procR = static_cast<double>(inPtr[idxR]) / 32768.0;
 
         if (active && hasLock) {
-            // 1. Class-A Tube Harmonic Amplifier
             gDsp.tubeAmp.processStereo(procL, procR, gDsp.ampDriveLinear, gDsp.tubeWarmthPct);
 
-            // 2. Master EQ Preamp Gain
             procL *= gDsp.masterPreampLinear;
             procR *= gDsp.masterPreampLinear;
 
-            // 3. 31-Band ISO Peaking Biquad Cascade
             for (int b = 0; b < NUM_BANDS; ++b) {
                 gDsp.eqBands[b].processStereo(procL, procR);
             }
 
-            // 4. Sub-Bass Punch & Crystal Clarity Shelves
             gDsp.bassShelf.processStereo(procL, procR);
             gDsp.clarityShelf.processStereo(procL, procR);
 
-            // 5. Mid-Side (M/S) 3D Stereo Widener
             const double mid = (procL + procR) * 0.5;
             const double side = (procL - procR) * 0.5 * gDsp.sideWidthFactor;
             procL = mid + side;
             procR = mid - side;
 
-            // 6. Pro Mastering Punch Compressor
             gDsp.compressor.processStereo(procL, procR, gDsp.compThresholdDb, gDsp.compRatio, gDsp.compMakeupLinear);
         }
 
-        // 7. Brickwall Speaker Limiter (-1.0 dBFS)
         if (hasLock) {
             gDsp.limiter.processStereo(procL, procR, useLimiter);
         } else {
