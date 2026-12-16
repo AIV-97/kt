@@ -319,9 +319,9 @@ class FrasDspService : Service() {
                     2,
                     true,
                     31,
-                    true,
-                    2,
-                    true,
+                    false,
+                    1,
+                    false,
                     31,
                     true
                 ).build()
@@ -363,9 +363,11 @@ class FrasDspService : Service() {
                 val unityCompensationDb = -minOf(5.5f, avgBoost * 0.60f + fxTrim)
 
                 val eq = DynamicsProcessing.Eq(true, dspEnabled, 31)
-                val postEqFlat = DynamicsProcessing.Eq(true, false, 31)
                 val stereoPresence = ((stereoWidthPercent - 100) / 50f) * 1.2f
                 val warmthFactor = tubeWarmthPercent / 100f
+                val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
+                val compPunchFactor = if (compActive) ((compRatio - 1.0f) / 5.0f).coerceIn(0f, 1f) else 0f
+
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
                     val extraLow = if (freq <= 80f) (bassBoostPercent / 100f) * 3.8f else 0f
@@ -377,61 +379,51 @@ class FrasDspService : Service() {
                         freq in 8000f..16000f -> warmthFactor * 1.3f
                         else -> 0f
                     }
+                    // Kontur punch harmonis saat Pro Mastering Compressor aktif (pengganti MBC HAL yang sering drop/putus-putus)
+                    val compPunchContour = when {
+                        freq in 50f..100f -> compPunchFactor * 1.6f
+                        freq in 200f..315f -> -compPunchFactor * 1.1f
+                        freq in 2000f..5000f -> compPunchFactor * 1.2f
+                        else -> 0f
+                    }
                     val extraHigh = if (freq >= 6300f) (clarityPercent / 100f) * 3.8f else 0f
                     val extraSpace = if (freq in 3150f..10000f) stereoPresence else 0f
-                    val totalGain = (bandGains[i] + extraLow + tubeBody + extraHigh + extraSpace).coerceIn(-12f, 12f)
+                    val totalGain = (bandGains[i] + extraLow + tubeBody + compPunchContour + extraHigh + extraSpace).coerceIn(-12f, 12f)
                     eq.setBand(i, DynamicsProcessing.EqBand(true, freq, totalGain))
                 }
 
-                // Multi-Band Mastering Compressor (Anti-Pumping & Anti-Distorsi)
-                val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
-                val mbc = DynamicsProcessing.Mbc(true, compActive, 2)
-                val safeThreshold = compThresholdDb.coerceIn(-18f, -6f)
-                val safeRatio = compRatio.coerceIn(1f, 3.0f)
-                val safeMakeup = compMakeupDb.coerceIn(0f, 1.5f)
-
-                val band0 = DynamicsProcessing.MbcBand(
-                    true,
-                    180f,           // Crossover Sub & Low-Bass
-                    45.0f,          // Attack 45ms: punch bass lolos mulus tanpa tercekik
-                    340.0f,         // Release 340ms: pemulihan halus tanpa pumping/tremolo
-                    safeRatio,
-                    safeThreshold,
-                    12.0f,          // Soft Knee 12dB
-                    0.0f,
-                    0.0f,
-                    safeMakeup,
+                // Integrasi Mastering Compressor + Brickwall Limiter di tahap Limiter hardware agar bebas dropout/putus-putus
+                val activeDynamicStage = limiterEnabled || compActive
+                val effectiveLimiterThreshold = when {
+                    compActive && limiterEnabled -> (compThresholdDb * 0.45f).coerceIn(-9.0f, -1.5f)
+                    compActive -> (compThresholdDb * 0.50f).coerceIn(-10.0f, -2.0f)
+                    limiterEnabled -> -1.0f
+                    else -> 0.0f
+                }
+                val effectiveLimiterRatio = when {
+                    limiterEnabled && compActive -> (4.0f + compRatio * 1.5f).coerceIn(4.0f, 10.0f)
+                    compActive -> compRatio.coerceIn(1.5f, 4.0f)
+                    limiterEnabled -> 10.0f
+                    else -> 1.0f
+                }
+                val effectivePostGain = if (compActive) {
+                    (compMakeupDb * 0.65f).coerceIn(0f, 1.5f)
+                } else {
                     0.0f
-                )
-                val band1 = DynamicsProcessing.MbcBand(
-                    true,
-                    20000f,         // Crossover Mid & High
-                    35.0f,          // Attack 35ms
-                    280.0f,         // Release 280ms
-                    (1.0f + (safeRatio - 1.0f) * 0.55f).coerceIn(1f, 2.5f),
-                    (safeThreshold + 2.5f).coerceIn(-16f, -4f),
-                    12.0f,
-                    0.0f,
-                    0.0f,
-                    (safeMakeup * 0.75f).coerceIn(0f, 1.2f),
-                    0.0f
-                )
-                mbc.setBand(0, band0)
-                mbc.setBand(1, band1)
+                }
 
-                // Brickwall Speaker Limiter (-1.0 dBFS Ceiling dengan Release halus)
                 val limiter = DynamicsProcessing.Limiter(
                     true,
-                    limiterEnabled,
+                    activeDynamicStage,
                     0,
-                    3.0f,
-                    160.0f,
-                    if (limiterEnabled) 10.0f else 1.0f,
-                    if (limiterEnabled) -1.0f else 0.0f,
-                    0.0f
+                    8.0f,
+                    220.0f,
+                    effectiveLimiterRatio,
+                    effectiveLimiterThreshold,
+                    effectivePostGain
                 )
 
-                val compHeadroomTrim = if (compActive) -0.8f else 0.0f
+                val compHeadroomTrim = if (compActive) -1.2f else 0.0f
                 val effectivePreampDb = if (dspEnabled) {
                     (masterEqDb + unityCompensationDb + compHeadroomTrim + (ampDriveDb * 0.40f)).coerceIn(-12f, 6f)
                 } else {
@@ -440,8 +432,6 @@ class FrasDspService : Service() {
 
                 dp.setInputGainAllChannelsTo(effectivePreampDb)
                 dp.setPreEqAllChannelsTo(eq)
-                dp.setPostEqAllChannelsTo(postEqFlat)
-                dp.setMbcAllChannelsTo(mbc)
                 dp.setLimiterAllChannelsTo(limiter)
                 dp.enabled = true
                 return
