@@ -72,14 +72,14 @@ class FrasDspService : Service() {
     private var dspEnabled = true
     private var limiterEnabled = true
     private var masterEqDb = 0f
-    private var clarityPercent = 25
-    private var bassBoostPercent = 20
+    private var clarityPercent = 20
+    private var bassBoostPercent = 15
     private var stereoWidthPercent = 100
-    private var ampDriveDb = 2.0f
-    private var tubeWarmthPercent = 35
-    private var compThresholdDb = -16.0f
-    private var compRatio = 3.5f
-    private var compMakeupDb = 2.5f
+    private var ampDriveDb = 0.0f
+    private var tubeWarmthPercent = 0
+    private var compThresholdDb = 0.0f
+    private var compRatio = 1.0f
+    private var compMakeupDb = 0.0f
     private val bandGains = FloatArray(31) { 0f }
     private var nativeSoReady = false
 
@@ -350,23 +350,34 @@ class FrasDspService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && effects.dynamicsProcessing != null) {
             val dp = effects.dynamicsProcessing
             try {
+                // Hitung kompensasi Unity Gain agar perubahan EQ & FX tidak membuat volume melonjak drastis
+                var positiveSum = 0f
+                for (g in bandGains) {
+                    if (g > 0f) positiveSum += g
+                }
+                val avgBoost = positiveSum / 31f
+                val fxTrim = ((bassBoostPercent / 100f) * 1.4f) + ((clarityPercent / 100f) * 1.2f)
+                val unityCompensationDb = -minOf(6.0f, avgBoost * 0.65f + fxTrim)
+
                 val eq = DynamicsProcessing.Eq(true, dspEnabled, 31)
-                val stereoPresence = ((stereoWidthPercent - 100) / 50f) * 2.5f
-                val tubeWarmthLow = (tubeWarmthPercent / 100f) * 2.5f
+                val stereoPresence = ((stereoWidthPercent - 100) / 50f) * 1.5f
+                val tubeWarmthLow = (tubeWarmthPercent / 100f) * 1.5f
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
-                    val subBoost = if (freq <= 80f) (bassBoostPercent / 100f) * 6.5f else 0f
+                    val subBoost = if (freq <= 80f) (bassBoostPercent / 100f) * 4.0f else 0f
                     val warmthBoost = if (freq in 100f..350f) tubeWarmthLow else 0f
-                    val airBoost = if (freq >= 5000f) (clarityPercent / 100f) * 6.5f else 0f
+                    val airBoost = if (freq >= 5000f) (clarityPercent / 100f) * 4.0f else 0f
                     val spatialAir = if (freq in 2500f..12500f) stereoPresence else 0f
-                    val totalGain = (bandGains[i] + masterEqDb + subBoost + warmthBoost + airBoost + spatialAir).coerceIn(-15f, 15f)
+                    val totalGain = (bandGains[i] + masterEqDb + unityCompensationDb + subBoost + warmthBoost + airBoost + spatialAir).coerceIn(-15f, 15f)
                     val band = DynamicsProcessing.EqBand(true, freq, totalGain)
                     eq.setBand(i, band)
                 }
                 dp.setPreEqAllChannelsTo(eq)
                 dp.setPostEqAllChannelsTo(eq)
-                // Hardware Multi-Band Compressor (Low Punch + High Presence) - 11 Parameter Resmi Android API
-                val mbc = DynamicsProcessing.Mbc(true, dspEnabled && compRatio > 1.05f, 2)
+
+                // Hardware Multi-Band Compressor (aktif hanya jika compRatio > 1.05f)
+                val compActive = dspEnabled && compRatio > 1.05f
+                val mbc = DynamicsProcessing.Mbc(true, compActive, 2)
                 val lowBand = DynamicsProcessing.MbcBand(
                     true,               // enabled
                     250f,               // cutoffFrequency (Hz)
@@ -377,8 +388,8 @@ class FrasDspService : Service() {
                     6f,                 // kneeWidth (dB)
                     -90f,               // noiseGateThreshold (dB)
                     1.0f,               // expanderRatio
-                    ampDriveDb * 0.5f,  // preGain (dB)
-                    compMakeupDb        // postGain (dB)
+                    ampDriveDb * 0.35f, // preGain (dB)
+                    compMakeupDb * 0.5f // postGain (dB)
                 )
                 val highBand = DynamicsProcessing.MbcBand(
                     true,                   // enabled
@@ -390,8 +401,8 @@ class FrasDspService : Service() {
                     6f,                     // kneeWidth (dB)
                     -90f,                   // noiseGateThreshold (dB)
                     1.0f,                   // expanderRatio
-                    ampDriveDb * 0.4f,      // preGain (dB)
-                    compMakeupDb * 0.85f    // postGain (dB)
+                    ampDriveDb * 0.3f,      // preGain (dB)
+                    compMakeupDb * 0.45f    // postGain (dB)
                 )
                 mbc.setBand(0, lowBand)
                 mbc.setBand(1, highBand)
@@ -405,7 +416,7 @@ class FrasDspService : Service() {
                     80.0f,
                     20.0f,
                     -1.5f,
-                    compMakeupDb * 0.5f
+                    0.0f
                 )
                 dp.setLimiterAllChannelsTo(limiter)
                 dp.enabled = dspEnabled
