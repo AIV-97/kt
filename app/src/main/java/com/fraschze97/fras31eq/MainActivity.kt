@@ -157,20 +157,57 @@ class MainActivity : AppCompatActivity() {
                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                     val url = request?.url ?: return null
                     if (url.host == "fras31eq.studio.app" && url.path?.endsWith(".mp3", ignoreCase = true) == true) {
-                        val fileName = url.lastPathSegment ?: return null
-                        return try {
-                            val assetStream = assets.open(fileName)
-                            WebResourceResponse("audio/mpeg", "UTF-8", assetStream)
+                        val fileName = url.lastPathSegment ?: "ausio.mp3"
+                        val assetFileName = try {
+                            assets.open(fileName).close()
+                            fileName
                         } catch (_: Exception) {
-                            // Cari file .mp3 pertama di root assets jika nama file berbeda
-                            try {
-                                val firstMp3 = assets.list("")?.firstOrNull { it.endsWith(".mp3", ignoreCase = true) }
-                                if (firstMp3 != null) {
-                                    WebResourceResponse("audio/mpeg", "UTF-8", assets.open(firstMp3))
-                                } else null
-                            } catch (_: Exception) {
-                                null
+                            assets.list("")?.firstOrNull { it.endsWith(".mp3", ignoreCase = true) }
+                        } ?: return null
+
+                        return try {
+                            val assetBytes = assets.open(assetFileName).use { it.readBytes() }
+                            val totalLength = assetBytes.size
+                            val rangeHeader = request.requestHeaders?.entries
+                                ?.firstOrNull { it.key.equals("Range", ignoreCase = true) }
+                                ?.value
+
+                            if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+                                val parts = rangeHeader.removePrefix("bytes=").split("-")
+                                val start = parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, totalLength - 1) ?: 0
+                                val end = parts.getOrNull(1)?.toIntOrNull()?.coerceIn(start, totalLength - 1) ?: (totalLength - 1)
+                                val chunkLength = end - start + 1
+                                val slice = assetBytes.copyOfRange(start, end + 1)
+
+                                val headers = mapOf(
+                                    "Accept-Ranges" to "bytes",
+                                    "Content-Length" to chunkLength.toString(),
+                                    "Content-Range" to "bytes $start-$end/$totalLength"
+                                )
+                                WebResourceResponse(
+                                    "audio/mpeg",
+                                    "UTF-8",
+                                    206,
+                                    "Partial Content",
+                                    headers,
+                                    slice.inputStream()
+                                )
+                            } else {
+                                val headers = mapOf(
+                                    "Accept-Ranges" to "bytes",
+                                    "Content-Length" to totalLength.toString()
+                                )
+                                WebResourceResponse(
+                                    "audio/mpeg",
+                                    "UTF-8",
+                                    200,
+                                    "OK",
+                                    headers,
+                                    assetBytes.inputStream()
+                                )
                             }
+                        } catch (_: Exception) {
+                            null
                         }
                     }
                     return super.shouldInterceptRequest(view, request)
