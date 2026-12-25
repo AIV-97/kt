@@ -1958,7 +1958,7 @@ function initAudioEngine() {
         return filter;
     });
 
-    // 3. Sub-Bass Punch & Crystal Clarity Shelves
+    // 3. Sub-Bass Punch Enhancer & Crystal Clarity Shelf
     bassEnhancerFilter = audioCtx.createBiquadFilter();
     bassEnhancerFilter.type = 'lowshelf';
     bassEnhancerFilter.frequency.value = 65;
@@ -1971,14 +1971,20 @@ function initAudioEngine() {
     clarityShelfFilter.gain.value = (state.clarity / 100) * 4.5;
     bassEnhancerFilter.connect(clarityShelfFilter);
 
-    // 4. Mid-Side 3D Stereo Widener
+    // 4. Mid-Side 3D Stereo Widener (Simetris L/R 100% Seimbang)
     stereoSplitter = audioCtx.createChannelSplitter(2);
     stereoMerger = audioCtx.createChannelMerger(2);
     midGainNode = audioCtx.createGain();
     sideGainNode = audioCtx.createGain();
+    midGainNode.channelCount = 1;
+    sideGainNode.channelCount = 1;
     updateStereoMatrixNodes(state.stereoWidth);
 
+    clarityShelfFilter.channelCount = 2;
+    clarityShelfFilter.channelCountMode = 'explicit';
     clarityShelfFilter.connect(stereoSplitter);
+
+    // Mid = 0.5 * (L + R)
     const lToMid = audioCtx.createGain(); lToMid.gain.value = 0.5;
     const rToMid = audioCtx.createGain(); rToMid.gain.value = 0.5;
     stereoSplitter.connect(lToMid, 0);
@@ -1986,6 +1992,7 @@ function initAudioEngine() {
     lToMid.connect(midGainNode);
     rToMid.connect(midGainNode);
 
+    // Side = 0.5 * (L - R)
     const lToSide = audioCtx.createGain(); lToSide.gain.value = 0.5;
     const rToSide = audioCtx.createGain(); rToSide.gain.value = -0.5;
     stereoSplitter.connect(lToSide, 0);
@@ -1993,13 +2000,20 @@ function initAudioEngine() {
     lToSide.connect(sideGainNode);
     rToSide.connect(sideGainNode);
 
+    // Rekonstruksi Simetris: Left = Mid + Side, Right = Mid - Side
+    const leftSum = audioCtx.createGain(); leftSum.gain.value = 1.0;
+    const rightSum = audioCtx.createGain(); rightSum.gain.value = 1.0;
     const sideInvert = audioCtx.createGain(); sideInvert.gain.value = -1.0;
-    sideGainNode.connect(sideInvert);
 
-    midGainNode.connect(stereoMerger, 0, 0);
-    sideGainNode.connect(stereoMerger, 0, 0);
-    midGainNode.connect(stereoMerger, 0, 1);
-    sideInvert.connect(stereoMerger, 0, 1);
+    midGainNode.connect(leftSum);
+    sideGainNode.connect(leftSum);
+
+    midGainNode.connect(rightSum);
+    sideGainNode.connect(sideInvert);
+    sideInvert.connect(rightSum);
+
+    leftSum.connect(stereoMerger, 0, 0);
+    rightSum.connect(stereoMerger, 0, 1);
 
     // 5. Pro Mastering Punch Compressor + Makeup Gain (Bypassable via state.compEnabled)
     punchCompressorNode = audioCtx.createDynamicsCompressor();
@@ -2719,9 +2733,6 @@ function applyMasteringProfile(profileKey) {
 
     const p = profiles[profileKey] || profiles.STUDIO;
     state.isBatchUpdating = true;
-    state.activePreset = p.label;
-    const badge = document.getElementById('activePresetBadge');
-    if (badge) badge.textContent = p.label;
 
     const ampToggle = document.getElementById('ampEnableToggle');
     const compToggle = document.getElementById('compEnableToggle');
@@ -2734,8 +2745,9 @@ function applyMasteringProfile(profileKey) {
         toggleCompEnabled(true);
     }
 
-    for (let i = 0; i < 31; i++) {
-        setBandGain(i, p.gains[i], false);
+    const badge = document.getElementById('activePresetBadge');
+    if (badge) {
+        badge.textContent = state.activePreset ? `${state.activePreset} • ${p.label}` : p.label;
     }
 
     const setSliderAndSync = (id, value, fn) => {
@@ -2749,15 +2761,12 @@ function applyMasteringProfile(profileKey) {
     setSliderAndSync('compThreshSlider', p.thresh, updateCompThreshold);
     setSliderAndSync('compRatioSlider', p.ratio, updateCompRatio);
     setSliderAndSync('compMakeupSlider', p.makeup, updateCompMakeup);
-    setSliderAndSync('claritySlider', p.clarity, updateClarity);
-    setSliderAndSync('bassBoostSlider', p.bass, updateBassBoost);
-    setSliderAndSync('stereoWidthSlider', p.width, updateStereoWidth);
     state.isBatchUpdating = false;
 
     updateActivePresetCardHighlight();
     syncNativeAndroidDsp();
     updatePhysicalMixerGuide();
-    showToast(`Kalibrasi: ${p.label}`);
+    showToast(`Amp & Comp: ${p.label}`);
 }
 
 function resetAmpAndComp() {
