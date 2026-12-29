@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.22.1)
 
+
+
 project("fras_dsp_native" LANGUAGES CXX)
 
 
@@ -18,6 +20,8 @@ set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -O2 -ffast-math")
 
 
 
+# 1. Library Core 31-Band Graphic EQ & Analog Tube (Asli Anda)
+
 add_library(
 
         fras_dsp_native
@@ -25,6 +29,20 @@ add_library(
         SHARED
 
         fras_dsp_native.cpp
+
+)
+
+
+
+# 2. Library Broadcast & CoreAudio-Grade Live Streaming (Baru)
+
+add_library(
+
+        fras_broadcast_engine
+
+        SHARED
+
+        fras_broadcast_engine.cpp
 
 )
 
@@ -43,6 +61,16 @@ find_library(
 target_link_libraries(
 
         fras_dsp_native
+
+        ${log-lib}
+
+)
+
+
+
+target_link_libraries(
+
+        fras_broadcast_engine
 
         ${log-lib}
 
