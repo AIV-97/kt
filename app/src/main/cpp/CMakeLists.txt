@@ -1,6 +1,40 @@
-# ... existing code ...
+cmake_minimum_required(VERSION 3.22.1)
 
-# 2. Library Broadcast & CoreAudio-Grade Live Streaming (Baru)
+
+
+project("fras_dsp_native" LANGUAGES CXX)
+
+
+
+set(CMAKE_CXX_STANDARD 17)
+
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+
+
+# Optimasi performa DSP tingkat maksimal (-O3, auto-vectorization, fast-math)
+
+set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3 -ffast-math -fvisibility=hidden")
+
+set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -O2 -ffast-math")
+
+
+
+# 1. Library Core 31-Band Graphic EQ & Analog Tube
+
+add_library(
+
+        fras_dsp_native
+
+        SHARED
+
+        fras_dsp_native.cpp
+
+)
+
+
+
+# 2. Library Broadcast & CoreAudio-Grade Live Streaming
 
 add_library(
 
@@ -14,7 +48,7 @@ add_library(
 
 
 
-# 3. Library Direct Hi-Res USB & Hardware DAC 64-Bit Engine (Baru)
+# 3. Library Direct Hi-Res USB & Hardware DAC 64-Bit Engine
 
 add_library(
 
