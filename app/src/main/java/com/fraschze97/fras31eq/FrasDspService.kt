@@ -491,8 +491,10 @@ class FrasDspService : Service() {
     }
 
     fun updateHeadTrackingFromJs(enabled: Boolean, yawDeg: Float) {
-        headTrackingEnabled = enabled
-        headYawDeg = yawDeg.coerceIn(-75f, 75f)
+        val clampedEnabled = enabled
+        val clampedYaw = yawDeg.coerceIn(-75f, 75f)
+        headTrackingEnabled = clampedEnabled
+        headYawDeg = clampedYaw
 
         attachEffectsToSession(0)
         sessionEffectsMap.values.forEach { applyParametersToSession(it) }
@@ -644,11 +646,10 @@ class FrasDspService : Service() {
                     val yawNorm = (headYawDeg / 75.0f).coerceIn(-1f, 1f)
                     val gainL = if (yawNorm > 0f) (1.0f - yawNorm * 0.35f) else 1.0f
                     val gainR = if (yawNorm < 0f) (1.0f + yawNorm * 0.35f) else 1.0f
+                    val avgPanGain = ((gainL + gainR) * 0.5f).coerceAtLeast(0.1f)
                     val basePostDb = if (compActive) (compMakeupDb * 0.90f).coerceIn(0f, 3.5f) else 0f
-                    val panDbL = (effectivePreampDb + basePostDb + (20f * kotlin.math.log10(gainL.coerceAtLeast(0.1f)))).coerceIn(-12f, 6f)
-                    val panDbR = (effectivePreampDb + basePostDb + (20f * kotlin.math.log10(gainR.coerceAtLeast(0.1f)))).coerceIn(-12f, 6f)
-                    dp.setInputGainByChannelIndex(0, panDbL)
-                    dp.setInputGainByChannelIndex(1, panDbR)
+                    val panDb = (effectivePreampDb + basePostDb + (20f * kotlin.math.log10(avgPanGain))).coerceIn(-12f, 6f)
+                    dp.setInputGainAllChannelsTo(panDb)
                 } else {
                     dp.setInputGainAllChannelsTo(effectivePreampDb)
                 }
