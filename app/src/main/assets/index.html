@@ -2338,6 +2338,9 @@ function stopReferenceSynthLoop() {
 
 function switchToReferenceLoop() {
     initAudioEngine();
+    if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+    }
     stopReferenceSynthLoop();
 
     if (!fileAudioEl) {
@@ -2941,7 +2944,7 @@ function applyMasteringProfile(profileKey) {
     setSliderAndSync('stereoWidthSlider', p.width, updateStereoWidth);
     state.isBatchUpdating = false;
 
-    updateActivePresetCardHighlight();
+    renderPresetsGrid();
     syncNativeAndroidDsp();
     updatePhysicalMixerGuide();
     showToast(`Kalibrasi: ${p.label}`);
@@ -3549,11 +3552,7 @@ function applyPresetObject(preset) {
 }
 
 function updateActivePresetCardHighlight() {
-    document.querySelectorAll('#presetGrid button[data-preset-name]').forEach((btn) => {
-        const isActive = btn.dataset.presetName === state.activePreset;
-        btn.classList.toggle('border-[#5AC8FA]/80', isActive);
-        btn.classList.toggle('bg-white/12', isActive);
-    });
+    renderPresetsGrid();
 }
 
 // --- Physical Analog Mixer Guide ---
@@ -3688,13 +3687,30 @@ function setupRtaCanvas() {
 
         // Read live spectrum data
         const now = performance.now();
-        const useNative = (now - lastNativeFftTime) < 600;
-        if (!useNative && analyserNode && state.isPlaying) {
+        let hasWebEnergy = false;
+        if (analyserNode && state.isPlaying) {
             analyserNode.getByteFrequencyData(webFftArray);
             for (let i = 0; i < 64; i++) {
-                webSpectrumBins[i] = webFftArray[logBinIndices[i]] / 255;
+                const val = webFftArray[logBinIndices[i]] / 255;
+                webSpectrumBins[i] = val;
+                if (val > 0.01) hasWebEnergy = true;
             }
         }
+
+        let hasNativeEnergy = false;
+        const nativeFresh = (now - lastNativeFftTime) < 600;
+        if (nativeFresh) {
+            for (let i = 0; i < 64; i++) {
+                if (nativeFftBins[i] > 0.01) {
+                    hasNativeEnergy = true;
+                    break;
+                }
+            }
+        }
+
+        // Prioritaskan Web Audio Analyser saat memutar musik bawaan/file di dalam app
+        const useWeb = state.isPlaying && hasWebEnergy;
+        const useNative = !useWeb && nativeFresh && hasNativeEnergy;
 
         if (!cachedRtaGradient || cachedRtaGradHeight !== h || cachedRtaThemeKey !== state.themeKey) {
             cachedRtaGradient = ctx.createLinearGradient(0, 0, 0, h);
@@ -3711,7 +3727,7 @@ function setupRtaCanvas() {
 
         ctx.fillStyle = cachedRtaGradient;
         for (let i = 0; i < barCount; i++) {
-            const target = useNative ? nativeFftBins[i] : (state.isPlaying ? webSpectrumBins[i] : 0.03);
+            const target = useWeb ? webSpectrumBins[i] : (useNative ? nativeFftBins[i] : 0.03);
             smoothedRtaBins[i] += (target - smoothedRtaBins[i]) * 0.22;
             const val = Math.max(0.02, Math.min(1, smoothedRtaBins[i]));
             const bh = val * (h - 14);
@@ -3877,8 +3893,8 @@ window.addEventListener('DOMContentLoaded', () => {
     setupMasterEqFader();
     setupEqSideArrows();
     setupSeekSlider();
-    renderPresetsGrid();
     restoreDspStateFromLocal();
+    renderPresetsGrid();
     setupRtaCanvas();
     updatePhysicalMixerGuide();
     setupLiquidSwipeGestures();
