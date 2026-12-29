@@ -68,10 +68,11 @@ class MainActivity : AppCompatActivity() {
             }
             dspService?.initGlobalVisualizer()
             val isNativeSo = dspService?.isNativeSoLoaded() == true
+            val appVer = getInstalledAppVersion()
             runOnUiThread {
                 if (::webView.isInitialized) {
                     webView.evaluateJavascript(
-                        "if(typeof syncNativeAndroidDsp==='function'){syncNativeAndroidDsp();}if(window.onNativeEngineStatus){window.onNativeEngineStatus($isNativeSo);}",
+                        "if(typeof syncNativeAndroidDsp==='function'){syncNativeAndroidDsp();}if(window.onNativeEngineStatus){window.onNativeEngineStatus($isNativeSo);}if(window.setInstalledAppVersion){window.setInstalledAppVersion('$appVer');}",
                         null
                     )
                 }
@@ -274,6 +275,21 @@ class MainActivity : AppCompatActivity() {
         requestRequiredPermissions()
     }
 
+    private fun getInstalledAppVersion(): String {
+        return try {
+            val pInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0)
+            }
+            val raw = pInfo.versionName ?: "3.2.0"
+            if (raw.startsWith("v", ignoreCase = true)) raw else "v$raw"
+        } catch (_: Exception) {
+            "v3.2.0"
+        }
+    }
+
     private fun startAndBindDspServiceSafely() {
         try {
             val serviceIntent = Intent(this, FrasDspService::class.java)
@@ -339,6 +355,11 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun isNativeCxxLoaded(): Boolean {
             return NativeDspEngine.isLoaded
+        }
+
+        @JavascriptInterface
+        fun getAppVersion(): String {
+            return getInstalledAppVersion()
         }
 
         @JavascriptInterface
