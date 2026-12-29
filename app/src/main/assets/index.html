@@ -2283,6 +2283,9 @@ let masterOutputGain = null;
 let analyserNode = null;
 let wetDspGain = null;
 let dryBypassGain = null;
+let webStereoPanner = null;
+let webAirFilter = null;
+let webBassFilter = null;
 
 let fileAudioEl = null;
 let fileMediaSource = null;
@@ -2473,6 +2476,18 @@ function initAudioEngine() {
     masterOutputGain = audioCtx.createGain();
     masterOutputGain.gain.value = state.masterVolume;
 
+    webBassFilter = audioCtx.createBiquadFilter();
+    webBassFilter.type = 'lowshelf';
+    webBassFilter.frequency.value = 95;
+    webBassFilter.gain.value = 1.5;
+
+    webAirFilter = audioCtx.createBiquadFilter();
+    webAirFilter.type = 'highshelf';
+    webAirFilter.frequency.value = 10000;
+    webAirFilter.gain.value = 1.2;
+
+    webStereoPanner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+
     analyserNode = audioCtx.createAnalyser();
     analyserNode.fftSize = 2048;
     analyserNode.smoothingTimeConstant = 0.82;
@@ -2480,7 +2495,14 @@ function initAudioEngine() {
     wetDspGain.connect(limiterNode);
     dryBypassGain.connect(limiterNode);
     limiterNode.connect(masterOutputGain);
-    masterOutputGain.connect(analyserNode);
+    masterOutputGain.connect(webBassFilter);
+    webBassFilter.connect(webAirFilter);
+    if (webStereoPanner) {
+        webAirFilter.connect(webStereoPanner);
+        webStereoPanner.connect(analyserNode);
+    } else {
+        webAirFilter.connect(analyserNode);
+    }
     analyserNode.connect(audioCtx.destination);
 }
 
@@ -3298,6 +3320,17 @@ function syncAudiophileSuite() {
     if (cfLabel) cfLabel.textContent = `${cfPct}%`;
     if (dseeLabel) dseeLabel.textContent = `${dseePct}%`;
 
+    try {
+        if (webAirFilter && audioCtx) {
+            const targetAir = (state.dspEnabled && dseeOn) ? (dseePct / 100) * 3.5 : 0;
+            webAirFilter.gain.setTargetAtTime(targetAir, audioCtx.currentTime, 0.04);
+        }
+        if (webBassFilter && audioCtx) {
+            const targetBass = (state.dspEnabled && fmOn) ? 1.8 : 0;
+            webBassFilter.gain.setTargetAtTime(targetBass, audioCtx.currentTime, 0.04);
+        }
+    } catch (_) {}
+
     const badge = document.getElementById('audiophileStatusBadge');
     const anyActive = cfOn || dseeOn || fmOn;
     if (badge) {
@@ -3336,6 +3369,9 @@ function toggleHeadTracking(enabled) {
     if (window.AndroidDSP && typeof window.AndroidDSP.setHeadTrackingEnabled === 'function') {
         window.AndroidDSP.setHeadTrackingEnabled(enabled);
     }
+    if (!enabled && webStereoPanner && audioCtx) {
+        try { webStereoPanner.pan.setTargetAtTime(0, audioCtx.currentTime, 0.04); } catch (_) {}
+    }
     showToast(enabled ? 'Head-Tracking 3D: ON' : 'Head-Tracking 3D: OFF');
 }
 
@@ -3343,6 +3379,9 @@ function recenterHeadTracking() {
     triggerHaptic(8);
     if (window.AndroidDSP && typeof window.AndroidDSP.recenterHeadTracking === 'function') {
         window.AndroidDSP.recenterHeadTracking();
+    }
+    if (webStereoPanner && audioCtx) {
+        try { webStereoPanner.pan.setTargetAtTime(0, audioCtx.currentTime, 0.04); } catch (_) {}
     }
     window.onHeadYawUpdated(0);
     showToast('Posisi kepala di-reset (0°)');
@@ -3353,6 +3392,12 @@ window.onHeadYawUpdated = function(yawDeg) {
     if (badge) {
         const prefix = yawDeg > 0 ? '+' : '';
         badge.textContent = `Yaw: ${prefix}${yawDeg}°`;
+    }
+    if (webStereoPanner && audioCtx) {
+        try {
+            const panVal = Math.max(-0.95, Math.min(0.95, -yawDeg / 55));
+            webStereoPanner.pan.setTargetAtTime(panVal, audioCtx.currentTime, 0.04);
+        } catch (_) {}
     }
 };
 
@@ -3379,6 +3424,7 @@ function toggleDspBypass() {
         wetDspGain.gain.setTargetAtTime(state.dspEnabled ? 1.0 : 0.0, audioCtx.currentTime, 0.025);
         dryBypassGain.gain.setTargetAtTime(state.dspEnabled ? 0.0 : 1.0, audioCtx.currentTime, 0.025);
     }
+    syncAudiophileSuite();
 
     syncNativeAndroidDsp();
     showToast(state.dspEnabled ? 'DSP Engine: ACTIVE' : 'DSP Bypassed (Original Audio)');
