@@ -386,6 +386,40 @@
             box-shadow: 0 18px 44px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.25);
         }
 
+        /* Liquid Active Pill with Spring Stretch */
+        #navActivePill {
+            transition: transform 0.45s cubic-bezier(0.32, 1.38, 0.45, 1),
+                        width 0.32s cubic-bezier(0.32, 1.38, 0.45, 1),
+                        background 0.3s ease;
+            will-change: transform, width;
+        }
+
+        #navActivePill.liquid-stretch {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(90, 200, 250, 0.22) 100%);
+            box-shadow: 0 0 18px rgba(90, 200, 250, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Liquid Panel Slide Transition */
+        @keyframes liquidSlideFromRight {
+            0% { opacity: 0; transform: translateX(34px) scale(0.97); filter: blur(4px); }
+            60% { opacity: 1; transform: translateX(-4px) scale(1.01); filter: blur(0); }
+            100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
+        }
+
+        @keyframes liquidSlideFromLeft {
+            0% { opacity: 0; transform: translateX(-34px) scale(0.97); filter: blur(4px); }
+            60% { opacity: 1; transform: translateX(4px) scale(1.01); filter: blur(0); }
+            100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
+        }
+
+        .tab-panel.liquid-enter-right {
+            animation: liquidSlideFromRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .tab-panel.liquid-enter-left {
+            animation: liquidSlideFromLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
         .nav-tab-btn {
             position: relative;
             z-index: 2;
@@ -1085,6 +1119,35 @@
                 <div class="flex items-center justify-between">
                     <span class="text-white/55">Limiter Ceiling</span>
                     <span class="font-mono-tech font-semibold text-white">-1.0 dBFS Brickwall</span>
+                </div>
+            </div>
+
+            <!-- In-App Update Section -->
+            <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-3.5 space-y-2.5" id="inAppUpdateCard">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-7 h-7 rounded-xl bg-[#0A84FF]/20 border border-[#0A84FF]/40 flex items-center justify-center text-[#5AC8FA] shrink-0">
+                            <i id="updateStatusIcon" class="fa-solid fa-cloud-arrow-down text-xs"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[12px] font-bold text-white leading-tight truncate">Pembaruan Aplikasi</div>
+                            <div id="updateStatusText" class="text-[10px] font-mono-tech text-white/55 truncate">Versi terpasang: v3.2.0</div>
+                        </div>
+                    </div>
+                    <button type="button" id="checkUpdateBtn" onclick="checkForAppUpdate()" class="glass-pill spring-tap px-3 py-1.5 rounded-full text-[10px] font-bold text-[#5AC8FA] shrink-0 cursor-pointer">
+                        Cek Update
+                    </button>
+                </div>
+
+                <!-- Download Progress Bar (Hidden by default) -->
+                <div id="updateProgressWrapper" class="hidden space-y-1.5 pt-1 border-t border-white/10">
+                    <div class="flex justify-between text-[9px] font-mono-tech text-white/65">
+                        <span id="updateProgressLabel">Mengunduh pembaruan...</span>
+                        <span id="updateProgressPct" class="text-[#5AC8FA] font-bold">0%</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-black/55 border border-white/10 overflow-hidden">
+                        <div id="updateProgressBar" class="h-full bg-gradient-to-r from-[#0A84FF] via-[#5AC8FA] to-[#30D158] rounded-full transition-all duration-150" style="width: 0%;"></div>
+                    </div>
                 </div>
             </div>
 
@@ -1958,7 +2021,7 @@ function initAudioEngine() {
         return filter;
     });
 
-    // 3. Sub-Bass Punch Enhancer & Crystal Clarity Shelf
+    // 3. Sub-Bass Punch & Crystal Clarity Shelves
     bassEnhancerFilter = audioCtx.createBiquadFilter();
     bassEnhancerFilter.type = 'lowshelf';
     bassEnhancerFilter.frequency.value = 65;
@@ -1971,20 +2034,14 @@ function initAudioEngine() {
     clarityShelfFilter.gain.value = (state.clarity / 100) * 4.5;
     bassEnhancerFilter.connect(clarityShelfFilter);
 
-    // 4. Mid-Side 3D Stereo Widener (Simetris L/R 100% Seimbang)
+    // 4. Mid-Side 3D Stereo Widener
     stereoSplitter = audioCtx.createChannelSplitter(2);
     stereoMerger = audioCtx.createChannelMerger(2);
     midGainNode = audioCtx.createGain();
     sideGainNode = audioCtx.createGain();
-    midGainNode.channelCount = 1;
-    sideGainNode.channelCount = 1;
     updateStereoMatrixNodes(state.stereoWidth);
 
-    clarityShelfFilter.channelCount = 2;
-    clarityShelfFilter.channelCountMode = 'explicit';
     clarityShelfFilter.connect(stereoSplitter);
-
-    // Mid = 0.5 * (L + R)
     const lToMid = audioCtx.createGain(); lToMid.gain.value = 0.5;
     const rToMid = audioCtx.createGain(); rToMid.gain.value = 0.5;
     stereoSplitter.connect(lToMid, 0);
@@ -1992,7 +2049,6 @@ function initAudioEngine() {
     lToMid.connect(midGainNode);
     rToMid.connect(midGainNode);
 
-    // Side = 0.5 * (L - R)
     const lToSide = audioCtx.createGain(); lToSide.gain.value = 0.5;
     const rToSide = audioCtx.createGain(); rToSide.gain.value = -0.5;
     stereoSplitter.connect(lToSide, 0);
@@ -2000,20 +2056,13 @@ function initAudioEngine() {
     lToSide.connect(sideGainNode);
     rToSide.connect(sideGainNode);
 
-    // Rekonstruksi Simetris: Left = Mid + Side, Right = Mid - Side
-    const leftSum = audioCtx.createGain(); leftSum.gain.value = 1.0;
-    const rightSum = audioCtx.createGain(); rightSum.gain.value = 1.0;
     const sideInvert = audioCtx.createGain(); sideInvert.gain.value = -1.0;
-
-    midGainNode.connect(leftSum);
-    sideGainNode.connect(leftSum);
-
-    midGainNode.connect(rightSum);
     sideGainNode.connect(sideInvert);
-    sideInvert.connect(rightSum);
 
-    leftSum.connect(stereoMerger, 0, 0);
-    rightSum.connect(stereoMerger, 0, 1);
+    midGainNode.connect(stereoMerger, 0, 0);
+    sideGainNode.connect(stereoMerger, 0, 0);
+    midGainNode.connect(stereoMerger, 0, 1);
+    sideInvert.connect(stereoMerger, 0, 1);
 
     // 5. Pro Mastering Punch Compressor + Makeup Gain (Bypassable via state.compEnabled)
     punchCompressorNode = audioCtx.createDynamicsCompressor();
@@ -2733,6 +2782,9 @@ function applyMasteringProfile(profileKey) {
 
     const p = profiles[profileKey] || profiles.STUDIO;
     state.isBatchUpdating = true;
+    state.activePreset = p.label;
+    const badge = document.getElementById('activePresetBadge');
+    if (badge) badge.textContent = p.label;
 
     const ampToggle = document.getElementById('ampEnableToggle');
     const compToggle = document.getElementById('compEnableToggle');
@@ -2745,9 +2797,8 @@ function applyMasteringProfile(profileKey) {
         toggleCompEnabled(true);
     }
 
-    const badge = document.getElementById('activePresetBadge');
-    if (badge) {
-        badge.textContent = state.activePreset ? `${state.activePreset} • ${p.label}` : p.label;
+    for (let i = 0; i < 31; i++) {
+        setBandGain(i, p.gains[i], false);
     }
 
     const setSliderAndSync = (id, value, fn) => {
@@ -2761,12 +2812,15 @@ function applyMasteringProfile(profileKey) {
     setSliderAndSync('compThreshSlider', p.thresh, updateCompThreshold);
     setSliderAndSync('compRatioSlider', p.ratio, updateCompRatio);
     setSliderAndSync('compMakeupSlider', p.makeup, updateCompMakeup);
+    setSliderAndSync('claritySlider', p.clarity, updateClarity);
+    setSliderAndSync('bassBoostSlider', p.bass, updateBassBoost);
+    setSliderAndSync('stereoWidthSlider', p.width, updateStereoWidth);
     state.isBatchUpdating = false;
 
     updateActivePresetCardHighlight();
     syncNativeAndroidDsp();
     updatePhysicalMixerGuide();
-    showToast(`Amp & Comp: ${p.label}`);
+    showToast(`Kalibrasi: ${p.label}`);
 }
 
 function resetAmpAndComp() {
@@ -3416,17 +3470,88 @@ function setupRtaCanvas() {
 /**
  * Navigation Tabs, Floating Action Button & Modals
  */
+const TAB_KEYS = ['eq', 'amp', 'fx', 'presets'];
+let currentTabIdx = 0;
+
 function switchTab(tabKey, tabIdx) {
+    if (tabIdx === currentTabIdx) return;
+    const prevIdx = currentTabIdx;
+    const direction = tabIdx > prevIdx ? 'right' : 'left';
+    currentTabIdx = tabIdx;
+
+    // Liquid stretch animation on active capsule pill
+    const pill = document.getElementById('navActivePill');
+    if (pill) {
+        const minIdx = Math.min(prevIdx, tabIdx);
+        const span = Math.abs(tabIdx - prevIdx) + 1;
+        pill.classList.add('liquid-stretch');
+        pill.style.width = `${span * 25}%`;
+        pill.style.transform = `translateX(${minIdx * (100 / span)}%)`;
+
+        setTimeout(() => {
+            pill.style.width = '25%';
+            pill.style.transform = `translateX(${tabIdx * 100}%)`;
+            setTimeout(() => pill.classList.remove('liquid-stretch'), 260);
+        }, 110);
+    }
+
     document.querySelectorAll('.tab-panel').forEach((panel) => {
-        panel.classList.toggle('hidden', panel.id !== `tab-${tabKey}`);
+        const isTarget = panel.id === `tab-${tabKey}`;
+        panel.classList.remove('liquid-enter-right', 'liquid-enter-left');
+        if (isTarget) {
+            panel.classList.remove('hidden');
+            // Force reflow to restart animation smoothly
+            void panel.offsetWidth;
+            panel.classList.add(direction === 'right' ? 'liquid-enter-right' : 'liquid-enter-left');
+        } else {
+            panel.classList.add('hidden');
+        }
     });
+
     document.querySelectorAll('.nav-tab-btn').forEach((btn, idx) => {
         btn.classList.toggle('active', idx === tabIdx);
     });
-    const pill = document.getElementById('navActivePill');
-    if (pill) {
-        pill.style.transform = `translateX(${tabIdx * 100}%)`;
-    }
+}
+
+function setupLiquidSwipeGestures() {
+    const workspace = document.querySelector('.overflow-y-auto');
+    if (!workspace) return;
+
+    let startX = 0;
+    let startY = 0;
+    let isIgnoredTarget = false;
+
+    workspace.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        const target = e.target;
+        // Ignore horizontal swipe when touching faders, sliders, RTA canvas, or horizontal preset bar
+        isIgnoredTarget = !!(
+            target.closest('#eqBandsContainer') ||
+            target.closest('.eq-track-wrapper') ||
+            target.closest('input[type="range"]') ||
+            target.closest('#rtaCanvas') ||
+            target.closest('#presetCategoryBar')
+        );
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+    }, { passive: true });
+
+    workspace.addEventListener('touchend', (e) => {
+        if (isIgnoredTarget || !e.changedTouches || e.changedTouches.length !== 1) return;
+        const endX = e.changedTouches[0].clientX;
+        const endY = e.changedTouches[0].clientY;
+        const diffX = endX - startX;
+        const diffY = endY - startY;
+
+        // Trigger tab swipe only when horizontal gesture is clear and deliberate
+        if (Math.abs(diffX) > 65 && Math.abs(diffX) > Math.abs(diffY) * 1.4) {
+            if (diffX < 0 && currentTabIdx < TAB_KEYS.length - 1) {
+                switchTab(TAB_KEYS[currentTabIdx + 1], currentTabIdx + 1);
+            } else if (diffX > 0 && currentTabIdx > 0) {
+                switchTab(TAB_KEYS[currentTabIdx - 1], currentTabIdx - 1);
+            }
+        }
+    }, { passive: true });
 }
 
 function toggleFabMenu() {
@@ -3537,6 +3662,138 @@ function closeAboutModal() {
     const modal = document.getElementById('aboutAppModal');
     if (modal) modal.classList.add('hidden');
 }
+
+/**
+ * In-App Update Engine (Native Android Bridge + Web Fallback)
+ */
+const APP_CURRENT_VERSION = 'v3.2.0';
+let pendingUpdateUrl = '';
+let updateCheckState = 'IDLE'; // IDLE | CHECKING | AVAILABLE | DOWNLOADING | READY
+
+function checkForAppUpdate() {
+    const btn = document.getElementById('checkUpdateBtn');
+    const statusText = document.getElementById('updateStatusText');
+    const statusIcon = document.getElementById('updateStatusIcon');
+
+    if (updateCheckState === 'AVAILABLE') {
+        startAppUpdateDownload();
+        return;
+    }
+    if (updateCheckState === 'READY') {
+        showToast('Membuka installer pembaruan...');
+        if (window.AndroidDSP && typeof window.AndroidDSP.installDownloadedUpdate === 'function') {
+            window.AndroidDSP.installDownloadedUpdate();
+        }
+        return;
+    }
+    if (updateCheckState === 'CHECKING' || updateCheckState === 'DOWNLOADING') return;
+
+    updateCheckState = 'CHECKING';
+    if (btn) {
+        btn.textContent = 'Memeriksa...';
+        btn.classList.add('opacity-60');
+    }
+    if (statusIcon) statusIcon.className = 'fa-solid fa-rotate fa-spin text-xs';
+    if (statusText) statusText.textContent = 'Menghubungi server update...';
+
+    // 1. Jika berjalan di dalam APK Android (Native Bridge tersedia)
+    if (window.AndroidDSP && typeof window.AndroidDSP.checkForUpdate === 'function') {
+        try {
+            window.AndroidDSP.checkForUpdate(APP_CURRENT_VERSION);
+            return;
+        } catch (_err) {}
+    }
+
+    // 2. Simulasi pengecekan OTA di browser preview
+    setTimeout(() => {
+        window.onUpdateCheckResult(true, 'v3.3.0', 'https://fras31eq.studio.app/releases/Fras-31EQ-v3.3.0.apk');
+    }, 1100);
+}
+
+// Callback yang bisa dipanggil langsung oleh Android WebView (evaluateJavascript)
+window.onUpdateCheckResult = function(hasUpdate, latestVersion, apkUrl) {
+    const btn = document.getElementById('checkUpdateBtn');
+    const statusText = document.getElementById('updateStatusText');
+    const statusIcon = document.getElementById('updateStatusIcon');
+    if (btn) btn.classList.remove('opacity-60');
+
+    if (hasUpdate) {
+        updateCheckState = 'AVAILABLE';
+        pendingUpdateUrl = apkUrl || '';
+        if (statusIcon) statusIcon.className = 'fa-solid fa-wand-magic-sparkles text-xs text-[#30D158]';
+        if (statusText) {
+            statusText.textContent = `Tersedia versi baru: ${latestVersion}`;
+            statusText.className = 'text-[10px] font-mono-tech text-[#30D158] font-bold truncate';
+        }
+        if (btn) {
+            btn.textContent = 'Update Sekarang';
+            btn.className = 'spring-tap px-3 py-1.5 rounded-full text-[10px] font-bold bg-[#30D158] text-black shrink-0 cursor-pointer';
+        }
+        showToast(`Update ${latestVersion} tersedia!`);
+    } else {
+        updateCheckState = 'IDLE';
+        if (statusIcon) statusIcon.className = 'fa-solid fa-circle-check text-xs text-[#30D158]';
+        if (statusText) statusText.textContent = `Sudah versi terbaru (${APP_CURRENT_VERSION})`;
+        if (btn) btn.textContent = 'Cek Lagi';
+        showToast('Aplikasi sudah versi terbaru');
+    }
+};
+
+function startAppUpdateDownload() {
+    const btn = document.getElementById('checkUpdateBtn');
+    const statusText = document.getElementById('updateStatusText');
+    const progressWrap = document.getElementById('updateProgressWrapper');
+
+    updateCheckState = 'DOWNLOADING';
+    if (btn) {
+        btn.textContent = 'Mengunduh...';
+        btn.className = 'glass-pill px-3 py-1.5 rounded-full text-[10px] font-bold text-white/60 shrink-0 opacity-70 pointer-events-none';
+    }
+    if (progressWrap) progressWrap.classList.remove('hidden');
+    if (statusText) statusText.textContent = 'Mengunduh paket pembaruan...';
+
+    // Jika berjalan di APK Android, serahkan download ke DownloadManager native
+    if (window.AndroidDSP && typeof window.AndroidDSP.downloadUpdate === 'function') {
+        try {
+            window.AndroidDSP.downloadUpdate(pendingUpdateUrl);
+            return;
+        } catch (_err) {}
+    }
+
+    // Simulasi progress bar halus di preview web
+    let pct = 0;
+    const timer = setInterval(() => {
+        pct = Math.min(100, pct + Math.floor(Math.random() * 14) + 6);
+        window.onUpdateDownloadProgress(pct);
+        if (pct >= 100) {
+            clearInterval(timer);
+        }
+    }, 180);
+}
+
+// Callback progress download dari Android WebView (0 - 100)
+window.onUpdateDownloadProgress = function(percent) {
+    const pct = Math.max(0, Math.min(100, parseInt(percent, 10) || 0));
+    const bar = document.getElementById('updateProgressBar');
+    const pctText = document.getElementById('updateProgressPct');
+    const label = document.getElementById('updateProgressLabel');
+    const btn = document.getElementById('checkUpdateBtn');
+    const statusText = document.getElementById('updateStatusText');
+
+    if (bar) bar.style.width = `${pct}%`;
+    if (pctText) pctText.textContent = `${pct}%`;
+
+    if (pct >= 100) {
+        updateCheckState = 'READY';
+        if (label) label.textContent = 'Unduhan selesai • Siap dipasang';
+        if (statusText) statusText.textContent = 'Paket update siap diinstal';
+        if (btn) {
+            btn.textContent = 'Pasang';
+            btn.className = 'spring-tap px-3.5 py-1.5 rounded-full text-[10px] font-bold bg-[#0A84FF] text-white shrink-0 cursor-pointer pointer-events-auto';
+        }
+        showToast('Update selesai diunduh!');
+    }
+};
 
 /**
  * Theme, Custom Gallery Wallpaper & Dynamic Color Engine
@@ -3768,6 +4025,7 @@ window.addEventListener('DOMContentLoaded', () => {
     renderPresetsGrid();
     setupRtaCanvas();
     updatePhysicalMixerGuide();
+    setupLiquidSwipeGestures();
 
     if (window.AndroidDSP) {
         if (typeof window.AndroidDSP.isNativeCxxLoaded === 'function') {
