@@ -491,10 +491,8 @@ class FrasDspService : Service() {
     }
 
     fun updateHeadTrackingFromJs(enabled: Boolean, yawDeg: Float) {
-        val clampedEnabled = enabled
-        val clampedYaw = yawDeg.coerceIn(-75f, 75f)
-        headTrackingEnabled = clampedEnabled
-        headYawDeg = clampedYaw
+        headTrackingEnabled = enabled
+        headYawDeg = yawDeg.coerceIn(-75f, 75f)
 
         attachEffectsToSession(0)
         sessionEffectsMap.values.forEach { applyParametersToSession(it) }
