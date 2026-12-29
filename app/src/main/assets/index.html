@@ -2013,6 +2013,84 @@ window.onUpdateCheckResult = function(hasUpdate, latestVersion, apkUrl) {
     }
 };
 
+function startAppUpdateDownload() {
+    if (!pendingUpdateUrl) {
+        showToast('URL pembaruan tidak valid');
+        return;
+    }
+
+    updateCheckState = 'DOWNLOADING';
+    const btn = document.getElementById('checkUpdateBtn');
+    const statusText = document.getElementById('updateStatusText');
+    const statusIcon = document.getElementById('updateStatusIcon');
+    const progressWrap = document.getElementById('updateProgressWrapper');
+    const progressLabel = document.getElementById('updateProgressLabel');
+    const progressPct = document.getElementById('updateProgressPct');
+    const progressBar = document.getElementById('updateProgressBar');
+
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Mengunduh...';
+        btn.className = 'px-3 py-1.5 rounded-full text-[10px] font-bold bg-white/15 text-white/70 shrink-0 pointer-events-none';
+    }
+    if (statusIcon) statusIcon.className = 'fa-solid fa-cloud-arrow-down fa-bounce text-xs text-[#5AC8FA]';
+    if (statusText) {
+        statusText.textContent = 'Mengunduh paket pembaruan...';
+        statusText.className = 'text-[10px] font-mono-tech text-[#5AC8FA] truncate';
+    }
+    if (progressWrap) progressWrap.classList.remove('hidden');
+    if (progressLabel) progressLabel.textContent = 'Mengunduh APK...';
+    if (progressPct) progressPct.textContent = '0%';
+    if (progressBar) progressBar.style.width = '0%';
+
+    if (window.AndroidDSP && typeof window.AndroidDSP.downloadUpdate === 'function') {
+        try {
+            window.AndroidDSP.downloadUpdate(pendingUpdateUrl);
+        } catch (_err) {
+            showToast('Gagal memulai unduhan');
+            updateCheckState = 'AVAILABLE';
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Coba Lagi';
+                btn.className = 'spring-tap px-3 py-1.5 rounded-full text-[10px] font-bold bg-[#30D158] text-black shrink-0 cursor-pointer';
+            }
+        }
+    } else {
+        window.open(pendingUpdateUrl, '_blank');
+    }
+}
+
+window.onUpdateDownloadProgress = function(percent) {
+    const pct = Math.max(0, Math.min(100, parseInt(percent, 10) || 0));
+    const btn = document.getElementById('checkUpdateBtn');
+    const statusText = document.getElementById('updateStatusText');
+    const statusIcon = document.getElementById('updateStatusIcon');
+    const progressWrap = document.getElementById('updateProgressWrapper');
+    const progressLabel = document.getElementById('updateProgressLabel');
+    const progressPct = document.getElementById('updateProgressPct');
+    const progressBar = document.getElementById('updateProgressBar');
+
+    if (progressWrap) progressWrap.classList.remove('hidden');
+    if (progressPct) progressPct.textContent = `${pct}%`;
+    if (progressBar) progressBar.style.width = `${pct}%`;
+
+    if (pct >= 100) {
+        updateCheckState = 'READY';
+        if (statusIcon) statusIcon.className = 'fa-solid fa-circle-check text-xs text-[#30D158]';
+        if (statusText) {
+            statusText.textContent = 'Paket update siap dipasang';
+            statusText.className = 'text-[10px] font-mono-tech text-[#30D158] font-bold truncate';
+        }
+        if (progressLabel) progressLabel.textContent = 'Unduhan selesai • Siap dipasang';
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Pasang';
+            btn.className = 'spring-tap px-3.5 py-1.5 rounded-full text-[10px] font-bold bg-[#0A84FF] text-white shrink-0 cursor-pointer';
+        }
+        showToast('Unduhan selesai, silakan tekan Pasang');
+    }
+};
+
 let activeThemeColors = APP_THEMES[state.themeKey] || APP_THEMES.ocean;
 
 // Web Audio Engine Nodes
