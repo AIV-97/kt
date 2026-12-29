@@ -301,6 +301,25 @@ namespace {
 extern "C" {
 
 JNIEXPORT void JNICALL
+Java_com_fraschze97_fras31eq_HiResDacManager_nativeConfigureDac(
+    JNIEnv* /* env */,
+    jobject /* thiz */,
+    jdouble sampleRate,
+    jint bitDepth,
+    jint chipProfileId,
+    jboolean bitPerfectBypass,
+    jint impedanceMode
+) {
+    gHiResDac.configure(
+        sampleRate,
+        bitDepth,
+        chipProfileId,
+        bitPerfectBypass == JNI_TRUE,
+        impedanceMode
+    );
+}
+
+JNIEXPORT void JNICALL
 Java_com_fraschze97_fras31eq_HiResDacManager_nativeConfigureAudiophileSuite(
     JNIEnv* /* env */,
     jobject /* thiz */,

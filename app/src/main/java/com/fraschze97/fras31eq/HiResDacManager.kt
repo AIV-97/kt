@@ -129,13 +129,18 @@ object HiResDacManager {
 
         // Otomatis sinkronkan konfigurasi ke mesin C++ 64-Bit
         if (isNativeLoaded) {
-            nativeConfigureDac(
-                sampleRate = info.maxSampleRateHz.toDouble(),
-                bitDepth = info.maxBitDepth,
-                chipProfileId = info.chipProfileId,
-                bitPerfectBypass = false,
-                impedanceMode = 0
-            )
+            try {
+                nativeConfigureDac(
+                    sampleRate = info.maxSampleRateHz.toDouble(),
+                    bitDepth = info.maxBitDepth,
+                    chipProfileId = info.chipProfileId,
+                    bitPerfectBypass = false,
+                    impedanceMode = 0
+                )
+            } catch (_: UnsatisfiedLinkError) {
+                isNativeLoaded = false
+            } catch (_: Exception) {
+            }
         }
 
         return info
@@ -176,7 +181,55 @@ object HiResDacManager {
         impedanceMode: Int
     ) {
         if (!isNativeLoaded) return
-        nativeConfigureDac(sampleRateHz, bitDepth, chipProfileId, bitPerfectBypass, impedanceMode)
+        try {
+            nativeConfigureDac(sampleRateHz, bitDepth, chipProfileId, bitPerfectBypass, impedanceMode)
+        } catch (_: UnsatisfiedLinkError) {
+            isNativeLoaded = false
+        } catch (_: Exception) {
+        }
+    }
+
+    /**
+     * Mengaktifkan paket teknologi audio flagship di mesin C++ 64-Bit:
+     * Binaural Crossfeed + DSEE-HX Upsampler + Fletcher-Munson Loudness + 3D Spatial.
+     */
+    fun updateAudiophileSuite(
+        enableCrossfeed: Boolean = true,
+        crossfeedStrength: Double = 0.30,
+        enableDsee: Boolean = true,
+        dseeStrength: Double = 0.25,
+        enableFletcherMunson: Boolean = true,
+        volumeNorm: Double = 0.70,
+        spatial3dWidth: Double = 1.08
+    ) {
+        if (!isNativeLoaded) return
+        try {
+            nativeConfigureAudiophileSuite(
+                enableCrossfeed,
+                crossfeedStrength,
+                enableDsee,
+                dseeStrength,
+                enableFletcherMunson,
+                volumeNorm,
+                spatial3dWidth
+            )
+        } catch (_: UnsatisfiedLinkError) {
+            isNativeLoaded = false
+        } catch (_: Exception) {
+        }
+    }
+
+    /**
+     * Memperbarui sudut kepala (Yaw) secara real-time untuk Dynamic Head-Tracked 3D Audio.
+     */
+    fun updateHeadTracking(enabled: Boolean, yawDegrees: Double) {
+        if (!isNativeLoaded) return
+        try {
+            nativeConfigureHeadTracking(enabled, yawDegrees)
+        } catch (_: UnsatisfiedLinkError) {
+            isNativeLoaded = false
+        } catch (_: Exception) {
+        }
     }
 
     /**
