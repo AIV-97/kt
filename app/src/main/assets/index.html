@@ -1,31 +1,113 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fras-31EQ Studio Pro • Private DSP Edition</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Fras-31EQ Studio Pro</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <style>
         :root {
             --bg-obsidian: #05070e;
-            --ios-surface: rgba(28, 32, 46, 0.52);
-            --ios-surface-elevated: rgba(40, 46, 66, 0.68);
-            --ios-border: rgba(255, 255, 255, 0.16);
+            --ios-border: rgba(255, 255, 255, 0.14);
             --ios-specular: rgba(255, 255, 255, 0.34);
             --ios-green: #30D158;
-            --ios-orange: #FF9F0A;
-            --ios-pink: #FF375F;
+            --ios-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            --ios-spring: cubic-bezier(0.32, 1.38, 0.45, 1);
             --theme-primary: #0A84FF;
             --theme-secondary: #5AC8FA;
             --theme-glow-1: #0A84FF;
             --theme-glow-2: #5E5CE6;
             --theme-glow-3: #30D158;
-            --ios-spring: cubic-bezier(0.32, 1.38, 0.45, 1);
-            --ios-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        /* Floating Capsule Tab Bar - Ultra Clear iOS Liquid Glass */
+        .floating-tab-bar {
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.10) 0%,
+                rgba(255, 255, 255, 0.02) 50%,
+                rgba(18, 22, 36, 0.14) 100%
+            );
+            backdrop-filter: blur(22px) saturate(210%) brightness(1.06);
+            -webkit-backdrop-filter: blur(22px) saturate(210%) brightness(1.06);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            border-top: 1px solid rgba(255, 255, 255, 0.48);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+            box-shadow:
+                0 14px 36px rgba(0, 0, 0, 0.32),
+                inset 0 1px 1px rgba(255, 255, 255, 0.40),
+                inset 0 -1px 2px rgba(255, 255, 255, 0.08);
+            touch-action: none;
+        }
+
+        /* Liquid Active Pill - Clear Glass, No Bounce */
+        #navActivePill {
+            background: linear-gradient(
+                145deg,
+                rgba(255, 255, 255, 0.22) 0%,
+                rgba(255, 255, 255, 0.04) 55%,
+                rgba(255, 255, 255, 0.12) 100%
+            );
+            border: 1px solid rgba(255, 255, 255, 0.36);
+            border-top-color: rgba(255, 255, 255, 0.62);
+            box-shadow:
+                0 4px 14px rgba(0, 0, 0, 0.16),
+                inset 0 1px 1px rgba(255, 255, 255, 0.55),
+                inset 0 -1px 2px rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(8px) saturate(180%);
+            -webkit-backdrop-filter: blur(8px) saturate(180%);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                        width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                        background 0.22s ease,
+                        box-shadow 0.22s ease;
+            will-change: transform, width;
+        }
+
+        #navActivePill.liquid-dragging {
+            transition: none !important;
+            box-shadow:
+                0 6px 16px rgba(90, 200, 250, 0.18),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.72),
+                inset 0 -1px 2px rgba(255, 255, 255, 0.22);
+        }
+
+        #navActivePill.liquid-stretch {
+            background: linear-gradient(
+                135deg,
+                rgba(255, 255, 255, 0.26) 0%,
+                rgba(90, 200, 250, 0.12) 100%
+            );
+        }
+
+        #navActivePill.liquid-stretch {
+            background: linear-gradient(
+                135deg,
+                rgba(255, 255, 255, 0.28) 0%,
+                rgba(90, 200, 250, 0.14) 100%
+            );
+            box-shadow:
+                0 0 18px rgba(255, 255, 255, 0.22),
+                inset 0 1.5px 2px rgba(255, 255, 255, 0.65);
+        }
+
+        /* Liquid Panel Slide Transition (Smooth, No Bounce) */
+        @keyframes liquidSlideFromRight {
+            0% { opacity: 0; transform: translateX(24px); }
+            100% { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes liquidSlideFromLeft {
+            0% { opacity: 0; transform: translateX(-24px); }
+            100% { opacity: 1; transform: translateX(0); }
+        }
+
+        .tab-panel.liquid-enter-right {
+            animation: liquidSlideFromRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .tab-panel.liquid-enter-left {
+            animation: liquidSlideFromLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         * {
@@ -374,50 +456,6 @@
             border-radius: 999px;
             background: var(--knob-color, #5AC8FA);
             box-shadow: 0 0 8px var(--knob-color, #5AC8FA);
-        }
-
-        /* Floating Capsule Tab Bar */
-        .floating-tab-bar {
-            background: linear-gradient(180deg, rgba(36, 40, 58, 0.76) 0%, rgba(18, 21, 32, 0.90) 100%);
-            backdrop-filter: blur(36px) saturate(210%);
-            -webkit-backdrop-filter: blur(36px) saturate(210%);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-top-color: rgba(255, 255, 255, 0.36);
-            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-        }
-
-        /* Liquid Active Pill with Spring Stretch */
-        #navActivePill {
-            transition: transform 0.45s cubic-bezier(0.32, 1.38, 0.45, 1),
-                        width 0.32s cubic-bezier(0.32, 1.38, 0.45, 1),
-                        background 0.3s ease;
-            will-change: transform, width;
-        }
-
-        #navActivePill.liquid-stretch {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(90, 200, 250, 0.22) 100%);
-            box-shadow: 0 0 18px rgba(90, 200, 250, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.5);
-        }
-
-        /* Liquid Panel Slide Transition */
-        @keyframes liquidSlideFromRight {
-            0% { opacity: 0; transform: translateX(34px) scale(0.97); filter: blur(4px); }
-            60% { opacity: 1; transform: translateX(-4px) scale(1.01); filter: blur(0); }
-            100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
-        }
-
-        @keyframes liquidSlideFromLeft {
-            0% { opacity: 0; transform: translateX(-34px) scale(0.97); filter: blur(4px); }
-            60% { opacity: 1; transform: translateX(4px) scale(1.01); filter: blur(0); }
-            100% { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
-        }
-
-        .tab-panel.liquid-enter-right {
-            animation: liquidSlideFromRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-
-        .tab-panel.liquid-enter-left {
-            animation: liquidSlideFromLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         .nav-tab-btn {
@@ -1025,25 +1063,25 @@
 
     <!-- FLOATING CAPSULE TAB BAR -->
     <nav class="fixed sm:absolute bottom-4 inset-x-4 z-30 floating-tab-bar rounded-[30px] p-1.5">
-        <div class="grid grid-cols-4 gap-1 relative" id="bottomNavGrid">
-            <div id="navActivePill" class="absolute top-0 bottom-0 left-0 w-1/4 rounded-[22px] bg-white/16 border border-white/25 shadow-sm transition-transform duration-300 ease-out pointer-events-none"></div>
+        <div class="grid grid-cols-4 gap-1 relative select-none" id="bottomNavGrid">
+            <div id="navActivePill" class="absolute top-0 bottom-0 left-0 w-1/4 rounded-[24px] pointer-events-none"></div>
 
-            <button type="button" onclick="switchTab('eq', 0)" class="nav-tab-btn active py-2 rounded-[22px] flex flex-col items-center justify-center gap-1 text-white/55">
+            <button type="button" onclick="switchTab('eq', 0)" class="nav-tab-btn active py-2 rounded-[24px] flex flex-col items-center justify-center gap-1 text-white/60">
                 <i class="fa-solid fa-sliders text-sm"></i>
                 <span class="text-[10px] font-bold tracking-tight">31-Band EQ</span>
             </button>
 
-            <button type="button" onclick="switchTab('amp', 1)" class="nav-tab-btn py-2 rounded-[22px] flex flex-col items-center justify-center gap-1 text-white/55">
+            <button type="button" onclick="switchTab('amp', 1)" class="nav-tab-btn py-2 rounded-[24px] flex flex-col items-center justify-center gap-1 text-white/60">
                 <i class="fa-solid fa-fire-flame-curved text-sm"></i>
                 <span class="text-[10px] font-bold tracking-tight">Amp & Comp</span>
             </button>
 
-            <button type="button" onclick="switchTab('fx', 2)" class="nav-tab-btn py-2 rounded-[22px] flex flex-col items-center justify-center gap-1 text-white/55">
+            <button type="button" onclick="switchTab('fx', 2)" class="nav-tab-btn py-2 rounded-[24px] flex flex-col items-center justify-center gap-1 text-white/60">
                 <i class="fa-solid fa-wand-sparkles text-sm"></i>
                 <span class="text-[10px] font-bold tracking-tight">Clarity & FX</span>
             </button>
 
-            <button type="button" onclick="switchTab('presets', 3)" class="nav-tab-btn py-2 rounded-[22px] flex flex-col items-center justify-center gap-1 text-white/55">
+            <button type="button" onclick="switchTab('presets', 3)" class="nav-tab-btn py-2 rounded-[24px] flex flex-col items-center justify-center gap-1 text-white/60">
                 <i class="fa-solid fa-layer-group text-sm"></i>
                 <span class="text-[10px] font-bold tracking-tight">Presets</span>
             </button>
@@ -2108,9 +2146,6 @@ function updateStereoMatrixNodes(widthPercent) {
     sideGainNode.gain.setTargetAtTime(widthFactor, audioCtx ? audioCtx.currentTime : 0, 0.02);
 }
 
-/**
- * Hi-Fi 3D Stereo Reference Loop & Local MP3 Audio Control
- */
 function triggerReferenceSynthBeat(step) {
     if (!audioCtx || !sourceGainNode || state.sourceMode !== 'synth' || !state.isPlaying) return;
     const now = audioCtx.currentTime;
@@ -2356,9 +2391,6 @@ function formatTime(sec) {
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-/**
- * 31-Band ISO Graphic EQ Faders & Master Preamp
- */
 function build31BandUI() {
     const container = document.getElementById('eqBandsContainer');
     if (!container) return;
@@ -2458,9 +2490,6 @@ function attachFaderTouchHandlers(el, idx) {
     el.addEventListener('pointercancel', stopDrag);
 }
 
-/**
- * Unity Gain Auto-Compensation so EQ shapes tone without unnatural volume jump
- */
 function computeUnityCompensatedMasterDb() {
     let positiveEnergy = 0;
     for (let i = 0; i < 31; i++) {
@@ -2645,9 +2674,6 @@ function setupEqSideArrows() {
     });
 }
 
-/**
- * Analog Tube Amplifier & Mastering Compressor Controls (With Individual ON/OFF Switches)
- */
 function toggleAmpEnabled(enabled) {
     initAudioEngine();
     state.ampEnabled = enabled;
@@ -2848,9 +2874,6 @@ function resetAmpAndComp() {
     showToast('Amp & Compressor OFF (Flat)');
 }
 
-/**
- * Clarity, Sub-Bass & Spatial FX Controls
- */
 function updateClarity(val) {
     state.clarity = parseInt(val, 10);
     const el = document.getElementById('clarityVal');
@@ -2953,9 +2976,6 @@ function syncNativeAndroidDsp() {
     }
 }
 
-/**
- * Physical Analog Mixer Guide Logic
- */
 function setMixerChannelMode(mode) {
     state.mixerChannelMode = mode;
     const musicBtn = document.getElementById('mixerModeMusicBtn');
@@ -3144,9 +3164,6 @@ function analyzeLiveSongForMixer(freqData, sampleRate) {
     });
 }
 
-/**
- * Presets Management & Rendering
- */
 function filterPresets(cat) {
     state.presetFilter = cat;
     document.querySelectorAll('.preset-cat-btn').forEach((btn) => {
@@ -3303,9 +3320,6 @@ function applyPresetObject(preset) {
     showToast(`Preset: ${preset.name}`);
 }
 
-/**
- * Real-Time Spectrum Analyzer (Pro-Q 4 RTA) - 60 FPS Smooth Ballistics
- */
 function setupRtaCanvas() {
     const canvas = document.getElementById('rtaCanvas');
     if (!canvas) return;
@@ -3467,9 +3481,6 @@ function setupRtaCanvas() {
     requestAnimationFrame(drawLoop);
 }
 
-/**
- * Navigation Tabs, Floating Action Button & Modals
- */
 const TAB_KEYS = ['eq', 'amp', 'fx', 'presets'];
 let currentTabIdx = 0;
 
@@ -3479,20 +3490,11 @@ function switchTab(tabKey, tabIdx) {
     const direction = tabIdx > prevIdx ? 'right' : 'left';
     currentTabIdx = tabIdx;
 
-    // Liquid stretch animation on active capsule pill
     const pill = document.getElementById('navActivePill');
     if (pill) {
-        const minIdx = Math.min(prevIdx, tabIdx);
-        const span = Math.abs(tabIdx - prevIdx) + 1;
-        pill.classList.add('liquid-stretch');
-        pill.style.width = `${span * 25}%`;
-        pill.style.transform = `translateX(${minIdx * (100 / span)}%)`;
-
-        setTimeout(() => {
-            pill.style.width = '25%';
-            pill.style.transform = `translateX(${tabIdx * 100}%)`;
-            setTimeout(() => pill.classList.remove('liquid-stretch'), 260);
-        }, 110);
+        pill.classList.remove('liquid-stretch');
+        pill.style.width = '25%';
+        pill.style.transform = `translateX(${tabIdx * 100}%)`;
     }
 
     document.querySelectorAll('.tab-panel').forEach((panel) => {
@@ -3500,7 +3502,6 @@ function switchTab(tabKey, tabIdx) {
         panel.classList.remove('liquid-enter-right', 'liquid-enter-left');
         if (isTarget) {
             panel.classList.remove('hidden');
-            // Force reflow to restart animation smoothly
             void panel.offsetWidth;
             panel.classList.add(direction === 'right' ? 'liquid-enter-right' : 'liquid-enter-left');
         } else {
@@ -3524,7 +3525,6 @@ function setupLiquidSwipeGestures() {
     workspace.addEventListener('touchstart', (e) => {
         if (!e.touches || e.touches.length !== 1) return;
         const target = e.target;
-        // Ignore horizontal swipe when touching faders, sliders, RTA canvas, or horizontal preset bar
         isIgnoredTarget = !!(
             target.closest('#eqBandsContainer') ||
             target.closest('.eq-track-wrapper') ||
@@ -3543,7 +3543,6 @@ function setupLiquidSwipeGestures() {
         const diffX = endX - startX;
         const diffY = endY - startY;
 
-        // Trigger tab swipe only when horizontal gesture is clear and deliberate
         if (Math.abs(diffX) > 65 && Math.abs(diffX) > Math.abs(diffY) * 1.4) {
             if (diffX < 0 && currentTabIdx < TAB_KEYS.length - 1) {
                 switchTab(TAB_KEYS[currentTabIdx + 1], currentTabIdx + 1);
@@ -3554,12 +3553,86 @@ function setupLiquidSwipeGestures() {
     }, { passive: true });
 }
 
+function setupNavBarDragAndDrop() {
+    const grid = document.getElementById('bottomNavGrid');
+    const pill = document.getElementById('navActivePill');
+    if (!grid || !pill) return;
+
+    let isDragging = false;
+    let startX = 0;
+    let movedEnough = false;
+    let activePointerId = null;
+    let lastHoverIdx = currentTabIdx;
+
+    const getMetrics = () => {
+        const rect = grid.getBoundingClientRect();
+        const pillWidth = rect.width / TAB_KEYS.length;
+        return { rect, pillWidth, maxTranslate: rect.width - pillWidth };
+    };
+
+    grid.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        movedEnough = false;
+        startX = e.clientX;
+        activePointerId = e.pointerId;
+        lastHoverIdx = currentTabIdx;
+    });
+
+    grid.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const deltaX = e.clientX - startX;
+        if (!movedEnough && Math.abs(deltaX) > 6) {
+            movedEnough = true;
+            pill.classList.add('liquid-dragging');
+            try { grid.setPointerCapture(activePointerId); } catch (_err) {}
+        }
+        if (!movedEnough) return;
+
+        const { rect, pillWidth, maxTranslate } = getMetrics();
+        const relX = e.clientX - rect.left - (pillWidth / 2);
+        const clampedPx = Math.max(0, Math.min(maxTranslate, relX));
+        const pct = (clampedPx / pillWidth) * 100;
+        pill.style.width = '25%';
+        pill.style.transform = `translateX(${pct}%)`;
+
+        const hoverIdx = Math.max(0, Math.min(TAB_KEYS.length - 1, Math.round(clampedPx / pillWidth)));
+        if (hoverIdx !== lastHoverIdx) {
+            lastHoverIdx = hoverIdx;
+            document.querySelectorAll('.nav-tab-btn').forEach((btn, idx) => {
+                btn.classList.toggle('active', idx === hoverIdx);
+            });
+        }
+    });
+
+    const finishDrag = (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        pill.classList.remove('liquid-dragging');
+
+        if (movedEnough) {
+            try { grid.releasePointerCapture(activePointerId); } catch (_err) {}
+            const { rect, pillWidth, maxTranslate } = getMetrics();
+            const relX = e.clientX - rect.left - (pillWidth / 2);
+            const clampedPx = Math.max(0, Math.min(maxTranslate, relX));
+            const targetIdx = Math.max(0, Math.min(TAB_KEYS.length - 1, Math.round(clampedPx / pillWidth)));
+            pill.style.width = '25%';
+            pill.style.transform = `translateX(${targetIdx * 100}%)`;
+            if (targetIdx !== currentTabIdx) {
+                switchTab(TAB_KEYS[targetIdx], targetIdx);
+            }
+        }
+        activePointerId = null;
+    };
+
+    grid.addEventListener('pointerup', finishDrag);
+    grid.addEventListener('pointercancel', finishDrag);
+}
+
 function toggleFabMenu() {
     const container = document.getElementById('fabContainer');
     const btn = document.getElementById('fabMainBtn');
-    if (!container || !btn) return;
-    const isOpen = container.classList.toggle('open');
-    btn.classList.toggle('open', isOpen);
+    if (container) container.classList.toggle('open');
+    if (btn) btn.classList.toggle('open');
 }
 
 function fabAction(action) {
@@ -3663,12 +3736,9 @@ function closeAboutModal() {
     if (modal) modal.classList.add('hidden');
 }
 
-/**
- * In-App Update Engine (Native Android Bridge + Web Fallback)
- */
 const APP_CURRENT_VERSION = 'v3.2.0';
 let pendingUpdateUrl = '';
-let updateCheckState = 'IDLE'; // IDLE | CHECKING | AVAILABLE | DOWNLOADING | READY
+let updateCheckState = 'IDLE';
 
 function checkForAppUpdate() {
     const btn = document.getElementById('checkUpdateBtn');
@@ -3696,7 +3766,6 @@ function checkForAppUpdate() {
     if (statusIcon) statusIcon.className = 'fa-solid fa-rotate fa-spin text-xs';
     if (statusText) statusText.textContent = 'Menghubungi server update...';
 
-    // 1. Jika berjalan di dalam APK Android (Native Bridge tersedia)
     if (window.AndroidDSP && typeof window.AndroidDSP.checkForUpdate === 'function') {
         try {
             window.AndroidDSP.checkForUpdate(APP_CURRENT_VERSION);
@@ -3704,13 +3773,11 @@ function checkForAppUpdate() {
         } catch (_err) {}
     }
 
-    // 2. Simulasi pengecekan OTA di browser preview
     setTimeout(() => {
         window.onUpdateCheckResult(true, 'v3.3.0', 'https://fras31eq.studio.app/releases/Fras-31EQ-v3.3.0.apk');
     }, 1100);
 }
 
-// Callback yang bisa dipanggil langsung oleh Android WebView (evaluateJavascript)
 window.onUpdateCheckResult = function(hasUpdate, latestVersion, apkUrl) {
     const btn = document.getElementById('checkUpdateBtn');
     const statusText = document.getElementById('updateStatusText');
@@ -3752,7 +3819,6 @@ function startAppUpdateDownload() {
     if (progressWrap) progressWrap.classList.remove('hidden');
     if (statusText) statusText.textContent = 'Mengunduh paket pembaruan...';
 
-    // Jika berjalan di APK Android, serahkan download ke DownloadManager native
     if (window.AndroidDSP && typeof window.AndroidDSP.downloadUpdate === 'function') {
         try {
             window.AndroidDSP.downloadUpdate(pendingUpdateUrl);
@@ -3760,7 +3826,6 @@ function startAppUpdateDownload() {
         } catch (_err) {}
     }
 
-    // Simulasi progress bar halus di preview web
     let pct = 0;
     const timer = setInterval(() => {
         pct = Math.min(100, pct + Math.floor(Math.random() * 14) + 6);
@@ -3771,7 +3836,6 @@ function startAppUpdateDownload() {
     }, 180);
 }
 
-// Callback progress download dari Android WebView (0 - 100)
 window.onUpdateDownloadProgress = function(percent) {
     const pct = Math.max(0, Math.min(100, parseInt(percent, 10) || 0));
     const bar = document.getElementById('updateProgressBar');
@@ -3795,9 +3859,6 @@ window.onUpdateDownloadProgress = function(percent) {
     }
 };
 
-/**
- * Theme, Custom Gallery Wallpaper & Dynamic Color Engine
- */
 function openThemeModal() {
     const modal = document.getElementById('themeAppModal');
     const toggle = document.getElementById('dynamicColorToggle');
@@ -4026,6 +4087,7 @@ window.addEventListener('DOMContentLoaded', () => {
     setupRtaCanvas();
     updatePhysicalMixerGuide();
     setupLiquidSwipeGestures();
+    setupNavBarDragAndDrop();
 
     if (window.AndroidDSP) {
         if (typeof window.AndroidDSP.isNativeCxxLoaded === 'function') {
