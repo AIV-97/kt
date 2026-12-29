@@ -99,6 +99,7 @@ class FrasDspService : Service() {
 
     private var nativeSoReady = false
     private var broadcastSoReady = false
+    private var activeDacInfo: HiResDacManager.DacHardwareInfo? = null
 
     private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
 
@@ -127,12 +128,19 @@ class FrasDspService : Service() {
     }
 
     private fun getOptimalHardwareSampleRate(): Int {
+        val dacInfo = activeDacInfo ?: HiResDacManager.inspectConnectedDac(this).also {
+            activeDacInfo = it
+        }
+        if (dacInfo.isUsbDacConnected && dacInfo.maxSampleRateHz >= 44100) {
+            return dacInfo.maxSampleRateHz.coerceIn(44100, 384000)
+        }
         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val rateStr = am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)
-        return rateStr?.toIntOrNull()?.coerceIn(44100, 96000) ?: 48000
+        return rateStr?.toIntOrNull()?.coerceIn(44100, 192000) ?: 48000
     }
 
     private fun initNativeSoEngine() {
+        activeDacInfo = HiResDacManager.inspectConnectedDac(this)
         val sampleRate = getOptimalHardwareSampleRate()
         if (NativeDspEngine.isLoaded) {
             try {
@@ -227,8 +235,12 @@ class FrasDspService : Service() {
 
     private fun detectAndNotifyOutputDevice(am: AudioManager) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val dacInfo = HiResDacManager.inspectConnectedDac(this)
+            activeDacInfo = dacInfo
+
             val outputs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
             val newProfile = when {
+                dacInfo.isUsbDacConnected -> "USB_DAC"
                 outputs.any {
                     it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
                     it.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
@@ -242,8 +254,11 @@ class FrasDspService : Service() {
                 } -> "WIRED"
                 else -> "SPEAKER"
             }
-            if (newProfile != activeDeviceProfile) {
+
+            if (newProfile != activeDeviceProfile || dacInfo.isUsbDacConnected) {
                 activeDeviceProfile = newProfile
+                // Re-sync sample rate engine ke kapasitas tertinggi chip DAC
+                initNativeSoEngine()
                 deviceProfileCallback?.invoke(newProfile)
                 updateNotificationContent()
             }
@@ -318,12 +333,20 @@ class FrasDspService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val dacSummary = activeDacInfo?.let {
+            if (it.isUsbDacConnected) {
+                "${it.detectedChipFamily} • ${it.maxBitDepth}b/${it.maxSampleRateHz / 1000}kHz"
+            } else {
+                "31-Band ISO + Broadcast Engine"
+            }
+        } ?: "31-Band ISO + Broadcast Engine"
+
         val statusLabel = if (dspEnabled) "DSP AKTIF ($activeDeviceProfile)" else "DSP BYPASSED"
         val actionLabel = if (dspEnabled) "Matikan DSP" else "Aktifkan DSP"
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Fras-31EQ Studio Pro")
-            .setContentText("$statusLabel • 31-Band ISO + Broadcast Engine")
+            .setContentText("$statusLabel • $dacSummary")
             .setSmallIcon(android.R.drawable.ic_media_play)
             .addAction(0, actionLabel, togglePendingIntent)
             .setOngoing(true)

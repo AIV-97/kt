@@ -75,14 +75,6 @@
         #navActivePill.liquid-stretch {
             background: linear-gradient(
                 135deg,
-                rgba(255, 255, 255, 0.26) 0%,
-                rgba(90, 200, 250, 0.12) 100%
-            );
-        }
-
-        #navActivePill.liquid-stretch {
-            background: linear-gradient(
-                135deg,
                 rgba(255, 255, 255, 0.28) 0%,
                 rgba(90, 200, 250, 0.14) 100%
             );
@@ -501,6 +493,27 @@
         .fab-container.open .fab-menu-item:nth-child(3) { transition-delay: 0.06s; }
         .fab-container.open .fab-menu-item:nth-child(4) { transition-delay: 0.03s; }
         .fab-container.open .fab-menu-item:nth-child(5) { transition-delay: 0.00s; }
+
+        /* Mode Landscape / Fullscreen RTA Visualizer */
+        @media (orientation: landscape) and (max-height: 560px) {
+            .phone-shell {
+                max-width: 100vw;
+                height: 100vh;
+                max-height: 100vh;
+                border-radius: 0;
+                border: none;
+            }
+            #rtaCanvas {
+                height: 175px;
+            }
+            .floating-tab-bar {
+                max-width: 520px;
+                left: 50%;
+                right: auto;
+                transform: translateX(-50%);
+                bottom: 8px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -995,7 +1008,7 @@
             <div class="flex items-center justify-between px-1">
                 <div>
                     <h2 class="text-[15px] font-bold text-white">Pro Audio & Genre Presets</h2>
-                    <p class="text-[11px] text-white/55">24 kurva kalibrasi siap pakai instan</p>
+                    <p class="text-[11px] text-white/55">29 kurva kalibrasi & Auto-EQ siap pakai instan</p>
                 </div>
                 <button type="button" onclick="openSavePresetModal()" class="glass-pill spring-tap px-3.5 py-1.5 rounded-full text-[11px] font-bold text-[#5AC8FA] flex items-center gap-1.5 cursor-pointer">
                     <i class="fa-solid fa-plus text-[10px]"></i> Simpan
@@ -1003,7 +1016,7 @@
             </div>
 
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" id="presetCategoryBar">
-                <button type="button" onclick="filterPresets('ALL')" data-cat="ALL" class="preset-cat-btn glass-pill spring-tap px-3.5 py-1.5 rounded-full text-[11px] font-bold text-[#5AC8FA] border-white/35 whitespace-nowrap">Semua (24)</button>
+                <button type="button" onclick="filterPresets('ALL')" data-cat="ALL" class="preset-cat-btn glass-pill spring-tap px-3.5 py-1.5 rounded-full text-[11px] font-bold text-[#5AC8FA] border-white/35 whitespace-nowrap">Semua (29)</button>
                 <button type="button" onclick="filterPresets('MASTERING')" data-cat="MASTERING" class="preset-cat-btn glass-pill spring-tap px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-white/70 whitespace-nowrap">Mastering</button>
                 <button type="button" onclick="filterPresets('GENRE')" data-cat="GENRE" class="preset-cat-btn glass-pill spring-tap px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-white/70 whitespace-nowrap">Genre Musik</button>
                 <button type="button" onclick="filterPresets('MIXING')" data-cat="MIXING" class="preset-cat-btn glass-pill spring-tap px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-white/70 whitespace-nowrap">Mixing Bus</button>
@@ -1766,6 +1779,81 @@ const BUILTIN_PRESETS = [
         compThresh: -16.0,
         compRatio: 3.0,
         compMakeup: 1.5
+    },
+    {
+        name: "Auto-EQ: Sony WH-1000XM5",
+        tag: "DEVICE",
+        badge: "AUTO-EQ",
+        desc: "Koreksi mid-bass berlebih & membuka kejernihan vokal/udara khas XM5",
+        gains: [-1.5, -1.0, -0.5, -0.5, -1.0, -1.5, -2.0, -2.5, -3.0, -2.5, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5],
+        clarity: 32,
+        bass: 10,
+        width: 112,
+        ampDrive: 0.5,
+        tubeWarmth: 15,
+        compThresh: -14.0,
+        compRatio: 1.5,
+        compMakeup: 0.5
+    },
+    {
+        name: "Auto-EQ: Galaxy Buds2 Pro",
+        tag: "DEVICE",
+        badge: "AUTO-EQ",
+        desc: "Menghaluskan puncak 8kHz & menyeimbangkan vokal agar natural",
+        gains: [1.0, 1.0, 0.5, 0.5, 0, -0.5, -0.5, -0.5, 0, 0, 0, 0.5, 0.5, 0.5, 1.0, 1.0, 1.0, 0.5, 0, -0.5, -0.5, 0, 0.5, 0, -1.0, -2.0, -2.5, -1.5, 0, 0.5, 1.0],
+        clarity: 15,
+        bass: 12,
+        width: 110,
+        ampDrive: 0.5,
+        tubeWarmth: 18,
+        compThresh: -14.0,
+        compRatio: 1.5,
+        compMakeup: 0.5
+    },
+    {
+        name: "Auto-EQ: Moondrop Chu II",
+        tag: "DEVICE",
+        badge: "AUTO-EQ",
+        desc: "Menambah body low-mid & meredam sibilance halus pada IEM metal",
+        gains: [1.5, 1.5, 1.0, 0.5, 0, 0, 0, 0, 0.5, 1.0, 1.0, 0.5, 0, 0, 0, 0, 0, -0.5, -1.0, -1.5, -1.5, -1.0, -0.5, -1.0, -1.5, -2.0, -1.5, -0.5, 0.5, 1.0, 1.0],
+        clarity: 18,
+        bass: 20,
+        width: 115,
+        ampDrive: 0.5,
+        tubeWarmth: 22,
+        compThresh: -14.0,
+        compRatio: 1.5,
+        compMakeup: 0.5
+    },
+    {
+        name: "Auto-EQ: KZ ZSN Pro X",
+        tag: "DEVICE",
+        badge: "AUTO-EQ",
+        desc: "Menjinakkan treble tajam V-shape KZ & menghangatkan vokal tengah",
+        gains: [1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 1.0, 0, -1.0, -2.0, -2.5, -3.0, -3.5, -4.0, -3.5, -3.0, -2.0, -1.0, -0.5, 0],
+        clarity: 5,
+        bass: 10,
+        width: 108,
+        ampDrive: 0.5,
+        tubeWarmth: 25,
+        compThresh: -14.0,
+        compRatio: 2.0,
+        compMakeup: 0.5
+    },
+    {
+        name: "Auto-EQ: JBL Tune / Live",
+        tag: "DEVICE",
+        badge: "AUTO-EQ",
+        desc: "Merapikan bass berlebih & mengangkat kejernihan instrumen akustik",
+        gains: [-1.0, -1.0, -1.5, -2.0, -2.0, -2.0, -1.5, -1.5, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 1.5, 1.5, 2.0, 2.0, 2.0, 2.5, 2.5, 2.0, 1.5, 1.5, 2.0, 2.0, 2.0, 1.5, 1.0, 0.5],
+        clarity: 28,
+        bass: 8,
+        width: 114,
+        ampDrive: 0.5,
+        tubeWarmth: 18,
+        compThresh: -14.0,
+        compRatio: 1.5,
+        compMakeup: 0.5
     }
 ];
 
@@ -1918,7 +2006,7 @@ const APP_THEMES = {
 const APP_CURRENT_VERSION_FALLBACK = 'v3.2.0';
 let APP_CURRENT_VERSION = APP_CURRENT_VERSION_FALLBACK;
 let pendingUpdateUrl = '';
-let updateCheckState = 'IDLE'; // IDLE | CHECKING | AVAILABLE | DOWNLOADING | READY | UP_TO_DATE
+let updateCheckState = 'IDLE';
 
 window.setInstalledAppVersion = function(ver) {
     if (!ver) return;
@@ -1938,9 +2026,7 @@ function checkForAppUpdate() {
     const statusText = document.getElementById('updateStatusText');
     const statusIcon = document.getElementById('updateStatusIcon');
 
-    if (updateCheckState === 'UP_TO_DATE') {
-        return;
-    }
+    if (updateCheckState === 'UP_TO_DATE') return;
     if (updateCheckState === 'AVAILABLE') {
         startAppUpdateDownload();
         return;
@@ -2134,7 +2220,6 @@ let cachedRtaGradient = null;
 let cachedRtaGradHeight = 0;
 let cachedRtaThemeKey = '';
 let lastNativeFftTime = 0;
-let lastMixerAnalysisTime = 0;
 let lastGrUpdate = 0;
 
 window.updateNativeRta = function(fftArray) {
@@ -2208,7 +2293,7 @@ function initAudioEngine() {
 
     sourceGainNode.connect(dryBypassGain);
 
-    // 1. Class-A Tube Amplifier Stage (Bypassable via state.ampEnabled)
+    // 1. Class-A Tube Amplifier Stage
     ampDriveNode = audioCtx.createGain();
     ampDriveNode.gain.value = state.ampEnabled ? Math.pow(10, state.ampDriveDb / 20) : 1.0;
     tubeShaperNode = audioCtx.createWaveShaper();
@@ -2278,7 +2363,7 @@ function initAudioEngine() {
     midGainNode.connect(stereoMerger, 0, 1);
     sideInvert.connect(stereoMerger, 0, 1);
 
-    // 5. Pro Mastering Punch Compressor + Makeup Gain (Bypassable via state.compEnabled)
+    // 5. Pro Mastering Punch Compressor + Makeup Gain
     punchCompressorNode = audioCtx.createDynamicsCompressor();
     punchCompressorNode.threshold.value = state.compEnabled ? state.compThresholdDb : 0;
     punchCompressorNode.knee.value = 10;
@@ -2687,9 +2772,19 @@ function applyCompensatedPreamp() {
     }
 }
 
+function triggerHaptic(ms = 8) {
+    try {
+        if (navigator.vibrate) navigator.vibrate(ms);
+    } catch (_) {}
+}
+
 function setBandGain(index, gainDb, showLiveReadout = false) {
+    const prev = state.gains[index];
     const clamped = Math.max(-12, Math.min(12, Math.round(gainDb * 2) / 2));
     state.gains[index] = clamped;
+    if (showLiveReadout && clamped === 0 && prev !== 0) {
+        triggerHaptic(10);
+    }
 
     if (eqFilters[index] && audioCtx) {
         eqFilters[index].gain.setTargetAtTime(clamped, audioCtx.currentTime, 0.015);
@@ -3108,6 +3203,7 @@ function toggleLimiter(enabled) {
 }
 
 function toggleDspBypass() {
+    triggerHaptic(12);
     state.dspEnabled = !state.dspEnabled;
     const pill = document.getElementById('dynamicIslandPill');
     const label = document.getElementById('dspPowerLabel');
@@ -3258,7 +3354,6 @@ function restoreDspStateFromLocal() {
     }
 }
 
-// Dipanggil otomatis dari Android saat Bluetooth/Kabel/Speaker berubah
 window.onOutputDeviceChanged = function(deviceType) {
     if (deviceType === 'BLUETOOTH') {
         const p = BUILTIN_PRESETS.find((x) => x.name === 'AirPods & IEM Audiophile');
@@ -3596,6 +3691,7 @@ function renderPresetsGrid() {
 
 function applyPresetObject(preset) {
     if (!preset) return;
+    triggerHaptic(10);
     initAudioEngine();
     state.isBatchUpdating = true;
     state.activePreset = preset.name;
@@ -3786,7 +3882,6 @@ function setupRtaCanvas() {
             }
         }
 
-        // Prioritaskan Web Audio Analyser saat memutar musik bawaan/file di dalam app
         const useWeb = state.isPlaying && hasWebEnergy;
         const useNative = !useWeb && nativeFresh && hasNativeEnergy;
 
@@ -3844,6 +3939,7 @@ const TAB_ORDER = ['eq', 'amp', 'fx', 'presets'];
 let currentTabIndex = 0;
 
 function switchTab(tabKey, index) {
+    triggerHaptic(6);
     const prevIndex = currentTabIndex;
     currentTabIndex = typeof index === 'number' ? index : TAB_ORDER.indexOf(tabKey);
     if (currentTabIndex < 0) currentTabIndex = 0;
@@ -3878,13 +3974,11 @@ function setupNavBarDragAndDrop() {
     let isDown = false;
     let isDragging = false;
     let startX = 0;
-    let startIdx = 0;
 
     grid.addEventListener('pointerdown', (e) => {
         isDown = true;
         isDragging = false;
         startX = e.clientX;
-        startIdx = currentTabIndex;
     });
 
     grid.addEventListener('pointermove', (e) => {
