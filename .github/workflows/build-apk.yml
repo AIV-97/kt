@@ -7,6 +7,9 @@ on:
       - master
   workflow_dispatch:
 
+permissions:
+  contents: write # Wajib agar GitHub Actions bisa membuat Release otomatis
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -95,3 +98,16 @@ jobs:
         with:
           name: Fras-31EQ-Studio-Pro-Official-Signed-APK
           path: app/build/outputs/apk/release/Fras-31EQ-Studio-Pro-v3.2.${{ github.run_number }}-Signed.apk
+
+      - name: Create GitHub Release & Upload Signed APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "v3.2.${{ github.run_number }}"
+          name: "Fras-31EQ Studio Pro v3.2.${{ github.run_number }}"
+          body: |
+            Official Signed Release APK (Native C++ 64-Bit DSP).
+            Ditandatangani dengan persistent keystore agar dapat dipasang menimpa (update) versi sebelumnya tanpa bentrok signature.
+          files: |
+            app/build/outputs/apk/release/Fras-31EQ-Studio-Pro-v3.2.${{ github.run_number }}-Signed.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
