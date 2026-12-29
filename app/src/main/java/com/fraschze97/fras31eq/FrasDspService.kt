@@ -481,7 +481,7 @@ class FrasDspService : Service() {
         crossfeedEnabled = enableCrossfeed
         crossfeedStrength = cfStrength.coerceIn(0f, 0.65f)
         dseeEnabled = enableDsee
-        dseeStrength = dseeStrength.coerceIn(0f, 0.85f)
+        this.dseeStrength = dseeStrength.coerceIn(0f, 0.85f)
         loudnessEnabled = enableLoudness
         spatial3dWidth = width3d.coerceIn(0.8f, 1.45f)
 
@@ -489,9 +489,9 @@ class FrasDspService : Service() {
         sessionEffectsMap.values.forEach { applyParametersToSession(it) }
     }
 
-    fun updateHeadTrackingFromJs(enabled: Boolean, yawDeg: Float) {
-        headTrackingEnabled = enabled
-        headYawDeg = yawDeg.coerceIn(-75f, 75f)
+    fun updateHeadTrackingFromJs(isEnabled: Boolean, yawDegrees: Float) {
+        headTrackingEnabled = isEnabled
+        headYawDeg = yawDegrees.coerceIn(-75f, 75f)
 
         attachEffectsToSession(0)
         sessionEffectsMap.values.forEach { applyParametersToSession(it) }
