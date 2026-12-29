@@ -2,7 +2,6 @@ package com.fraschze97.fras31eq
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -12,6 +11,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.IBinder
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -31,16 +31,28 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
+
+    companion object {
+        private const val GITHUB_API_LATEST_RELEASE =
+            "https://api.github.com/repos/AIV-97/kt/releases/latest"
+    }
 
     private lateinit var webView: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var dspService: FrasDspService? = null
     private var isServiceBound = false
+    private var downloadedApkFile: File? = null
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
@@ -97,7 +109,6 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Modern Edge-to-Edge System Bar styling (menggantikan statusBarColor & navigationBarColor yang deprecated)
         val darkBarStyle = SystemBarStyle.dark(Color.parseColor("#060811"))
         enableEdgeToEdge(
             statusBarStyle = darkBarStyle,
@@ -105,7 +116,6 @@ class MainActivity : AppCompatActivity() {
         )
         super.onCreate(savedInstanceState)
 
-        // Modern OnBackPressedDispatcher (menggantikan onBackPressed() yang deprecated)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (::webView.isInitialized && webView.canGoBack()) {
@@ -312,6 +322,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun isNewerVersion(latest: String, current: String): Boolean {
+        val lParts = latest.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
+        val cParts = current.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
+        val maxLen = maxOf(lParts.size, cParts.size)
+        for (i in 0 until maxLen) {
+            val l = lParts.getOrElse(i) { 0 }
+            val c = cParts.getOrElse(i) { 0 }
+            if (l > c) return true
+            if (l < c) return false
+        }
+        return false
+    }
+
     inner class AndroidDspBridge {
         @JavascriptInterface
         fun isNativeCxxLoaded(): Boolean {
@@ -355,6 +378,128 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
             } catch (_: Exception) {
+            }
+        }
+
+        @JavascriptInterface
+        fun checkForUpdate(currentVersion: String) {
+            Thread {
+                try {
+                    val conn = URL(GITHUB_API_LATEST_RELEASE).openConnection() as HttpURLConnection
+                    conn.requestMethod = "GET"
+                    conn.setRequestProperty("User-Agent", "Fras-31EQ-Android-App")
+                    conn.connectTimeout = 8000
+                    conn.readTimeout = 8000
+
+                    val response = conn.inputStream.bufferedReader().use { it.readText() }
+                    val json = JSONObject(response)
+                    val latestTag = json.getString("tag_name")
+                    val assets = json.getJSONArray("assets")
+
+                    var apkUrl = ""
+                    for (i in 0 until assets.length()) {
+                        val asset = assets.getJSONObject(i)
+                        if (asset.getString("name").endsWith(".apk", ignoreCase = true)) {
+                            apkUrl = asset.getString("browser_download_url")
+                            break
+                        }
+                    }
+
+                    val hasUpdate = isNewerVersion(latestTag, currentVersion) && apkUrl.isNotEmpty()
+                    runOnUiThread {
+                        if (::webView.isInitialized) {
+                            webView.evaluateJavascript(
+                                "window.onUpdateCheckResult($hasUpdate, '$latestTag', '$apkUrl')",
+                                null
+                            )
+                        }
+                    }
+                } catch (_: Exception) {
+                    runOnUiThread {
+                        if (::webView.isInitialized) {
+                            webView.evaluateJavascript(
+                                "window.onUpdateCheckResult(false, '$currentVersion', '')",
+                                null
+                            )
+                        }
+                    }
+                }
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun downloadUpdate(apkUrl: String) {
+            if (apkUrl.isBlank()) return
+            Thread {
+                try {
+                    val conn = URL(apkUrl).openConnection() as HttpURLConnection
+                    conn.requestMethod = "GET"
+                    conn.setRequestProperty("User-Agent", "Fras-31EQ-Android-App")
+                    conn.instanceFollowRedirects = true
+                    conn.connectTimeout = 15000
+                    conn.readTimeout = 30000
+
+                    val totalBytes = conn.contentLength.toLong().coerceAtLeast(1L)
+                    val outDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: cacheDir
+                    val outFile = File(outDir, "Fras-31EQ-update.apk")
+
+                    conn.inputStream.use { input ->
+                        FileOutputStream(outFile).use { output ->
+                            val buffer = ByteArray(8192)
+                            var bytesRead: Int
+                            var downloadedBytes = 0L
+                            var lastPct = -1
+
+                            while (input.read(buffer).also { bytesRead = it } != -1) {
+                                output.write(buffer, 0, bytesRead)
+                                downloadedBytes += bytesRead
+                                val pct = ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
+                                if (pct != lastPct) {
+                                    lastPct = pct
+                                    runOnUiThread {
+                                        if (::webView.isInitialized) {
+                                            webView.evaluateJavascript("window.onUpdateDownloadProgress($pct)", null)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    downloadedApkFile = outFile
+                    runOnUiThread {
+                        if (::webView.isInitialized) {
+                            webView.evaluateJavascript("window.onUpdateDownloadProgress(100)", null)
+                        }
+                    }
+                } catch (e: Exception) {
+                    runOnUiThread {
+                        Toast.makeText(this@MainActivity, "Gagal mengunduh update: ${e.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun installDownloadedUpdate() {
+            val apkFile = downloadedApkFile ?: return
+            if (!apkFile.exists()) return
+            runOnUiThread {
+                try {
+                    val apkUri = FileProvider.getUriForFile(
+                        this@MainActivity,
+                        "${packageName}.fileprovider",
+                        apkFile
+                    )
+                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(apkUri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Gagal membuka installer: ${e.message}", Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
