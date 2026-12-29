@@ -1118,7 +1118,7 @@
                     </div>
                     <div>
                         <h3 class="text-[15px] font-bold text-white">Fras-31EQ Studio Pro</h3>
-                        <p class="text-[11px] font-mono-tech text-[#5AC8FA]">Private DSP Edition • v3.2.0</p>
+                        <p id="aboutAppVersionLabel" class="text-[11px] font-mono-tech text-[#5AC8FA]">Private DSP Edition • v3.2.0</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeAboutModal()" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-white/80">
@@ -1821,8 +1821,8 @@ const APP_THEMES = {
         glow1: '#BF5AF2',
         glow2: '#FF375F',
         glow3: '#5E5CE6',
-        rtaTop: 'rgba(255, 55, 95, 0.80)',
-        rtaMid: 'rgba(191, 90, 242, 0.48)',
+        rtaTop: 'rgba(255, 55, 95, 0.75)',
+        rtaMid: 'rgba(191, 90, 242, 0.45)',
         rtaBot: 'rgba(94, 92, 230, 0.15)'
     },
     emerald: {
@@ -1830,11 +1830,11 @@ const APP_THEMES = {
         primary: '#30D158',
         secondary: '#FFD60A',
         glow1: '#30D158',
-        glow2: '#FF9F0A',
-        glow3: '#64D2FF',
-        rtaTop: 'rgba(255, 214, 10, 0.78)',
-        rtaMid: 'rgba(48, 209, 88, 0.48)',
-        rtaBot: 'rgba(48, 209, 88, 0.14)'
+        glow2: '#FFD60A',
+        glow3: '#0A84FF',
+        rtaTop: 'rgba(255, 214, 10, 0.75)',
+        rtaMid: 'rgba(48, 209, 88, 0.45)',
+        rtaBot: 'rgba(48, 209, 88, 0.15)'
     },
     crimson: {
         name: 'Crimson Tube',
@@ -1843,9 +1843,9 @@ const APP_THEMES = {
         glow1: '#FF375F',
         glow2: '#FF9F0A',
         glow3: '#BF5AF2',
-        rtaTop: 'rgba(255, 159, 10, 0.82)',
-        rtaMid: 'rgba(255, 55, 95, 0.50)',
-        rtaBot: 'rgba(255, 55, 95, 0.14)'
+        rtaTop: 'rgba(255, 159, 10, 0.75)',
+        rtaMid: 'rgba(255, 55, 95, 0.45)',
+        rtaBot: 'rgba(255, 55, 95, 0.15)'
     },
     cyberpunk: {
         name: 'Cyberpunk Neon',
@@ -1854,9 +1854,9 @@ const APP_THEMES = {
         glow1: '#00F5D4',
         glow2: '#F72585',
         glow3: '#7209B7',
-        rtaTop: 'rgba(247, 37, 133, 0.82)',
-        rtaMid: 'rgba(0, 245, 212, 0.50)',
-        rtaBot: 'rgba(114, 9, 183, 0.16)'
+        rtaTop: 'rgba(247, 37, 133, 0.75)',
+        rtaMid: 'rgba(0, 245, 212, 0.45)',
+        rtaBot: 'rgba(114, 9, 183, 0.15)'
     },
     sunset: {
         name: 'Solar Sunset',
@@ -1865,8 +1865,8 @@ const APP_THEMES = {
         glow1: '#FF6B35',
         glow2: '#FFD166',
         glow3: '#EF476F',
-        rtaTop: 'rgba(255, 209, 102, 0.82)',
-        rtaMid: 'rgba(255, 107, 53, 0.50)',
+        rtaTop: 'rgba(255, 209, 102, 0.75)',
+        rtaMid: 'rgba(255, 107, 53, 0.45)',
         rtaBot: 'rgba(239, 71, 111, 0.15)'
     },
     arctic: {
@@ -1874,44 +1874,142 @@ const APP_THEMES = {
         primary: '#38BDF8',
         secondary: '#E0F2FE',
         glow1: '#38BDF8',
-        glow2: '#818CF8',
-        glow3: '#BAE6FD',
-        rtaTop: 'rgba(224, 242, 254, 0.82)',
-        rtaMid: 'rgba(56, 189, 248, 0.48)',
-        rtaBot: 'rgba(129, 140, 248, 0.15)'
+        glow2: '#E0F2FE',
+        glow3: '#0284C7',
+        rtaTop: 'rgba(224, 242, 254, 0.80)',
+        rtaMid: 'rgba(56, 189, 248, 0.45)',
+        rtaBot: 'rgba(2, 132, 199, 0.15)'
     },
     sakura: {
         name: 'Sakura Bloom',
         primary: '#FB7185',
         secondary: '#FBCFE8',
         glow1: '#FB7185',
-        glow2: '#F472B6',
-        glow3: '#C084FC',
-        rtaTop: 'rgba(251, 207, 232, 0.82)',
-        rtaMid: 'rgba(251, 113, 133, 0.48)',
-        rtaBot: 'rgba(192, 132, 252, 0.15)'
+        glow2: '#FBCFE8',
+        glow3: '#F43F5E',
+        rtaTop: 'rgba(251, 207, 232, 0.80)',
+        rtaMid: 'rgba(251, 113, 133, 0.45)',
+        rtaBot: 'rgba(244, 63, 94, 0.15)'
     },
     stealth: {
         name: 'Obsidian Stealth',
-        primary: '#AEAEB2',
+        primary: '#8E8E93',
         secondary: '#F2F2F7',
-        glow1: '#48484A',
-        glow2: '#2C2C2E',
-        glow3: '#636366',
+        glow1: '#8E8E93',
+        glow2: '#F2F2F7',
+        glow3: '#48484A',
         rtaTop: 'rgba(242, 242, 247, 0.75)',
-        rtaMid: 'rgba(174, 174, 178, 0.42)',
-        rtaBot: 'rgba(99, 99, 102, 0.12)'
+        rtaMid: 'rgba(142, 142, 147, 0.45)',
+        rtaBot: 'rgba(72, 72, 74, 0.15)'
     },
     custom: {
-        name: 'Custom Studio',
-        primary: state.customPrimary,
-        secondary: state.customSecondary,
-        glow1: state.customPrimary,
-        glow2: state.customSecondary,
-        glow3: state.customPrimary,
-        rtaTop: 'rgba(90, 200, 250, 0.78)',
-        rtaMid: 'rgba(10, 132, 255, 0.45)',
+        name: 'Custom User Palette',
+        primary: '#0A84FF',
+        secondary: '#5AC8FA',
+        glow1: '#0A84FF',
+        glow2: '#5AC8FA',
+        glow3: '#0A84FF',
+        rtaTop: 'rgba(90, 200, 250, 0.80)',
+        rtaMid: 'rgba(10, 132, 255, 0.48)',
         rtaBot: 'rgba(10, 132, 255, 0.15)'
+    }
+};
+
+const APP_CURRENT_VERSION_FALLBACK = 'v3.2.0';
+let APP_CURRENT_VERSION = APP_CURRENT_VERSION_FALLBACK;
+let pendingUpdateUrl = '';
+let updateCheckState = 'IDLE'; // IDLE | CHECKING | AVAILABLE | DOWNLOADING | READY | UP_TO_DATE
+
+window.setInstalledAppVersion = function(ver) {
+    if (!ver) return;
+    APP_CURRENT_VERSION = ver.startsWith('v') || ver.startsWith('V') ? ver : `v${ver}`;
+    const aboutVerEl = document.getElementById('aboutAppVersionLabel');
+    if (aboutVerEl) {
+        aboutVerEl.textContent = `Private DSP Edition • ${APP_CURRENT_VERSION}`;
+    }
+    const statusText = document.getElementById('updateStatusText');
+    if (statusText && updateCheckState === 'IDLE') {
+        statusText.textContent = `Versi terpasang: ${APP_CURRENT_VERSION}`;
+    }
+};
+
+function checkForAppUpdate() {
+    const btn = document.getElementById('checkUpdateBtn');
+    const statusText = document.getElementById('updateStatusText');
+    const statusIcon = document.getElementById('updateStatusIcon');
+
+    if (updateCheckState === 'UP_TO_DATE') {
+        return;
+    }
+    if (updateCheckState === 'AVAILABLE') {
+        startAppUpdateDownload();
+        return;
+    }
+    if (updateCheckState === 'READY') {
+        showToast('Membuka installer pembaruan...');
+        if (window.AndroidDSP && typeof window.AndroidDSP.installDownloadedUpdate === 'function') {
+            window.AndroidDSP.installDownloadedUpdate();
+        }
+        return;
+    }
+    if (updateCheckState === 'CHECKING' || updateCheckState === 'DOWNLOADING') return;
+
+    updateCheckState = 'CHECKING';
+    if (btn) {
+        btn.textContent = 'Memeriksa...';
+        btn.classList.add('opacity-60');
+    }
+    if (statusIcon) statusIcon.className = 'fa-solid fa-rotate fa-spin text-xs';
+    if (statusText) statusText.textContent = 'Menghubungi server update...';
+
+    if (window.AndroidDSP && typeof window.AndroidDSP.checkForUpdate === 'function') {
+        try {
+            window.AndroidDSP.checkForUpdate(APP_CURRENT_VERSION);
+            return;
+        } catch (_err) {}
+    }
+
+    setTimeout(() => {
+        window.onUpdateCheckResult(false, APP_CURRENT_VERSION, '');
+    }, 900);
+}
+
+window.onUpdateCheckResult = function(hasUpdate, latestVersion, apkUrl) {
+    const btn = document.getElementById('checkUpdateBtn');
+    const statusText = document.getElementById('updateStatusText');
+    const statusIcon = document.getElementById('updateStatusIcon');
+    const progressWrap = document.getElementById('updateProgressWrapper');
+    if (btn) btn.classList.remove('opacity-60');
+
+    if (hasUpdate) {
+        updateCheckState = 'AVAILABLE';
+        pendingUpdateUrl = apkUrl || '';
+        if (statusIcon) statusIcon.className = 'fa-solid fa-wand-magic-sparkles text-xs text-[#30D158]';
+        if (statusText) {
+            statusText.textContent = `Tersedia versi baru: ${latestVersion}`;
+            statusText.className = 'text-[10px] font-mono-tech text-[#30D158] font-bold truncate';
+        }
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Update Sekarang';
+            btn.className = 'spring-tap px-3 py-1.5 rounded-full text-[10px] font-bold bg-[#30D158] text-black shrink-0 cursor-pointer';
+        }
+        showToast(`Update ${latestVersion} tersedia!`);
+    } else {
+        updateCheckState = 'UP_TO_DATE';
+        pendingUpdateUrl = '';
+        if (progressWrap) progressWrap.classList.add('hidden');
+        if (statusIcon) statusIcon.className = 'fa-solid fa-circle-check text-xs text-[#30D158]';
+        if (statusText) {
+            statusText.textContent = `Anda sudah pada versi terbaru (${APP_CURRENT_VERSION})`;
+            statusText.className = 'text-[10px] font-mono-tech text-[#30D158] font-semibold truncate';
+        }
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Terbaru';
+            btn.className = 'px-3 py-1.5 rounded-full text-[10px] font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0 pointer-events-none cursor-default';
+        }
+        showToast('Anda sudah menggunakan versi terbaru');
     }
 };
 
@@ -3736,76 +3834,6 @@ function closeAboutModal() {
     if (modal) modal.classList.add('hidden');
 }
 
-const APP_CURRENT_VERSION = 'v3.2.0';
-let pendingUpdateUrl = '';
-let updateCheckState = 'IDLE';
-
-function checkForAppUpdate() {
-    const btn = document.getElementById('checkUpdateBtn');
-    const statusText = document.getElementById('updateStatusText');
-    const statusIcon = document.getElementById('updateStatusIcon');
-
-    if (updateCheckState === 'AVAILABLE') {
-        startAppUpdateDownload();
-        return;
-    }
-    if (updateCheckState === 'READY') {
-        showToast('Membuka installer pembaruan...');
-        if (window.AndroidDSP && typeof window.AndroidDSP.installDownloadedUpdate === 'function') {
-            window.AndroidDSP.installDownloadedUpdate();
-        }
-        return;
-    }
-    if (updateCheckState === 'CHECKING' || updateCheckState === 'DOWNLOADING') return;
-
-    updateCheckState = 'CHECKING';
-    if (btn) {
-        btn.textContent = 'Memeriksa...';
-        btn.classList.add('opacity-60');
-    }
-    if (statusIcon) statusIcon.className = 'fa-solid fa-rotate fa-spin text-xs';
-    if (statusText) statusText.textContent = 'Menghubungi server update...';
-
-    if (window.AndroidDSP && typeof window.AndroidDSP.checkForUpdate === 'function') {
-        try {
-            window.AndroidDSP.checkForUpdate(APP_CURRENT_VERSION);
-            return;
-        } catch (_err) {}
-    }
-
-    setTimeout(() => {
-        window.onUpdateCheckResult(true, 'v3.3.0', 'https://fras31eq.studio.app/releases/Fras-31EQ-v3.3.0.apk');
-    }, 1100);
-}
-
-window.onUpdateCheckResult = function(hasUpdate, latestVersion, apkUrl) {
-    const btn = document.getElementById('checkUpdateBtn');
-    const statusText = document.getElementById('updateStatusText');
-    const statusIcon = document.getElementById('updateStatusIcon');
-    if (btn) btn.classList.remove('opacity-60');
-
-    if (hasUpdate) {
-        updateCheckState = 'AVAILABLE';
-        pendingUpdateUrl = apkUrl || '';
-        if (statusIcon) statusIcon.className = 'fa-solid fa-wand-magic-sparkles text-xs text-[#30D158]';
-        if (statusText) {
-            statusText.textContent = `Tersedia versi baru: ${latestVersion}`;
-            statusText.className = 'text-[10px] font-mono-tech text-[#30D158] font-bold truncate';
-        }
-        if (btn) {
-            btn.textContent = 'Update Sekarang';
-            btn.className = 'spring-tap px-3 py-1.5 rounded-full text-[10px] font-bold bg-[#30D158] text-black shrink-0 cursor-pointer';
-        }
-        showToast(`Update ${latestVersion} tersedia!`);
-    } else {
-        updateCheckState = 'IDLE';
-        if (statusIcon) statusIcon.className = 'fa-solid fa-circle-check text-xs text-[#30D158]';
-        if (statusText) statusText.textContent = `Sudah versi terbaru (${APP_CURRENT_VERSION})`;
-        if (btn) btn.textContent = 'Cek Lagi';
-        showToast('Aplikasi sudah versi terbaru');
-    }
-};
-
 function startAppUpdateDownload() {
     const btn = document.getElementById('checkUpdateBtn');
     const statusText = document.getElementById('updateStatusText');
@@ -4090,6 +4118,9 @@ window.addEventListener('DOMContentLoaded', () => {
     setupNavBarDragAndDrop();
 
     if (window.AndroidDSP) {
+        if (typeof window.AndroidDSP.getAppVersion === 'function') {
+            window.setInstalledAppVersion(window.AndroidDSP.getAppVersion());
+        }
         if (typeof window.AndroidDSP.isNativeCxxLoaded === 'function') {
             window.onNativeEngineStatus(window.AndroidDSP.isNativeCxxLoaded());
         }
