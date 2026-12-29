@@ -490,11 +490,17 @@ class FrasDspService : Service() {
     }
 
     fun updateHeadTrackingFromJs(isEnabled: Boolean, yawDegrees: Float) {
+        val clampedYaw = yawDegrees.coerceIn(-75f, 75f)
+        val changed = (headTrackingEnabled != isEnabled)
         headTrackingEnabled = isEnabled
-        headYawDeg = yawDegrees.coerceIn(-75f, 75f)
+        headYawDeg = clampedYaw
 
-        attachEffectsToSession(0)
-        sessionEffectsMap.values.forEach { applyParametersToSession(it) }
+        // Hindari memanggil applyParametersToSession() setiap 80ms dari sensor
+        // agar DynamicsProcessing tidak menimbulkan efek tremolo/zipper noise.
+        if (changed) {
+            attachEffectsToSession(0)
+            sessionEffectsMap.values.forEach { applyParametersToSession(it) }
+        }
     }
 
     private fun attachEffectsToSession(sessionId: Int) {
@@ -559,10 +565,10 @@ class FrasDspService : Service() {
                 val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
                 val compPunchFactor = if (compActive) ((compRatio - 1.0f) / 4.5f).coerceIn(0f, 1.2f) else 0f
 
-                val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 3.6f else 0f
-                val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 7.5f else 0f
-                val fmBassDb = if (dspEnabled && loudnessEnabled) 4.2f else 0f
-                val spatialBoostDb = if (dspEnabled) ((spatial3dWidth - 1.0f) * 12.0f).coerceIn(-2.0f, 5.0f) else 0f
+                val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 1.4f else 0f
+                val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 2.8f else 0f
+                val fmBassDb = if (dspEnabled && loudnessEnabled) 1.6f else 0f
+                val spatialBoostDb = if (dspEnabled) ((spatial3dWidth - 1.0f) * 4.5f).coerceIn(-1.0f, 2.2f) else 0f
 
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
@@ -633,16 +639,6 @@ class FrasDspService : Service() {
 
                 dp.setInputGainAllChannelsTo(effectivePreampDb)
                 dp.setPreEqAllChannelsTo(eq)
-
-                if (dspEnabled && headTrackingEnabled) {
-                    val yawNorm = (headYawDeg / 75.0f).coerceIn(-1f, 1f)
-                    val gainL = if (yawNorm > 0f) (1.0f - yawNorm * 0.55f) else 1.0f
-                    val gainR = if (yawNorm < 0f) (1.0f + yawNorm * 0.55f) else 1.0f
-                    val avgPanGain = ((gainL + gainR) * 0.5f).coerceAtLeast(0.1f)
-                    val panDb = (effectivePreampDb + (20f * kotlin.math.log10(avgPanGain))).coerceIn(-12f, 6f)
-                    dp.setInputGainAllChannelsTo(panDb)
-                }
-
                 dp.setLimiterAllChannelsTo(limiter)
                 dp.enabled = true
                 return
