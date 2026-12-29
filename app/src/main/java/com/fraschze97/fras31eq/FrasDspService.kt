@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -11,6 +12,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
 import android.media.audiofx.AudioEffect
@@ -37,6 +40,15 @@ class FrasDspService : Service() {
     companion object {
         private const val CHANNEL_ID = "fras_31eq_dsp_channel"
         private const val NOTIFICATION_ID = 3101
+        const val ACTION_TOGGLE_DSP = "com.fraschze97.fras31eq.ACTION_TOGGLE_DSP"
+
+        @Volatile
+        var isDspActiveGlobal: Boolean = true
+            private set
+
+        @Volatile
+        var activeDeviceProfile: String = "SPEAKER" // BLUETOOTH | WIRED | SPEAKER
+            private set
 
         val ISO_FREQUENCIES = floatArrayOf(
             20f, 25f, 31.5f, 40f, 50f, 63f, 80f, 100f, 125f, 160f,
@@ -69,6 +81,8 @@ class FrasDspService : Service() {
     private val sessionEffectsMap = ConcurrentHashMap<Int, SessionEffects>()
     private var audioVisualizer: Visualizer? = null
     private var rtaCallback: ((String) -> Unit)? = null
+    private var deviceProfileCallback: ((String) -> Unit)? = null
+    private var audioDeviceCallback: AudioDeviceCallback? = null
 
     private var dspEnabled = true
     private var limiterEnabled = true
@@ -107,6 +121,7 @@ class FrasDspService : Service() {
         initNativeSoEngine()
         startForegroundNotification()
         registerAudioSessionObserver()
+        registerAudioDeviceObserver()
         attachEffectsToSession(0)
         initGlobalVisualizer()
     }
@@ -188,6 +203,53 @@ class FrasDspService : Service() {
         }
     }
 
+    fun setDeviceProfileListener(listener: ((String) -> Unit)?) {
+        deviceProfileCallback = listener
+        listener?.invoke(activeDeviceProfile)
+    }
+
+    private fun registerAudioDeviceObserver() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            audioDeviceCallback = object : AudioDeviceCallback() {
+                override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+                    detectAndNotifyOutputDevice(am)
+                }
+
+                override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+                    detectAndNotifyOutputDevice(am)
+                }
+            }
+            am.registerAudioDeviceCallback(audioDeviceCallback, mainHandler)
+            detectAndNotifyOutputDevice(am)
+        }
+    }
+
+    private fun detectAndNotifyOutputDevice(am: AudioManager) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val outputs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            val newProfile = when {
+                outputs.any {
+                    it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    it.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                    it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER
+                } -> "BLUETOOTH"
+                outputs.any {
+                    it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                    it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                    it.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+                    it.type == AudioDeviceInfo.TYPE_USB_DEVICE
+                } -> "WIRED"
+                else -> "SPEAKER"
+            }
+            if (newProfile != activeDeviceProfile) {
+                activeDeviceProfile = newProfile
+                deviceProfileCallback?.invoke(newProfile)
+                updateNotificationContent()
+            }
+        }
+    }
+
     fun initGlobalVisualizer() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             return
@@ -234,7 +296,46 @@ class FrasDspService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_TOGGLE_DSP) {
+            dspEnabled = !dspEnabled
+            isDspActiveGlobal = dspEnabled
+            syncNativeSoParameters()
+            syncBroadcastParameters()
+            sessionEffectsMap.values.forEach { applyParametersToSession(it) }
+            updateNotificationContent()
+        }
         return START_STICKY
+    }
+
+    private fun buildNotification(): Notification {
+        val toggleIntent = Intent(this, FrasDspService::class.java).apply {
+            action = ACTION_TOGGLE_DSP
+        }
+        val togglePendingIntent = PendingIntent.getService(
+            this,
+            0,
+            toggleIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val statusLabel = if (dspEnabled) "DSP AKTIF ($activeDeviceProfile)" else "DSP BYPASSED"
+        val actionLabel = if (dspEnabled) "Matikan DSP" else "Aktifkan DSP"
+
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("Fras-31EQ Studio Pro")
+            .setContentText("$statusLabel • 31-Band ISO + Broadcast Engine")
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .addAction(0, actionLabel, togglePendingIntent)
+            .setOngoing(true)
+            .build()
+    }
+
+    private fun updateNotificationContent() {
+        try {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.notify(NOTIFICATION_ID, buildNotification())
+        } catch (_: Exception) {
+        }
     }
 
     private fun startForegroundNotification() {
@@ -250,12 +351,7 @@ class FrasDspService : Service() {
             manager.createNotificationChannel(channel)
         }
 
-        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Fras-31EQ Studio Pro")
-            .setContentText("31-Band ISO + Broadcast DSP Engine Aktif")
-            .setSmallIcon(android.R.drawable.ic_media_play)
-            .setOngoing(true)
-            .build()
+        val notification: Notification = buildNotification()
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -315,7 +411,9 @@ class FrasDspService : Service() {
         compMakeupDb: Float,
         bands: FloatArray
     ) {
+        val statusChanged = (dspEnabled != enabled)
         dspEnabled = enabled
+        isDspActiveGlobal = enabled
         limiterEnabled = limiter
         masterEqDb = masterDb.coerceIn(-12f, 12f)
         clarityPercent = clarity.coerceIn(0, 100)
@@ -332,6 +430,9 @@ class FrasDspService : Service() {
 
         syncNativeSoParameters()
         syncBroadcastParameters()
+        if (statusChanged) {
+            updateNotificationContent()
+        }
 
         attachEffectsToSession(0)
         sessionEffectsMap.values.forEach { applyParametersToSession(it) }
@@ -535,6 +636,10 @@ class FrasDspService : Service() {
         try {
             unregisterReceiver(sessionReceiver)
         } catch (_: Exception) {
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && audioDeviceCallback != null) {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.unregisterAudioDeviceCallback(audioDeviceCallback)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && playbackCallback != null) {
             val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
