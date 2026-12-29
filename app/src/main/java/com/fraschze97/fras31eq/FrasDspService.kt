@@ -28,6 +28,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.pow
 
@@ -81,7 +82,9 @@ class FrasDspService : Service() {
     private var compRatio = 1.0f
     private var compMakeupDb = 0.0f
     private val bandGains = FloatArray(31) { 0f }
+
     private var nativeSoReady = false
+    private var broadcastSoReady = false
 
     private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
 
@@ -115,13 +118,23 @@ class FrasDspService : Service() {
     }
 
     private fun initNativeSoEngine() {
+        val sampleRate = getOptimalHardwareSampleRate()
         if (NativeDspEngine.isLoaded) {
             try {
-                NativeDspEngine.nativeInit(getOptimalHardwareSampleRate())
+                NativeDspEngine.nativeInit(sampleRate)
                 nativeSoReady = true
                 syncNativeSoParameters()
             } catch (_: Exception) {
                 nativeSoReady = false
+            }
+        }
+        if (BroadcastDspEngine.isLoaded) {
+            try {
+                BroadcastDspEngine.initEngine(sampleRate.toFloat())
+                broadcastSoReady = true
+                syncBroadcastParameters()
+            } catch (_: Exception) {
+                broadcastSoReady = false
             }
         }
     }
@@ -147,7 +160,24 @@ class FrasDspService : Service() {
         }
     }
 
+    private fun syncBroadcastParameters() {
+        if (!broadcastSoReady) return
+        try {
+            BroadcastDspEngine.configureForLiveStreaming(
+                enableBroadcast = dspEnabled,
+                enableNoiseGate = true,
+                enableDeEsser = true,
+                iosAirClarityDb = (clarityPercent / 100f) * 4.0f,
+                subHarmonicDepth = (bassBoostPercent / 100f) * 0.45f,
+                stereoWidth = (stereoWidthPercent / 100f).coerceIn(0.8f, 1.35f),
+                broadcastLoudnessBoostDb = (compMakeupDb * 0.6f).coerceIn(0f, 3.0f)
+            )
+        } catch (_: Exception) {
+        }
+    }
+
     fun isNativeSoLoaded(): Boolean = nativeSoReady
+    fun isBroadcastSoLoaded(): Boolean = broadcastSoReady
 
     override fun onBind(intent: Intent?): IBinder = binder
 
@@ -214,7 +244,7 @@ class FrasDspService : Service() {
                 "Fras-31EQ Global DSP Engine",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "31-Band ISO Equalizer, Tube Amp & Punch Compressor Service"
+                description = "31-Band ISO Equalizer, Tube Amp, Compressor & Broadcast Engine Service"
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.createNotificationChannel(channel)
@@ -222,7 +252,7 @@ class FrasDspService : Service() {
 
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Fras-31EQ Studio Pro")
-            .setContentText("31-Band ISO + Tube Amp & Compressor Aktif")
+            .setContentText("31-Band ISO + Broadcast DSP Engine Aktif")
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setOngoing(true)
             .build()
@@ -301,6 +331,7 @@ class FrasDspService : Service() {
         }
 
         syncNativeSoParameters()
+        syncBroadcastParameters()
 
         attachEffectsToSession(0)
         sessionEffectsMap.values.forEach { applyParametersToSession(it) }
@@ -491,7 +522,7 @@ class FrasDspService : Service() {
         var bestIdx = 0
         var minDiff = Float.MAX_VALUE
         for (i in ISO_FREQUENCIES.indices) {
-            val diff = kotlin.math.abs(ISO_FREQUENCIES[i] - targetHz)
+            val diff = abs(ISO_FREQUENCIES[i] - targetHz)
             if (diff < minDiff) {
                 minDiff = diff
                 bestIdx = i
