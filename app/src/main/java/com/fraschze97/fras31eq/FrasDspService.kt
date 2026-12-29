@@ -559,10 +559,10 @@ class FrasDspService : Service() {
                 val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
                 val compPunchFactor = if (compActive) ((compRatio - 1.0f) / 4.5f).coerceIn(0f, 1.2f) else 0f
 
-                val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 2.2f else 0f
-                val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 5.2f else 0f
-                val fmBassDb = if (dspEnabled && loudnessEnabled) 2.6f else 0f
-                val spatialBoostDb = if (dspEnabled) ((spatial3dWidth - 1.0f) * 8.0f).coerceIn(-1.5f, 3.2f) else 0f
+                val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 3.6f else 0f
+                val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 7.5f else 0f
+                val fmBassDb = if (dspEnabled && loudnessEnabled) 4.2f else 0f
+                val spatialBoostDb = if (dspEnabled) ((spatial3dWidth - 1.0f) * 12.0f).coerceIn(-2.0f, 5.0f) else 0f
 
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
@@ -586,9 +586,9 @@ class FrasDspService : Service() {
                     val extraSpace = if (freq in 3150f..10000f) stereoPresence else 0f
                     val suiteContour = when {
                         freq <= 100f -> fmBassDb
-                        freq in 400f..1600f -> cfContourDb * 0.45f
-                        freq >= 10000f -> dseeAirDb + spatialBoostDb * 0.5f
-                        else -> spatialBoostDb * 0.25f
+                        freq in 400f..1600f -> cfContourDb * 0.65f
+                        freq >= 10000f -> dseeAirDb + spatialBoostDb * 0.65f
+                        else -> spatialBoostDb * 0.35f
                     }
                     val totalGain = (bandGains[i] + extraLow + tubeBody + compPunchContour + extraHigh + extraSpace + suiteContour).coerceIn(-12f, 12f)
                     eq.setBand(i, DynamicsProcessing.EqBand(true, freq, totalGain))
@@ -636,8 +636,8 @@ class FrasDspService : Service() {
 
                 if (dspEnabled && headTrackingEnabled) {
                     val yawNorm = (headYawDeg / 75.0f).coerceIn(-1f, 1f)
-                    val gainL = if (yawNorm > 0f) (1.0f - yawNorm * 0.35f) else 1.0f
-                    val gainR = if (yawNorm < 0f) (1.0f + yawNorm * 0.35f) else 1.0f
+                    val gainL = if (yawNorm > 0f) (1.0f - yawNorm * 0.55f) else 1.0f
+                    val gainR = if (yawNorm < 0f) (1.0f + yawNorm * 0.55f) else 1.0f
                     val avgPanGain = ((gainL + gainR) * 0.5f).coerceAtLeast(0.1f)
                     val panDb = (effectivePreampDb + (20f * kotlin.math.log10(avgPanGain))).coerceIn(-12f, 6f)
                     dp.setInputGainAllChannelsTo(panDb)
