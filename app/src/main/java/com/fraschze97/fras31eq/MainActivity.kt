@@ -278,6 +278,7 @@ class MainActivity : AppCompatActivity() {
                     val yawRounded = kotlin.math.round(yawDeg).toInt()
                     webView.evaluateJavascript("if(window.onHeadYawUpdated){window.onHeadYawUpdated($yawRounded);}", null)
                 }
+                dspService?.updateHeadTrackingFromJs(true, yawDeg)
             }
         }
 
@@ -431,6 +432,14 @@ class MainActivity : AppCompatActivity() {
                     volumeNorm = volumeNorm,
                     spatial3dWidth = width3d
                 )
+                dspService?.updateAudiophileSuiteFromJs(
+                    enableCrossfeed = enableCrossfeed,
+                    cfStrength = cfStrength.toFloat(),
+                    enableDsee = enableDsee,
+                    dseeStrength = dseeStrength.toFloat(),
+                    enableLoudness = enableLoudness,
+                    width3d = width3d.toFloat()
+                )
             }
         }
 
@@ -441,6 +450,7 @@ class MainActivity : AppCompatActivity() {
                     HeadTrackingSpatialManager.startTracking(this@MainActivity)
                 } else {
                     HeadTrackingSpatialManager.stopTracking()
+                    dspService?.updateHeadTrackingFromJs(false, 0f)
                 }
             }
         }

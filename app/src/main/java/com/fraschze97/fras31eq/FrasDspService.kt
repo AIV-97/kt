@@ -97,6 +97,16 @@ class FrasDspService : Service() {
     private var compMakeupDb = 0.0f
     private val bandGains = FloatArray(31) { 0f }
 
+    // Sinkronisasi efek Audiophile Suite & Head-Tracking ke AudioEffect global
+    private var crossfeedEnabled = true
+    private var crossfeedStrength = 0.30f
+    private var dseeEnabled = true
+    private var dseeStrength = 0.25f
+    private var loudnessEnabled = true
+    private var spatial3dWidth = 1.08f
+    private var headTrackingEnabled = false
+    private var headYawDeg = 0.0f
+
     private var nativeSoReady = false
     private var broadcastSoReady = false
     private var activeDacInfo: HiResDacManager.DacHardwareInfo? = null
@@ -461,6 +471,33 @@ class FrasDspService : Service() {
         sessionEffectsMap.values.forEach { applyParametersToSession(it) }
     }
 
+    fun updateAudiophileSuiteFromJs(
+        enableCrossfeed: Boolean,
+        cfStrength: Float,
+        enableDsee: Boolean,
+        dseeStrength: Float,
+        enableLoudness: Boolean,
+        width3d: Float
+    ) {
+        crossfeedEnabled = enableCrossfeed
+        crossfeedStrength = cfStrength.coerceIn(0f, 0.65f)
+        dseeEnabled = enableDsee
+        dseeStrength = dseeStrength.coerceIn(0f, 0.85f)
+        loudnessEnabled = enableLoudness
+        spatial3dWidth = width3d.coerceIn(0.8f, 1.45f)
+
+        attachEffectsToSession(0)
+        sessionEffectsMap.values.forEach { applyParametersToSession(it) }
+    }
+
+    fun updateHeadTrackingFromJs(enabled: Boolean, yawDeg: Float) {
+        headTrackingEnabled = enabled
+        headYawDeg = yawDeg.coerceIn(-75f, 75f)
+
+        attachEffectsToSession(0)
+        sessionEffectsMap.values.forEach { applyParametersToSession(it) }
+    }
+
     private fun attachEffectsToSession(sessionId: Int) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && sessionId != 0 && sessionEffectsMap.containsKey(0)) {
             return
@@ -523,6 +560,12 @@ class FrasDspService : Service() {
                 val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
                 val compPunchFactor = if (compActive) ((compRatio - 1.0f) / 4.5f).coerceIn(0f, 1.2f) else 0f
 
+                // Hitung kontur Audiophile Suite agar langsung terasa di output Android
+                val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 2.2f else 0f
+                val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 5.2f else 0f
+                val fmBassDb = if (dspEnabled && loudnessEnabled) 2.6f else 0f
+                val spatialBoostDb = if (dspEnabled) ((spatial3dWidth - 1.0f) * 8.0f).coerceIn(-1.5f, 3.2f) else 0f
+
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
                     val extraLow = if (freq <= 80f) (bassBoostPercent / 100f) * 4.2f else 0f
@@ -543,7 +586,16 @@ class FrasDspService : Service() {
                     }
                     val extraHigh = if (freq >= 6300f) (clarityPercent / 100f) * 4.2f else 0f
                     val extraSpace = if (freq in 3150f..10000f) stereoPresence else 0f
-                    val totalGain = (bandGains[i] + extraLow + tubeBody + compPunchContour + extraHigh + extraSpace).coerceIn(-12f, 12f)
+
+                    // Gabungkan DSEE-HX (air >10kHz), Fletcher-Munson (sub-bass <=100Hz), Crossfeed (mid 400-1.6kHz)
+                    val suiteContour = when {
+                        freq <= 100f -> fmBassDb
+                        freq in 400f..1600f -> cfContourDb * 0.45f
+                        freq >= 10000f -> dseeAirDb + spatialBoostDb * 0.5f
+                        else -> spatialBoostDb * 0.25f
+                    }
+
+                    val totalGain = (bandGains[i] + extraLow + tubeBody + compPunchContour + extraHigh + extraSpace + suiteContour).coerceIn(-12f, 12f)
                     eq.setBand(i, DynamicsProcessing.EqBand(true, freq, totalGain))
                 }
 
@@ -586,6 +638,21 @@ class FrasDspService : Service() {
 
                 dp.setInputGainAllChannelsTo(effectivePreampDb)
                 dp.setPreEqAllChannelsTo(eq)
+
+                // Terapkan Head-Tracking 3D (ILD / pan balance L-R) secara real-time saat aktif
+                if (dspEnabled && headTrackingEnabled) {
+                    val yawNorm = (headYawDeg / 75.0f).coerceIn(-1f, 1f)
+                    val gainL = if (yawNorm > 0f) (1.0f - yawNorm * 0.35f) else 1.0f
+                    val gainR = if (yawNorm < 0f) (1.0f + yawNorm * 0.35f) else 1.0f
+                    val basePostDb = if (compActive) (compMakeupDb * 0.90f).coerceIn(0f, 3.5f) else 0f
+                    val panDbL = basePostDb + (20f * kotlin.math.log10(gainL.coerceAtLeast(0.1f)))
+                    val panDbR = basePostDb + (20f * kotlin.math.log10(gainR.coerceAtLeast(0.1f)))
+                    dp.setPostGainByChannelIndex(0, panDbL.coerceIn(-12f, 6f))
+                    dp.setPostGainByChannelIndex(1, panDbR.coerceIn(-12f, 6f))
+                } else {
+                    dp.setPostGainAllChannelsTo(0f)
+                }
+
                 dp.setLimiterAllChannelsTo(limiter)
                 dp.enabled = true
                 return
