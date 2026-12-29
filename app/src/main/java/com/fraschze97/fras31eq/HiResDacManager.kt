@@ -87,7 +87,7 @@ object HiResDacManager {
 
                 // Android 14 (API 34+): Aktifkan Bit-Perfect USB Mixer (Bypass OS Resampler)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    bitPerfectReady = enableAndroid14BitPerfectMixer(audioManager, usbOut, maxRate)
+                    bitPerfectReady = enableAndroid14BitPerfectMixer(audioManager, usbOut)
                 }
             } else {
                 val hwRate = audioManager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()
@@ -127,21 +127,14 @@ object HiResDacManager {
             isBitPerfectSupported = bitPerfectReady
         )
 
-        // Otomatis sinkronkan konfigurasi ke mesin C++ 64-Bit
-        if (isNativeLoaded) {
-            try {
-                nativeConfigureDac(
-                    sampleRate = info.maxSampleRateHz.toDouble(),
-                    bitDepth = info.maxBitDepth,
-                    chipProfileId = info.chipProfileId,
-                    bitPerfectBypass = false,
-                    impedanceMode = 0
-                )
-            } catch (_: UnsatisfiedLinkError) {
-                isNativeLoaded = false
-            } catch (_: Exception) {
-            }
-        }
+        // Otomatis sinkronkan konfigurasi ke mesin C++ 64-Bit (aman dari UnsatisfiedLinkError)
+        updateDacSettings(
+            sampleRateHz = info.maxSampleRateHz.toDouble(),
+            bitDepth = info.maxBitDepth,
+            chipProfileId = info.chipProfileId,
+            bitPerfectBypass = false,
+            impedanceMode = 0
+        )
 
         return info
     }
@@ -152,8 +145,7 @@ object HiResDacManager {
      */
     private fun enableAndroid14BitPerfectMixer(
         audioManager: AudioManager,
-        usbDevice: AudioDeviceInfo,
-        targetSampleRate: Int
+        usbDevice: AudioDeviceInfo
     ): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
         return try {
@@ -232,37 +224,14 @@ object HiResDacManager {
         }
     }
 
-    /**
-     * Mengaktifkan paket teknologi audio flagship di mesin C++ 64-Bit:
-     * Binaural Crossfeed + DSEE-HX Upsampler + Fletcher-Munson Loudness + 3D Spatial.
-     */
-    fun updateAudiophileSuite(
-        enableCrossfeed: Boolean = true,
-        crossfeedStrength: Double = 0.30,
-        enableDsee: Boolean = true,
-        dseeStrength: Double = 0.25,
-        enableFletcherMunson: Boolean = true,
-        volumeNorm: Double = 0.70,
-        spatial3dWidth: Double = 1.08
-    ) {
-        if (!isNativeLoaded) return
-        nativeConfigureAudiophileSuite(
-            enableCrossfeed,
-            crossfeedStrength,
-            enableDsee,
-            dseeStrength,
-            enableFletcherMunson,
-            volumeNorm,
-            spatial3dWidth
-        )
-    }
-
-    /**
-     * Memperbarui sudut kepala (Yaw) secara real-time untuk Dynamic Head-Tracked 3D Audio.
-     */
-    fun updateHeadTracking(enabled: Boolean, yawDegrees: Double) {
-        if (!isNativeLoaded) return
-        nativeConfigureHeadTracking(enabled, yawDegrees)
+    fun processDacBuffer(stereoBuffer: FloatArray, frames: Int) {
+        if (!isNativeLoaded || frames <= 0) return
+        try {
+            nativeProcessDacBuffer(stereoBuffer, frames)
+        } catch (_: UnsatisfiedLinkError) {
+            isNativeLoaded = false
+        } catch (_: Exception) {
+        }
     }
 
     private external fun nativeConfigureDac(
@@ -288,7 +257,7 @@ object HiResDacManager {
         yawDegrees: Double
     )
 
-    external fun nativeProcessDacBuffer(
+    private external fun nativeProcessDacBuffer(
         stereoBuffer: FloatArray,
         frames: Int
     )
