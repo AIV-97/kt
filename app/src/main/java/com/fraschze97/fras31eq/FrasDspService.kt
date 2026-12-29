@@ -639,18 +639,18 @@ class FrasDspService : Service() {
                 dp.setInputGainAllChannelsTo(effectivePreampDb)
                 dp.setPreEqAllChannelsTo(eq)
 
-                // Terapkan Head-Tracking 3D (ILD / pan balance L-R) secara real-time saat aktif
+                // Terapkan Head-Tracking 3D (ILD / balance L-R) secara real-time saat aktif
                 if (dspEnabled && headTrackingEnabled) {
                     val yawNorm = (headYawDeg / 75.0f).coerceIn(-1f, 1f)
                     val gainL = if (yawNorm > 0f) (1.0f - yawNorm * 0.35f) else 1.0f
                     val gainR = if (yawNorm < 0f) (1.0f + yawNorm * 0.35f) else 1.0f
                     val basePostDb = if (compActive) (compMakeupDb * 0.90f).coerceIn(0f, 3.5f) else 0f
-                    val panDbL = basePostDb + (20f * kotlin.math.log10(gainL.coerceAtLeast(0.1f)))
-                    val panDbR = basePostDb + (20f * kotlin.math.log10(gainR.coerceAtLeast(0.1f)))
-                    dp.setPostGainByChannelIndex(0, panDbL.coerceIn(-12f, 6f))
-                    dp.setPostGainByChannelIndex(1, panDbR.coerceIn(-12f, 6f))
+                    val panDbL = (effectivePreampDb + basePostDb + (20f * kotlin.math.log10(gainL.coerceAtLeast(0.1f)))).coerceIn(-12f, 6f)
+                    val panDbR = (effectivePreampDb + basePostDb + (20f * kotlin.math.log10(gainR.coerceAtLeast(0.1f)))).coerceIn(-12f, 6f)
+                    dp.setInputGainByChannelIndex(0, panDbL)
+                    dp.setInputGainByChannelIndex(1, panDbR)
                 } else {
-                    dp.setPostGainAllChannelsTo(0f)
+                    dp.setInputGainAllChannelsTo(effectivePreampDb)
                 }
 
                 dp.setLimiterAllChannelsTo(limiter)
