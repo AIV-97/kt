@@ -47,7 +47,7 @@ class FrasDspService : Service() {
             private set
 
         @Volatile
-        var activeDeviceProfile: String = "SPEAKER" // BLUETOOTH | WIRED | SPEAKER
+        var activeDeviceProfile: String = "SPEAKER" // BLUETOOTH | WIRED | USB_DAC | SPEAKER
             private set
 
         val ISO_FREQUENCIES = floatArrayOf(
@@ -267,7 +267,6 @@ class FrasDspService : Service() {
 
             if (newProfile != activeDeviceProfile || dacInfo.isUsbDacConnected) {
                 activeDeviceProfile = newProfile
-                // Re-sync sample rate engine ke kapasitas tertinggi chip DAC
                 initNativeSoEngine()
                 deviceProfileCallback?.invoke(newProfile)
                 updateNotificationContent()
@@ -560,7 +559,6 @@ class FrasDspService : Service() {
                 val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
                 val compPunchFactor = if (compActive) ((compRatio - 1.0f) / 4.5f).coerceIn(0f, 1.2f) else 0f
 
-                // Hitung kontur Audiophile Suite agar langsung terasa di output Android
                 val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 2.2f else 0f
                 val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 5.2f else 0f
                 val fmBassDb = if (dspEnabled && loudnessEnabled) 2.6f else 0f
@@ -586,15 +584,12 @@ class FrasDspService : Service() {
                     }
                     val extraHigh = if (freq >= 6300f) (clarityPercent / 100f) * 4.2f else 0f
                     val extraSpace = if (freq in 3150f..10000f) stereoPresence else 0f
-
-                    // Gabungkan DSEE-HX (air >10kHz), Fletcher-Munson (sub-bass <=100Hz), Crossfeed (mid 400-1.6kHz)
                     val suiteContour = when {
                         freq <= 100f -> fmBassDb
                         freq in 400f..1600f -> cfContourDb * 0.45f
                         freq >= 10000f -> dseeAirDb + spatialBoostDb * 0.5f
                         else -> spatialBoostDb * 0.25f
                     }
-
                     val totalGain = (bandGains[i] + extraLow + tubeBody + compPunchContour + extraHigh + extraSpace + suiteContour).coerceIn(-12f, 12f)
                     eq.setBand(i, DynamicsProcessing.EqBand(true, freq, totalGain))
                 }
@@ -639,17 +634,13 @@ class FrasDspService : Service() {
                 dp.setInputGainAllChannelsTo(effectivePreampDb)
                 dp.setPreEqAllChannelsTo(eq)
 
-                // Terapkan Head-Tracking 3D (ILD / balance L-R) secara real-time saat aktif
                 if (dspEnabled && headTrackingEnabled) {
                     val yawNorm = (headYawDeg / 75.0f).coerceIn(-1f, 1f)
                     val gainL = if (yawNorm > 0f) (1.0f - yawNorm * 0.35f) else 1.0f
                     val gainR = if (yawNorm < 0f) (1.0f + yawNorm * 0.35f) else 1.0f
                     val avgPanGain = ((gainL + gainR) * 0.5f).coerceAtLeast(0.1f)
-                    val basePostDb = if (compActive) (compMakeupDb * 0.90f).coerceIn(0f, 3.5f) else 0f
-                    val panDb = (effectivePreampDb + basePostDb + (20f * kotlin.math.log10(avgPanGain))).coerceIn(-12f, 6f)
+                    val panDb = (effectivePreampDb + (20f * kotlin.math.log10(avgPanGain))).coerceIn(-12f, 6f)
                     dp.setInputGainAllChannelsTo(panDb)
-                } else {
-                    dp.setInputGainAllChannelsTo(effectivePreampDb)
                 }
 
                 dp.setLimiterAllChannelsTo(limiter)
