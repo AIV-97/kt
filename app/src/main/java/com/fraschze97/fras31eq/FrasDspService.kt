@@ -44,11 +44,6 @@ class FrasDspService : Service() {
 
         @Volatile
         var isDspActiveGlobal: Boolean = true
-            private set
-
-        @Volatile
-        var activeDeviceProfile: String = "SPEAKER" // BLUETOOTH | WIRED | USB_DAC | SPEAKER
-            private set
 
         val ISO_FREQUENCIES = floatArrayOf(
             20f, 25f, 31.5f, 40f, 50f, 63f, 80f, 100f, 125f, 160f,
@@ -81,8 +76,6 @@ class FrasDspService : Service() {
     private val sessionEffectsMap = ConcurrentHashMap<Int, SessionEffects>()
     private var audioVisualizer: Visualizer? = null
     private var rtaCallback: ((String) -> Unit)? = null
-    private var deviceProfileCallback: ((String) -> Unit)? = null
-    private var audioDeviceCallback: AudioDeviceCallback? = null
 
     private var dspEnabled = true
     private var limiterEnabled = true
@@ -97,21 +90,24 @@ class FrasDspService : Service() {
     private var compMakeupDb = 0.0f
     private val bandGains = FloatArray(31) { 0f }
 
-    // Sinkronisasi efek Audiophile Suite & Head-Tracking ke AudioEffect global
+    // Audiophile Suite State
     private var crossfeedEnabled = true
     private var crossfeedStrength = 0.30f
     private var dseeEnabled = true
     private var dseeStrength = 0.25f
     private var loudnessEnabled = true
     private var spatial3dWidth = 1.08f
-    private var headTrackingEnabled = false
-    private var headYawDeg = 0.0f
 
+    // Head-Tracking 3D State (disimpan tanpa memicu reconfigure DynamicsProcessing agar bebas tremolo)
+    private var headTrackingEnabled = false
+    private var headYawDeg = 0f
+
+    private var activeDeviceProfile = "SPEAKER"
     private var nativeSoReady = false
     private var broadcastSoReady = false
-    private var activeDacInfo: HiResDacManager.DacHardwareInfo? = null
 
     private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
+    private var audioDeviceCallback: AudioDeviceCallback? = null
 
     private val sessionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -138,19 +134,12 @@ class FrasDspService : Service() {
     }
 
     private fun getOptimalHardwareSampleRate(): Int {
-        val dacInfo = activeDacInfo ?: HiResDacManager.inspectConnectedDac(this).also {
-            activeDacInfo = it
-        }
-        if (dacInfo.isUsbDacConnected && dacInfo.maxSampleRateHz >= 44100) {
-            return dacInfo.maxSampleRateHz.coerceIn(44100, 384000)
-        }
         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val rateStr = am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)
-        return rateStr?.toIntOrNull()?.coerceIn(44100, 192000) ?: 48000
+        return rateStr?.toIntOrNull()?.coerceIn(44100, 96000) ?: 48000
     }
 
     private fun initNativeSoEngine() {
-        activeDacInfo = HiResDacManager.inspectConnectedDac(this)
         val sampleRate = getOptimalHardwareSampleRate()
         if (NativeDspEngine.isLoaded) {
             try {
@@ -169,6 +158,10 @@ class FrasDspService : Service() {
             } catch (_: Exception) {
                 broadcastSoReady = false
             }
+        }
+        try {
+            HiResDacManager.inspectConnectedDac(this)
+        } catch (_: Exception) {
         }
     }
 
@@ -218,59 +211,6 @@ class FrasDspService : Service() {
         rtaCallback = listener
         if (listener != null && audioVisualizer == null) {
             initGlobalVisualizer()
-        }
-    }
-
-    fun setDeviceProfileListener(listener: ((String) -> Unit)?) {
-        deviceProfileCallback = listener
-        listener?.invoke(activeDeviceProfile)
-    }
-
-    private fun registerAudioDeviceObserver() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            audioDeviceCallback = object : AudioDeviceCallback() {
-                override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
-                    detectAndNotifyOutputDevice(am)
-                }
-
-                override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
-                    detectAndNotifyOutputDevice(am)
-                }
-            }
-            am.registerAudioDeviceCallback(audioDeviceCallback, mainHandler)
-            detectAndNotifyOutputDevice(am)
-        }
-    }
-
-    private fun detectAndNotifyOutputDevice(am: AudioManager) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val dacInfo = HiResDacManager.inspectConnectedDac(this)
-            activeDacInfo = dacInfo
-
-            val outputs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-            val newProfile = when {
-                dacInfo.isUsbDacConnected -> "USB_DAC"
-                outputs.any {
-                    it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
-                    it.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
-                    it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER
-                } -> "BLUETOOTH"
-                outputs.any {
-                    it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
-                    it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
-                    it.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
-                    it.type == AudioDeviceInfo.TYPE_USB_DEVICE
-                } -> "WIRED"
-                else -> "SPEAKER"
-            }
-
-            if (newProfile != activeDeviceProfile || dacInfo.isUsbDacConnected) {
-                activeDeviceProfile = newProfile
-                initNativeSoEngine()
-                deviceProfileCallback?.invoke(newProfile)
-                updateNotificationContent()
-            }
         }
     }
 
@@ -335,39 +275,23 @@ class FrasDspService : Service() {
         val toggleIntent = Intent(this, FrasDspService::class.java).apply {
             action = ACTION_TOGGLE_DSP
         }
-        val togglePendingIntent = PendingIntent.getService(
-            this,
-            0,
-            toggleIntent,
+        val pendingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
+        val togglePendingIntent = PendingIntent.getService(this, 0, toggleIntent, pendingFlags)
 
-        val dacSummary = activeDacInfo?.let {
-            if (it.isUsbDacConnected) {
-                "${it.detectedChipFamily} • ${it.maxBitDepth}b/${it.maxSampleRateHz / 1000}kHz"
-            } else {
-                "31-Band ISO + Broadcast Engine"
-            }
-        } ?: "31-Band ISO + Broadcast Engine"
-
-        val statusLabel = if (dspEnabled) "DSP AKTIF ($activeDeviceProfile)" else "DSP BYPASSED"
+        val statusLabel = if (dspEnabled) "DSP AKTIF • $activeDeviceProfile" else "DSP BYPASSED"
         val actionLabel = if (dspEnabled) "Matikan DSP" else "Aktifkan DSP"
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Fras-31EQ Studio Pro")
-            .setContentText("$statusLabel • $dacSummary")
+            .setContentText(statusLabel)
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .addAction(0, actionLabel, togglePendingIntent)
             .setOngoing(true)
+            .addAction(0, actionLabel, togglePendingIntent)
             .build()
-    }
-
-    private fun updateNotificationContent() {
-        try {
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.notify(NOTIFICATION_ID, buildNotification())
-        } catch (_: Exception) {
-        }
     }
 
     private fun startForegroundNotification() {
@@ -383,8 +307,7 @@ class FrasDspService : Service() {
             manager.createNotificationChannel(channel)
         }
 
-        val notification: Notification = buildNotification()
-
+        val notification = buildNotification()
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(
@@ -395,6 +318,14 @@ class FrasDspService : Service() {
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun updateNotificationContent() {
+        try {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.notify(NOTIFICATION_ID, buildNotification())
         } catch (_: Exception) {
         }
     }
@@ -429,6 +360,39 @@ class FrasDspService : Service() {
         }
     }
 
+    private fun registerAudioDeviceObserver() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            audioDeviceCallback = object : AudioDeviceCallback() {
+                override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+                    detectAndUpdateActiveDevice(audioManager)
+                }
+
+                override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+                    detectAndUpdateActiveDevice(audioManager)
+                }
+            }
+            audioManager.registerAudioDeviceCallback(audioDeviceCallback, mainHandler)
+            detectAndUpdateActiveDevice(audioManager)
+        }
+    }
+
+    private fun detectAndUpdateActiveDevice(audioManager: AudioManager) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        activeDeviceProfile = when {
+            outputs.any { it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_DEVICE } -> "USB_DAC"
+            outputs.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET } -> "BLUETOOTH"
+            outputs.any { it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES } -> "WIRED"
+            else -> "SPEAKER"
+        }
+        try {
+            HiResDacManager.inspectConnectedDac(this)
+        } catch (_: Exception) {
+        }
+        updateNotificationContent()
+    }
+
     fun updateAllFromJs(
         enabled: Boolean,
         limiter: Boolean,
@@ -443,7 +407,7 @@ class FrasDspService : Service() {
         compMakeupDb: Float,
         bands: FloatArray
     ) {
-        val statusChanged = (dspEnabled != enabled)
+        val statusChanged = dspEnabled != enabled
         dspEnabled = enabled
         isDspActiveGlobal = enabled
         limiterEnabled = limiter
@@ -489,18 +453,11 @@ class FrasDspService : Service() {
         sessionEffectsMap.values.forEach { applyParametersToSession(it) }
     }
 
-    fun updateHeadTrackingFromJs(isEnabled: Boolean, yawDegrees: Float) {
-        val clampedYaw = yawDegrees.coerceIn(-75f, 75f)
-        val changed = (headTrackingEnabled != isEnabled)
-        headTrackingEnabled = isEnabled
-        headYawDeg = clampedYaw
-
-        // Hindari memanggil applyParametersToSession() setiap 80ms dari sensor
-        // agar DynamicsProcessing tidak menimbulkan efek tremolo/zipper noise.
-        if (changed) {
-            attachEffectsToSession(0)
-            sessionEffectsMap.values.forEach { applyParametersToSession(it) }
-        }
+    fun updateHeadTrackingFromJs(enabled: Boolean, yawDeg: Float) {
+        headTrackingEnabled = enabled
+        headYawDeg = yawDeg.coerceIn(-75f, 75f)
+        // Tidak memanggil applyParametersToSession() berulang kali saat gyroscope bergerak
+        // agar DynamicsProcessing tidak me-reconfigure blok audio (mencegah efek tremolo/pumping).
     }
 
     private fun attachEffectsToSession(sessionId: Int) {
@@ -565,10 +522,12 @@ class FrasDspService : Service() {
                 val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
                 val compPunchFactor = if (compActive) ((compRatio - 1.0f) / 4.5f).coerceIn(0f, 1.2f) else 0f
 
-                val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 1.4f else 0f
-                val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 2.8f else 0f
-                val fmBassDb = if (dspEnabled && loudnessEnabled) 1.6f else 0f
-                val spatialBoostDb = if (dspEnabled) ((spatial3dWidth - 1.0f) * 4.5f).coerceIn(-1.0f, 2.2f) else 0f
+                // Kontur Audiophile Suite yang terasa jelas namun tetap bersih tanpa memicu tremolo
+                val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 3.0f else 0f
+                val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 5.2f else 0f
+                val fmBassDb = if (dspEnabled && loudnessEnabled) 3.2f else 0f
+                val fmAirDb = if (dspEnabled && loudnessEnabled) 1.4f else 0f
+                val spatialBoostDb = if (dspEnabled) ((spatial3dWidth - 1.0f) * 5.5f).coerceIn(-1.5f, 2.8f) else 0f
 
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
@@ -592,8 +551,10 @@ class FrasDspService : Service() {
                     val extraSpace = if (freq in 3150f..10000f) stereoPresence else 0f
                     val suiteContour = when {
                         freq <= 100f -> fmBassDb
-                        freq in 400f..1600f -> cfContourDb * 0.65f
-                        freq >= 10000f -> dseeAirDb + spatialBoostDb * 0.65f
+                        freq in 250f..1600f -> cfContourDb
+                        freq in 4000f..6300f -> -cfContourDb * 0.35f
+                        freq in 8000f..10000f -> dseeAirDb * 0.55f + spatialBoostDb * 0.55f
+                        freq >= 12500f -> dseeAirDb + fmAirDb + spatialBoostDb * 0.70f
                         else -> spatialBoostDb * 0.35f
                     }
                     val totalGain = (bandGains[i] + extraLow + tubeBody + compPunchContour + extraHigh + extraSpace + suiteContour).coerceIn(-12f, 12f)
@@ -713,13 +674,13 @@ class FrasDspService : Service() {
             unregisterReceiver(sessionReceiver)
         } catch (_: Exception) {
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && audioDeviceCallback != null) {
-            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            am.unregisterAudioDeviceCallback(audioDeviceCallback)
-        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && playbackCallback != null) {
             val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             audioManager.unregisterAudioPlaybackCallback(playbackCallback!!)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && audioDeviceCallback != null) {
+            val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
         }
         try {
             audioVisualizer?.enabled = false
