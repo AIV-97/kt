@@ -179,12 +179,60 @@ object HiResDacManager {
         nativeConfigureDac(sampleRateHz, bitDepth, chipProfileId, bitPerfectBypass, impedanceMode)
     }
 
+    /**
+     * Mengaktifkan paket teknologi audio flagship di mesin C++ 64-Bit:
+     * Binaural Crossfeed + DSEE-HX Upsampler + Fletcher-Munson Loudness + 3D Spatial.
+     */
+    fun updateAudiophileSuite(
+        enableCrossfeed: Boolean = true,
+        crossfeedStrength: Double = 0.30,
+        enableDsee: Boolean = true,
+        dseeStrength: Double = 0.25,
+        enableFletcherMunson: Boolean = true,
+        volumeNorm: Double = 0.70,
+        spatial3dWidth: Double = 1.08
+    ) {
+        if (!isNativeLoaded) return
+        nativeConfigureAudiophileSuite(
+            enableCrossfeed,
+            crossfeedStrength,
+            enableDsee,
+            dseeStrength,
+            enableFletcherMunson,
+            volumeNorm,
+            spatial3dWidth
+        )
+    }
+
+    /**
+     * Memperbarui sudut kepala (Yaw) secara real-time untuk Dynamic Head-Tracked 3D Audio.
+     */
+    fun updateHeadTracking(enabled: Boolean, yawDegrees: Double) {
+        if (!isNativeLoaded) return
+        nativeConfigureHeadTracking(enabled, yawDegrees)
+    }
+
     private external fun nativeConfigureDac(
         sampleRate: Double,
         bitDepth: Int,
         chipProfileId: Int,
         bitPerfectBypass: Boolean,
         impedanceMode: Int
+    )
+
+    private external fun nativeConfigureAudiophileSuite(
+        enableCrossfeed: Boolean,
+        cfStrength: Double,
+        enableDsee: Boolean,
+        dseeStrength: Double,
+        enableLoudness: Boolean,
+        volumeNorm: Double,
+        width3d: Double
+    )
+
+    private external fun nativeConfigureHeadTracking(
+        enabled: Boolean,
+        yawDegrees: Double
     )
 
     external fun nativeProcessDacBuffer(

@@ -272,6 +272,15 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "WebView Error: ${e.message}", Toast.LENGTH_LONG).show()
         }
 
+        HeadTrackingSpatialManager.setUiListener { yawDeg ->
+            runOnUiThread {
+                if (::webView.isInitialized) {
+                    val yawRounded = kotlin.math.round(yawDeg).toInt()
+                    webView.evaluateJavascript("if(window.onHeadYawUpdated){window.onHeadYawUpdated($yawRounded);}", null)
+                }
+            }
+        }
+
         requestRequiredPermissions()
     }
 
@@ -399,6 +408,47 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
             } catch (_: Exception) {
+            }
+        }
+
+        @JavascriptInterface
+        fun syncAudiophileSuite(
+            enableCrossfeed: Boolean,
+            cfStrength: Double,
+            enableDsee: Boolean,
+            dseeStrength: Double,
+            enableLoudness: Boolean,
+            volumeNorm: Double,
+            width3d: Double
+        ) {
+            runOnUiThread {
+                HiResDacManager.updateAudiophileSuite(
+                    enableCrossfeed = enableCrossfeed,
+                    crossfeedStrength = cfStrength,
+                    enableDsee = enableDsee,
+                    dseeStrength = dseeStrength,
+                    enableFletcherMunson = enableLoudness,
+                    volumeNorm = volumeNorm,
+                    spatial3dWidth = width3d
+                )
+            }
+        }
+
+        @JavascriptInterface
+        fun setHeadTrackingEnabled(enabled: Boolean) {
+            runOnUiThread {
+                if (enabled) {
+                    HeadTrackingSpatialManager.startTracking(this@MainActivity)
+                } else {
+                    HeadTrackingSpatialManager.stopTracking()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun recenterHeadTracking() {
+            runOnUiThread {
+                HeadTrackingSpatialManager.recenter()
             }
         }
 

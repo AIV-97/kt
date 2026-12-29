@@ -1001,6 +1001,90 @@
                     </label>
                 </div>
             </div>
+
+            <!-- Flagship Audiophile Suite & Hi-Res DAC Control Card -->
+            <div class="liquid-glass rounded-[28px] p-4 space-y-3.5" id="audiophileSuiteCard">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-[#0A84FF]/20 border border-[#0A84FF]/40 flex items-center justify-center text-[#5AC8FA] shrink-0">
+                            <i class="fa-solid fa-microchip text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-[13px] font-bold text-white truncate">Hi-Res DAC & Audiophile Suite</h3>
+                            <p id="dacChipStatusText" class="text-[10px] font-mono-tech text-white/55 truncate">Internal 24-Bit Lossless DAC</p>
+                        </div>
+                    </div>
+                    <span id="audiophileStatusBadge" class="text-[9px] font-mono-tech font-bold px-2.5 py-1 rounded-full bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0">ACTIVE 64b</span>
+                </div>
+
+                <!-- Binaural Crossfeed -->
+                <div class="pt-2.5 border-t border-white/10 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-[12px] font-bold text-white block">Binaural Crossfeed</span>
+                            <span class="text-[10px] text-white/50">Simulasi akustik ruang studio (anti lelah telinga)</span>
+                        </div>
+                        <label class="native-switch">
+                            <input type="checkbox" id="cfEnableToggle" checked onchange="syncAudiophileSuite()">
+                            <span class="native-switch-slider"></span>
+                        </label>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="range" id="cfStrengthSlider" min="0" max="60" value="30" class="glass-slider" oninput="syncAudiophileSuite()">
+                        <span id="cfStrengthVal" class="font-mono-tech text-[11px] font-bold text-[#5AC8FA] w-9 text-right">30%</span>
+                    </div>
+                </div>
+
+                <!-- DSEE-HX Harmonic Upsampler -->
+                <div class="pt-2.5 border-t border-white/10 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-[12px] font-bold text-white block">DSEE-HX Upsampler</span>
+                            <span class="text-[10px] text-white/50">Rekonstruksi udara & detail >12kHz (MP3 → Hi-Res)</span>
+                        </div>
+                        <label class="native-switch">
+                            <input type="checkbox" id="dseeEnableToggle" checked onchange="syncAudiophileSuite()">
+                            <span class="native-switch-slider"></span>
+                        </label>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="range" id="dseeStrengthSlider" min="0" max="80" value="25" class="glass-slider" oninput="syncAudiophileSuite()">
+                        <span id="dseeStrengthVal" class="font-mono-tech text-[11px] font-bold text-[#BF5AF2] w-9 text-right">25%</span>
+                    </div>
+                </div>
+
+                <!-- Fletcher-Munson Dynamic Loudness -->
+                <div class="pt-2.5 border-t border-white/10 flex items-center justify-between">
+                    <div>
+                        <span class="text-[12px] font-bold text-white block">Fletcher-Munson Loudness</span>
+                        <span class="text-[10px] text-white/50">Jaga sub-bass & vokal penuh saat volume kecil</span>
+                    </div>
+                    <label class="native-switch">
+                        <input type="checkbox" id="fmEnableToggle" checked onchange="syncAudiophileSuite()">
+                        <span class="native-switch-slider"></span>
+                    </label>
+                </div>
+
+                <!-- Dynamic Head-Tracked 3D Spatial Audio -->
+                <div class="pt-2.5 border-t border-white/10 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-[12px] font-bold text-white block">Head-Tracked 3D Spatial</span>
+                            <span class="text-[10px] text-white/50">Panggung 3D mengikuti gerakan kepala (Gyroscope)</span>
+                        </div>
+                        <label class="native-switch">
+                            <input type="checkbox" id="headTrackToggle" onchange="toggleHeadTracking(this.checked)">
+                            <span class="native-switch-slider"></span>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="headYawBadge" class="font-mono-tech text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-[#5AC8FA] border border-white/15">Yaw: 0°</span>
+                        <button type="button" onclick="recenterHeadTracking()" class="glass-pill spring-tap px-3 py-1 rounded-full text-[10px] font-bold text-white cursor-pointer">
+                            <i class="fa-solid fa-crosshairs mr-1 text-[#5AC8FA]"></i>Re-Center
+                        </button>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <!-- TAB 4: SMART AUDIO PRESETS -->
@@ -3202,6 +3286,76 @@ function toggleLimiter(enabled) {
     showToast(enabled ? 'Brickwall Limiter: ON (-1.0 dBFS)' : 'Brickwall Limiter: OFF');
 }
 
+function syncAudiophileSuite() {
+    const cfOn = document.getElementById('cfEnableToggle')?.checked ?? true;
+    const cfPct = parseInt(document.getElementById('cfStrengthSlider')?.value || '30', 10);
+    const dseeOn = document.getElementById('dseeEnableToggle')?.checked ?? true;
+    const dseePct = parseInt(document.getElementById('dseeStrengthSlider')?.value || '25', 10);
+    const fmOn = document.getElementById('fmEnableToggle')?.checked ?? true;
+
+    const cfLabel = document.getElementById('cfStrengthVal');
+    const dseeLabel = document.getElementById('dseeStrengthVal');
+    if (cfLabel) cfLabel.textContent = `${cfPct}%`;
+    if (dseeLabel) dseeLabel.textContent = `${dseePct}%`;
+
+    const badge = document.getElementById('audiophileStatusBadge');
+    const anyActive = cfOn || dseeOn || fmOn;
+    if (badge) {
+        badge.textContent = anyActive ? 'ACTIVE 64b' : 'BYPASSED';
+        badge.className = anyActive
+            ? 'text-[9px] font-mono-tech font-bold px-2.5 py-1 rounded-full bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0'
+            : 'text-[9px] font-mono-tech font-bold px-2.5 py-1 rounded-full bg-white/10 text-white/50 border border-white/15 shrink-0';
+    }
+
+    if (window.AndroidDSP && typeof window.AndroidDSP.syncAudiophileSuite === 'function') {
+        try {
+            window.AndroidDSP.syncAudiophileSuite(
+                cfOn,
+                cfPct / 100.0,
+                dseeOn,
+                dseePct / 100.0,
+                fmOn,
+                0.70,
+                (state.stereoWidth || 100) / 100.0
+            );
+        } catch (_e) {}
+    }
+}
+
+window.onDacInfoUpdated = function(chipName, isUsbConnected, sampleRateHz, bitDepth) {
+    const el = document.getElementById('dacChipStatusText');
+    if (!el) return;
+    const khz = Math.round((sampleRateHz || 48000) / 1000);
+    el.textContent = isUsbConnected
+        ? `USB DAC: ${chipName} • ${bitDepth}b/${khz}kHz`
+        : `${chipName} • ${bitDepth}b/${khz}kHz`;
+};
+
+function toggleHeadTracking(enabled) {
+    triggerHaptic(10);
+    if (window.AndroidDSP && typeof window.AndroidDSP.setHeadTrackingEnabled === 'function') {
+        window.AndroidDSP.setHeadTrackingEnabled(enabled);
+    }
+    showToast(enabled ? 'Head-Tracking 3D: ON' : 'Head-Tracking 3D: OFF');
+}
+
+function recenterHeadTracking() {
+    triggerHaptic(8);
+    if (window.AndroidDSP && typeof window.AndroidDSP.recenterHeadTracking === 'function') {
+        window.AndroidDSP.recenterHeadTracking();
+    }
+    window.onHeadYawUpdated(0);
+    showToast('Posisi kepala di-reset (0°)');
+}
+
+window.onHeadYawUpdated = function(yawDeg) {
+    const badge = document.getElementById('headYawBadge');
+    if (badge) {
+        const prefix = yawDeg > 0 ? '+' : '';
+        badge.textContent = `Yaw: ${prefix}${yawDeg}°`;
+    }
+};
+
 function toggleDspBypass() {
     triggerHaptic(12);
     state.dspEnabled = !state.dspEnabled;
@@ -4080,6 +4234,7 @@ window.addEventListener('DOMContentLoaded', () => {
             window.onNativeEngineStatus(window.AndroidDSP.isNativeCxxLoaded());
         }
         syncNativeAndroidDsp();
+        syncAudiophileSuite();
     }
 });
 </script>
