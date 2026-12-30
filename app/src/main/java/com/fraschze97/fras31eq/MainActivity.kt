@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.IBinder
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -49,6 +50,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var webView: WebView
+    private var customView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var dspService: FrasDspService? = null
     private var isServiceBound = false
@@ -131,6 +134,10 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (customView != null) {
+                    webView.webChromeClient?.onHideCustomView()
+                    return
+                }
                 if (::webView.isInitialized && webView.canGoBack()) {
                     webView.goBack()
                 } else {
@@ -173,6 +180,8 @@ class MainActivity : AppCompatActivity() {
                 mediaPlaybackRequiresUserGesture = false
                 cacheMode = WebSettings.LOAD_DEFAULT
                 mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                setSupportMultipleWindows(true)
+                javaScriptCanOpenWindowsAutomatically = true
                 userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
             }
 
@@ -250,6 +259,30 @@ class MainActivity : AppCompatActivity() {
             }
 
             webView.webChromeClient = object : WebChromeClient() {
+                override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                    if (customView != null) {
+                        callback?.onCustomViewHidden()
+                        return
+                    }
+                    customView = view
+                    customViewCallback = callback
+                    (window.decorView as? FrameLayout)?.addView(
+                        view,
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    )
+                }
+
+                override fun onHideCustomView() {
+                    val view = customView ?: return
+                    (window.decorView as? FrameLayout)?.removeView(view)
+                    customView = null
+                    customViewCallback?.onCustomViewHidden()
+                    customViewCallback = null
+                }
+
                 override fun onPermissionRequest(request: PermissionRequest?) {
                     runOnUiThread {
                         request?.grant(request.resources)
@@ -382,6 +415,17 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun isNativeCxxLoaded(): Boolean {
             return NativeDspEngine.isLoaded
+        }
+
+        @JavascriptInterface
+        fun openExternalUrl(url: String) {
+            if (url.isBlank()) return
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                } catch (_: Exception) {
+                }
+            }
         }
 
         @JavascriptInterface
