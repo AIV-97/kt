@@ -1198,9 +1198,11 @@
                         <i class="fa-solid fa-magnifying-glass"></i>
                     </button>
                 </div>
-
-                <div class="relative w-full h-[430px] rounded-[22px] bg-black/75 border border-white/12 overflow-hidden">
-                    <iframe id="youtubeMediaFrame" src="https://m.youtube.com/" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen class="w-full h-full border-0"></iframe>
+                <div class="relative w-full h-[430px] rounded-[22px] bg-black/75 border border-white/12 overflow-hidden flex items-center justify-center">
+                    <div class="text-center px-4 space-y-1.5">
+                        <p class="text-[12px] font-bold text-white/80">Native YouTube WebView Aktif</p>
+                        <p class="text-[10px] text-white/50">Memuat m.youtube.com tanpa blokir iframe</p>
+                    </div>
                 </div>
 
                 <p class="text-[10px] text-white/50 leading-relaxed px-1">
@@ -3802,26 +3804,32 @@ let currentTabIndex = 0;
 
 function searchYouTubeMedia() {
     const input = document.getElementById('ytSearchInput');
-    const frame = document.getElementById('youtubeMediaFrame');
-    if (!frame) return;
     const query = (input ? input.value : '').trim();
     const targetUrl = query
         ? `https://m.youtube.com/results?search_query=${encodeURIComponent(query)}`
         : 'https://m.youtube.com/';
-    frame.src = targetUrl;
+    if (window.AndroidDSP && typeof window.AndroidDSP.loadYouTubeUrl === 'function') {
+        window.AndroidDSP.loadYouTubeUrl(targetUrl);
+    } else {
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
     showToast(query ? `Mencari: ${query}` : 'Memuat YouTube');
 }
 
 function reloadYouTubeMedia() {
-    const frame = document.getElementById('youtubeMediaFrame');
-    if (!frame) return;
-    frame.src = frame.src || 'https://m.youtube.com/';
+    if (window.AndroidDSP && typeof window.AndroidDSP.loadYouTubeUrl === 'function') {
+        const cur = typeof window.AndroidDSP.getYouTubeUrl === 'function'
+            ? window.AndroidDSP.getYouTubeUrl()
+            : 'https://m.youtube.com/';
+        window.AndroidDSP.loadYouTubeUrl(cur);
+    }
     showToast('Memuat ulang YouTube');
 }
 
 function openYouTubeExternal() {
-    const frame = document.getElementById('youtubeMediaFrame');
-    const url = (frame && frame.src) ? frame.src : 'https://m.youtube.com/';
+    const url = (window.AndroidDSP && typeof window.AndroidDSP.getYouTubeUrl === 'function')
+        ? window.AndroidDSP.getYouTubeUrl()
+        : 'https://m.youtube.com/';
     if (window.AndroidDSP && typeof window.AndroidDSP.openExternalUrl === 'function') {
         window.AndroidDSP.openExternalUrl(url);
     } else {
@@ -3844,6 +3852,10 @@ function switchTab(tabKey, index) {
     if (targetPanel) {
         targetPanel.classList.remove('hidden');
         targetPanel.classList.add(currentTabIndex >= prevIndex ? 'liquid-enter-right' : 'liquid-enter-left');
+    }
+
+    if (window.AndroidDSP && typeof window.AndroidDSP.setYouTubeTabVisible === 'function') {
+        window.AndroidDSP.setYouTubeTabVisible(tabKey === 'media');
     }
 
     document.querySelectorAll('.nav-tab-btn').forEach((btn, idx) => {
