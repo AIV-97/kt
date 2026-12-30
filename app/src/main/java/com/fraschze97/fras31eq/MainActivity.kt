@@ -188,8 +188,8 @@ class MainActivity : AppCompatActivity() {
                 mediaPlaybackRequiresUserGesture = false
                 cacheMode = WebSettings.LOAD_DEFAULT
                 mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                setSupportMultipleWindows(true)
-                javaScriptCanOpenWindowsAutomatically = true
+                setSupportMultipleWindows(false)
+                javaScriptCanOpenWindowsAutomatically = false
                 userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
             }
 
@@ -341,7 +341,8 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupYouTubeOverlay(rootContainer: FrameLayout) {
         val density = resources.displayMetrics.density
-        val topPx = (240 * density).toInt()
+        val metrics = resources.displayMetrics
+        val topPx = (metrics.heightPixels * 0.44f).toInt().coerceAtLeast((360 * density).toInt())
         val bottomPx = (92 * density).toInt()
         val sidePx = (18 * density).toInt()
 
@@ -365,16 +366,46 @@ class MainActivity : AppCompatActivity() {
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
+                allowContentAccess = true
                 mediaPlaybackRequiresUserGesture = false
                 cacheMode = WebSettings.LOAD_DEFAULT
+                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                setSupportMultipleWindows(true)
+                javaScriptCanOpenWindowsAutomatically = true
                 userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
             }
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    return false
+                    val uri = request?.url ?: return false
+                    val scheme = uri.scheme?.lowercase() ?: ""
+                    if (scheme == "http" || scheme == "https") {
+                        view?.loadUrl(uri.toString())
+                        return true
+                    }
+                    // Cegah intent:// YouTube app membuka browser/aplikasi luar saat memutar video
+                    if (scheme == "intent") {
+                        val fallback = uri.getQueryParameter("browser_fallback_url")
+                        if (!fallback.isNullOrBlank()) {
+                            view?.loadUrl(fallback)
+                        }
+                        return true
+                    }
+                    return true
                 }
             }
             webChromeClient = object : WebChromeClient() {
+                override fun onCreateWindow(
+                    view: WebView?,
+                    isDialog: Boolean,
+                    isUserGesture: Boolean,
+                    resultMsg: android.os.Message?
+                ): Boolean {
+                    val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+                    transport.webView = this@MainActivity.youtubeWebView
+                    resultMsg.sendToTarget()
+                    return true
+                }
+
                 override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
                     if (customView != null) {
                         callback?.onCustomViewHidden()
