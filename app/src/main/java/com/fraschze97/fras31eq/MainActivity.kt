@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Outline
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -15,7 +16,7 @@ import android.os.Environment
 import android.os.IBinder
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.JavascriptInterface
+import android.view.ViewOutlineProvider
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -52,6 +53,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var youtubeWebView: WebView? = null
     private var youtubeOverlayContainer: FrameLayout? = null
+    private var rootContainerRef: FrameLayout? = null
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
@@ -177,6 +179,7 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             rootContainer.addView(webView)
+            rootContainerRef = rootContainer
             setupYouTubeOverlay(rootContainer)
             setContentView(rootContainer)
 
@@ -341,20 +344,22 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupYouTubeOverlay(rootContainer: FrameLayout) {
         val density = resources.displayMetrics.density
-        val metrics = resources.displayMetrics
-        val topPx = (metrics.heightPixels * 0.44f).toInt().coerceAtLeast((360 * density).toInt())
-        val bottomPx = (92 * density).toInt()
-        val sidePx = (18 * density).toInt()
+        val radiusPx = 22f * density
 
         val container = FrameLayout(this).apply {
             visibility = View.GONE
             setBackgroundColor(Color.parseColor("#0B0E17"))
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            ).apply {
-                setMargins(sidePx, topPx, sidePx, bottomPx)
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
+                }
             }
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                (430 * density).toInt()
+            )
+        }
         }
 
         val ytView = WebView(this).apply {
@@ -448,14 +453,54 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun getInstalledAppVersion(): String {
-        return try {
-            val pInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
-            } else {
-                @Suppress("DEPRECATION")
-                packageManager.getPackageInfo(packageName, 0)
-            }
+    private fun applyYouTubeSlotBounds(
+        leftCss: Int,
+        topCss: Int,
+        widthCss: Int,
+        heightCss: Int,
+        visible: Boolean
+    ) {
+        val container = youtubeOverlayContainer ?: return
+        val root = rootContainerRef ?: return
+        if (!visible || widthCss <= 0 || heightCss <= 0) {
+            container.visibility = View.GONE
+            return
+        }
+
+        val scaleX = if (webView.width > 0) webView.width.toFloat() / resources.displayMetrics.widthPixels.toFloat() else resources.displayMetrics.density
+        val rootLoc = IntArray(2)
+        val webLoc = IntArray(2)
+        root.getLocationOnScreen(rootLoc)
+        webView.getLocationOnScreen(webLoc)
+
+        val offsetX = (webLoc[0] - rootLoc[0])
+        val offsetY = (webLoc[1] - rootLoc[1])
+
+        val leftPx = (offsetX + leftCss * scaleX).toInt()
+        val topPx = (offsetY + topCss * scaleX).toInt()
+        val wPx = (widthCss * scaleX).toInt().coerceAtLeast(1)
+        val hPx = (heightCss * scaleX).toInt().coerceAtLeast(1)
+
+        // Clamp agar tidak menabrak header atas & floating nav bar bawah
+        val minTop = (110 * resources.displayMetrics.density).toInt()
+        val maxBottom = (root.height - (86 * resources.displayMetrics.density)).toInt()
+        val clampedTop = topPx.coerceAtLeast(minTop)
+        val clampedBottom = (topPx + hPx).coerceAtMost(maxBottom)
+        val clampedHeight = (clampedBottom - clampedTop).coerceAtLeast(0)
+
+        if (clampedHeight < (40 * resources.displayMetrics.density).toInt()) {
+            container.visibility = View.GONE
+            return
+        }
+
+        val lp = (container.layoutParams as? FrameLayout.LayoutParams) ?: FrameLayout.LayoutParams(wPx, clampedHeight)
+        lp.width = wPx
+        lp.height = clampedHeight
+        lp.leftMargin = leftPx
+        lp.topMargin = clampedTop
+        container.layoutParams = lp
+        container.visibility = View.VISIBLE
+    }
             val raw = pInfo.versionName ?: "3.2.0"
             if (raw.startsWith("v", ignoreCase = true)) raw else "v$raw"
         } catch (_: Exception) {
@@ -543,10 +588,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun loadYouTubeUrl(url: String) {
-            if (url.isBlank()) return
+        fun setYouTubeSlotBounds(left: Int, top: Int, width: Int, height: Int, visible: Boolean) {
             runOnUiThread {
-                setYouTubeOverlayVisible(true, url)
+                applyYouTubeSlotBounds(left, top, width, height, visible)
             }
         }
 
