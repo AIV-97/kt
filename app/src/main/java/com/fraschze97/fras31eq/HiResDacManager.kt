@@ -1,6 +1,13 @@
 package com.fraschze97.fras31eq
 
+import android.Manifest
+import android.bluetooth.BluetoothA2dp
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothCodecConfig
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
 import android.content.Context
+import android.content.pm.PackageManager
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
@@ -10,18 +17,20 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioMixerAttributes
 import android.os.Build
+import androidx.core.content.ContextCompat
 
 /**
- * Pengelola Integrasi Chip DAC Eksternal (USB Type-C DAC) & Internal Hi-Res DAC.
- * Mendukung Android 14+ Bit-Perfect Audio Mixer Bypass dan deteksi otomatis
- * chipset ESS Sabre, Cirrus Logic CS43131, dan AKM Velvet Sound.
+ * Pengelola Integrasi Chip DAC Eksternal (USB Type-C DAC), Bluetooth Hi-Res Codec
+ * (LDAC, aptX Adaptive/Lossless, LHDC, LC3 LE Audio, AAC), dan Internal Hi-Res DAC.
  */
 object HiResDacManager {
 
     data class DacHardwareInfo(
         val isUsbDacConnected: Boolean,
+        val isBluetoothConnected: Boolean,
         val deviceName: String,
         val detectedChipFamily: String,
+        val activeCodecName: String,
         val chipProfileId: Int,
         val maxSampleRateHz: Int,
         val maxBitDepth: Int,
@@ -30,6 +39,15 @@ object HiResDacManager {
 
     var isNativeLoaded: Boolean = false
         private set
+
+    @Volatile
+    private var cachedBtCodecName: String = "AAC / SBC"
+
+    @Volatile
+    private var cachedBtSampleRate: Int = 48000
+
+    @Volatile
+    private var cachedBtBits: Int = 24
 
     init {
         isNativeLoaded = try {
@@ -41,13 +59,13 @@ object HiResDacManager {
     }
 
     /**
-     * Memindai hardware DAC yang terhubung ke HP (USB DAC maupun Internal Hi-Res Audio)
+     * Memindai hardware DAC maupun Bluetooth Audio Codec aktif secara real-time
      */
     fun inspectConnectedDac(context: Context): DacHardwareInfo {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val usbManager = context.getSystemService(Context.USB_SERVICE) as? UsbManager
 
-        // 1. Cek USB Audio Class Device yang sedang tertancap di port Type-C
+        // 1. Cek USB Audio Class Device yang tertancap di port Type-C
         var usbAudioDevice: UsbDevice? = null
         usbManager?.deviceList?.values?.forEach { device ->
             for (i in 0 until device.interfaceCount) {
@@ -58,17 +76,23 @@ object HiResDacManager {
             }
         }
 
-        // 2. Cek kapabilitas AudioDeviceInfo dari Android Audio HAL
         var maxRate = 48000
         var maxBits = 24
         var halDeviceName = "Internal SoC Hi-Fi DAC"
         var hasUsbOutput = false
+        var hasBtOutput = false
+        var isLeAudio = false
         var bitPerfectReady = false
+        var activeCodec = "PCM Lossless"
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
             val usbOut = outputs.firstOrNull {
                 it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_DEVICE
+            }
+            val btOut = outputs.firstOrNull {
+                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && it.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
             }
 
             if (usbOut != null) {
@@ -84,10 +108,28 @@ object HiResDacManager {
                     usbOut.encodings.contains(AudioFormat.ENCODING_PCM_24BIT_PACKED) -> 24
                     else -> 24
                 }
+                activeCodec = "USB Direct PCM"
 
-                // Android 14 (API 34+): Aktifkan Bit-Perfect USB Mixer (Bypass OS Resampler)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     bitPerfectReady = enableAndroid14BitPerfectMixer(audioManager, usbOut)
+                }
+            } else if (btOut != null) {
+                hasBtOutput = true
+                halDeviceName = btOut.productName?.toString()?.takeIf { it.isNotBlank() }
+                    ?: "Bluetooth Wireless Audio"
+
+                isLeAudio = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    btOut.type == AudioDeviceInfo.TYPE_BLE_HEADSET
+
+                if (isLeAudio) {
+                    activeCodec = "LC3 (LE Audio Next-Gen)"
+                    maxRate = btOut.sampleRates.maxOrNull() ?: 48000
+                    maxBits = 24
+                } else {
+                    queryActiveBluetoothA2dpCodec(context)
+                    activeCodec = cachedBtCodecName
+                    maxRate = btOut.sampleRates.maxOrNull()?.coerceAtLeast(cachedBtSampleRate) ?: cachedBtSampleRate
+                    maxBits = cachedBtBits
                 }
             } else {
                 val hwRate = audioManager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE)?.toIntOrNull()
@@ -95,9 +137,10 @@ object HiResDacManager {
             }
         }
 
-        // 3. Identifikasi arsitektur chip DAC berdasarkan nama produk / Vendor ID
         val fullIdentifier = "${halDeviceName} ${usbAudioDevice?.manufacturerName ?: ""}".lowercase()
         val (chipFamily, profileId) = when {
+            hasBtOutput -> "BT $activeCodec" to 1
+
             fullIdentifier.contains("ess") || fullIdentifier.contains("sabre") ||
             fullIdentifier.contains("9038") || fullIdentifier.contains("9281") ||
             fullIdentifier.contains("shanling") || fullIdentifier.contains("hidizs") ->
@@ -119,15 +162,16 @@ object HiResDacManager {
 
         val info = DacHardwareInfo(
             isUsbDacConnected = hasUsbOutput || usbAudioDevice != null,
+            isBluetoothConnected = hasBtOutput,
             deviceName = halDeviceName,
             detectedChipFamily = chipFamily,
+            activeCodecName = activeCodec,
             chipProfileId = profileId,
             maxSampleRateHz = maxRate,
             maxBitDepth = maxBits,
             isBitPerfectSupported = bitPerfectReady
         )
 
-        // Otomatis sinkronkan konfigurasi ke mesin C++ 64-Bit (aman dari UnsatisfiedLinkError)
         updateDacSettings(
             sampleRateHz = info.maxSampleRateHz.toDouble(),
             bitDepth = info.maxBitDepth,
@@ -140,9 +184,70 @@ object HiResDacManager {
     }
 
     /**
-     * Mengaktifkan jalur Bit-Perfect di Android 14+ (API 34) agar OS tidak melakukan
-     * downsampling/mixing pada USB DAC eksternal.
+     * Membaca codec Bluetooth A2DP aktif dari BluetoothCodecStatus (LDAC, aptX HD/Adaptive, LHDC, AAC, SBC)
      */
+    @Suppress("DEPRECATION")
+    private fun queryActiveBluetoothA2dpCodec(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+        ) {
+            cachedBtCodecName = "AAC / Hi-Res BT"
+            return
+        }
+
+        try {
+            val btManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+            val adapter: BluetoothAdapter = btManager?.adapter ?: return
+            if (!adapter.isEnabled) return
+
+            adapter.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
+                override fun onServiceConnected(profile: Int, proxy: BluetoothProfile?) {
+                    try {
+                        val a2dp = proxy as? BluetoothA2dp ?: return
+                        val activeDev = a2dp.connectedDevices.firstOrNull() ?: return
+                        val codecStatus = a2dp.getCodecStatus(activeDev)
+                        val config = codecStatus?.codecConfig ?: return
+
+                        cachedBtCodecName = resolveCodecTypeName(config.codecType)
+                        cachedBtSampleRate = when (config.sampleRate) {
+                            BluetoothCodecConfig.SAMPLE_RATE_96000 -> 96000
+                            BluetoothCodecConfig.SAMPLE_RATE_88200 -> 88200
+                            BluetoothCodecConfig.SAMPLE_RATE_48000 -> 48000
+                            BluetoothCodecConfig.SAMPLE_RATE_44100 -> 44100
+                            else -> 48000
+                        }
+                        cachedBtBits = when (config.bitsPerSample) {
+                            BluetoothCodecConfig.BITS_PER_SAMPLE_32 -> 32
+                            BluetoothCodecConfig.BITS_PER_SAMPLE_24 -> 24
+                            else -> 16
+                        }
+                    } catch (_: Exception) {
+                    } finally {
+                        adapter.closeProfileProxy(BluetoothProfile.A2DP, proxy)
+                    }
+                }
+
+                override fun onServiceDisconnected(profile: Int) {}
+            }, BluetoothProfile.A2DP)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun resolveCodecTypeName(codecType: Int): String {
+        return when (codecType) {
+            BluetoothCodecConfig.SOURCE_CODEC_TYPE_LDAC -> "LDAC 990kbps (Hi-Res)"
+            BluetoothCodecConfig.SOURCE_CODEC_TYPE_APTX_HD -> "aptX HD 24-Bit"
+            BluetoothCodecConfig.SOURCE_CODEC_TYPE_APTX -> "aptX"
+            BluetoothCodecConfig.SOURCE_CODEC_TYPE_AAC -> "AAC (Apple/Studio)"
+            BluetoothCodecConfig.SOURCE_CODEC_TYPE_SBC -> "SBC"
+            5 -> "aptX Adaptive / Lossless"
+            6 -> "LHDC / LLAC Hi-Res"
+            7 -> "LC3 (LE Audio)"
+            else -> "AAC / Hi-Res BT"
+        }
+    }
+
     private fun enableAndroid14BitPerfectMixer(
         audioManager: AudioManager,
         usbDevice: AudioDeviceInfo
@@ -181,10 +286,6 @@ object HiResDacManager {
         }
     }
 
-    /**
-     * Mengaktifkan paket teknologi audio flagship di mesin C++ 64-Bit:
-     * Binaural Crossfeed + DSEE-HX Upsampler + Fletcher-Munson Loudness + 3D Spatial.
-     */
     fun updateAudiophileSuite(
         enableCrossfeed: Boolean = true,
         crossfeedStrength: Double = 0.30,
@@ -211,9 +312,6 @@ object HiResDacManager {
         }
     }
 
-    /**
-     * Memperbarui sudut kepala (Yaw) secara real-time untuk Dynamic Head-Tracked 3D Audio.
-     */
     fun updateHeadTracking(enabled: Boolean, yawDegrees: Double) {
         if (!isNativeLoaded) return
         try {

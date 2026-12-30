@@ -2075,7 +2075,7 @@ const APP_THEMES = {
         rtaBot: 'rgba(72, 72, 74, 0.15)'
     },
     custom: {
-        name: 'Custom User Palette',
+        name: 'Custom Studio',
         primary: '#0A84FF',
         secondary: '#5AC8FA',
         glow1: '#0A84FF',
@@ -2084,6 +2084,19 @@ const APP_THEMES = {
         rtaTop: 'rgba(90, 200, 250, 0.80)',
         rtaMid: 'rgba(10, 132, 255, 0.48)',
         rtaBot: 'rgba(10, 132, 255, 0.15)'
+    }
+};
+
+window.onDacInfoUpdated = function(chipName, isExternalConnected, sampleRateHz, bitDepth) {
+    const el = document.getElementById('dacChipStatusText');
+    if (!el) return;
+    const khz = Math.round((sampleRateHz || 48000) / 1000);
+    if (isExternalConnected && chipName.startsWith('BT ')) {
+        el.textContent = `${chipName} • ${bitDepth}b/${khz}kHz`;
+    } else if (isExternalConnected) {
+        el.textContent = `USB DAC: ${chipName} • ${bitDepth}b/${khz}kHz`;
+    } else {
+        el.textContent = `${chipName} • ${bitDepth}b/${khz}kHz`;
     }
 };
 

@@ -78,7 +78,8 @@ class MainActivity : AppCompatActivity() {
                 if (::webView.isInitialized) {
                     val dacJs = if (dacInfo != null) {
                         val safeName = dacInfo.detectedChipFamily.replace("'", "\\'")
-                        "if(window.onDacInfoUpdated){window.onDacInfoUpdated('$safeName', ${dacInfo.isUsbDacConnected}, ${dacInfo.maxSampleRateHz}, ${dacInfo.maxBitDepth});}"
+                        val isHiResConnected = dacInfo.isUsbDacConnected || dacInfo.isBluetoothConnected
+                        "if(window.onDacInfoUpdated){window.onDacInfoUpdated('$safeName', $isHiResConnected, ${dacInfo.maxSampleRateHz}, ${dacInfo.maxBitDepth});}"
                     } else {
                         ""
                     }
@@ -348,6 +349,11 @@ class MainActivity : AppCompatActivity() {
         } else {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
                 needed.add(Manifest.permission.READ_EXTERNAL_STORAGE)
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                needed.add(Manifest.permission.BLUETOOTH_CONNECT)
             }
         }
 
