@@ -14,9 +14,11 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.IBinder
+import android.os.Message
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -69,7 +71,10 @@ class MainActivity : AppCompatActivity() {
             dspService?.setRtaListener { fftJson ->
                 runOnUiThread {
                     if (::webView.isInitialized) {
-                        webView.evaluateJavascript("if(window.updateNativeRta){window.updateNativeRta($fftJson);}", null)
+                        webView.evaluateJavascript(
+                            "if(window.updateNativeRta){window.updateNativeRta($fftJson);}",
+                            null
+                        )
                     }
                 }
             }
@@ -197,7 +202,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             webView.webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                override fun shouldInterceptRequest(
+                    view: WebView?,
+                    request: WebResourceRequest?
+                ): WebResourceResponse? {
                     val url = request?.url ?: return null
                     if (url.host == "fras31eq.studio.app" && url.path?.endsWith(".mp3", ignoreCase = true) == true) {
                         val fileName = url.lastPathSegment ?: "audio.mp3"
@@ -332,7 +340,10 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (::webView.isInitialized) {
                     val yawRounded = kotlin.math.round(yawDeg).toInt()
-                    webView.evaluateJavascript("if(window.onHeadYawUpdated){window.onHeadYawUpdated($yawRounded);}", null)
+                    webView.evaluateJavascript(
+                        "if(window.onHeadYawUpdated){window.onHeadYawUpdated($yawRounded);}",
+                        null
+                    )
                 }
                 dspService?.updateHeadTrackingFromJs(true, yawDeg)
             }
@@ -360,7 +371,6 @@ class MainActivity : AppCompatActivity() {
                 (430 * density).toInt()
             )
         }
-        }
 
         val ytView = WebView(this).apply {
             setBackgroundColor(Color.parseColor("#000000"))
@@ -387,7 +397,6 @@ class MainActivity : AppCompatActivity() {
                         view?.loadUrl(uri.toString())
                         return true
                     }
-                    // Cegah intent:// YouTube app membuka browser/aplikasi luar saat memutar video
                     if (scheme == "intent") {
                         val fallback = uri.getQueryParameter("browser_fallback_url")
                         if (!fallback.isNullOrBlank()) {
@@ -403,7 +412,7 @@ class MainActivity : AppCompatActivity() {
                     view: WebView?,
                     isDialog: Boolean,
                     isUserGesture: Boolean,
-                    resultMsg: android.os.Message?
+                    resultMsg: Message?
                 ): Boolean {
                     val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
                     transport.webView = this@MainActivity.youtubeWebView
@@ -467,21 +476,24 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val scaleX = if (webView.width > 0) webView.width.toFloat() / resources.displayMetrics.widthPixels.toFloat() else resources.displayMetrics.density
+        val scaleX = if (webView.width > 0) {
+            webView.width.toFloat() / resources.displayMetrics.widthPixels.toFloat()
+        } else {
+            resources.displayMetrics.density
+        }
         val rootLoc = IntArray(2)
         val webLoc = IntArray(2)
         root.getLocationOnScreen(rootLoc)
         webView.getLocationOnScreen(webLoc)
 
-        val offsetX = (webLoc[0] - rootLoc[0])
-        val offsetY = (webLoc[1] - rootLoc[1])
+        val offsetX = webLoc[0] - rootLoc[0]
+        val offsetY = webLoc[1] - rootLoc[1]
 
         val leftPx = (offsetX + leftCss * scaleX).toInt()
         val topPx = (offsetY + topCss * scaleX).toInt()
         val wPx = (widthCss * scaleX).toInt().coerceAtLeast(1)
         val hPx = (heightCss * scaleX).toInt().coerceAtLeast(1)
 
-        // Clamp agar tidak menabrak header atas & floating nav bar bawah
         val minTop = (110 * resources.displayMetrics.density).toInt()
         val maxBottom = (root.height - (86 * resources.displayMetrics.density)).toInt()
         val clampedTop = topPx.coerceAtLeast(minTop)
@@ -501,6 +513,15 @@ class MainActivity : AppCompatActivity() {
         container.layoutParams = lp
         container.visibility = View.VISIBLE
     }
+
+    private fun getInstalledAppVersion(): String {
+        return try {
+            val pInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0)
+            }
             val raw = pInfo.versionName ?: "3.2.0"
             if (raw.startsWith("v", ignoreCase = true)) raw else "v$raw"
         } catch (_: Exception) {
@@ -584,6 +605,14 @@ class MainActivity : AppCompatActivity() {
         fun setYouTubeTabVisible(visible: Boolean) {
             runOnUiThread {
                 setYouTubeOverlayVisible(visible, null)
+            }
+        }
+
+        @JavascriptInterface
+        fun loadYouTubeUrl(url: String) {
+            if (url.isBlank()) return
+            runOnUiThread {
+                setYouTubeOverlayVisible(true, url)
             }
         }
 
