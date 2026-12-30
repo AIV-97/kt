@@ -3867,6 +3867,32 @@ function switchTab(tabKey, index) {
         pill.style.width = '20%';
         pill.style.transform = `translateX(${currentTabIndex * 100}%)`;
     }
+
+    if (tabKey === 'media') {
+        requestAnimationFrame(() => syncYouTubeSlotBounds(true));
+    }
+}
+
+function syncYouTubeSlotBounds(forceVisible = false) {
+    const mediaPanel = document.getElementById('tab-media');
+    const slot = document.getElementById('ytSlotPlaceholder');
+    if (!window.AndroidDSP || typeof window.AndroidDSP.setYouTubeSlotBounds !== 'function') return;
+
+    const isMediaActive = mediaPanel && !mediaPanel.classList.contains('hidden');
+    if (!isMediaActive || !slot) {
+        window.AndroidDSP.setYouTubeSlotBounds(0, 0, 0, 0, false);
+        return;
+    }
+
+    const r = slot.getBoundingClientRect();
+    const visible = (forceVisible || r.height > 20) && r.bottom > 70 && r.top < window.innerHeight - 70;
+    window.AndroidDSP.setYouTubeSlotBounds(
+        Math.round(r.left),
+        Math.round(r.top),
+        Math.round(r.width),
+        Math.round(r.height),
+        visible
+    );
 }
 
 function setupNavBarDragAndDrop() {
@@ -3974,6 +4000,12 @@ window.addEventListener('DOMContentLoaded', () => {
     updatePhysicalMixerGuide();
     setupLiquidSwipeGestures();
     setupNavBarDragAndDrop();
+
+    const scrollContainer = document.querySelector('.overflow-y-auto');
+    if (scrollContainer) {
+        scrollContainer.addEventListener('scroll', () => syncYouTubeSlotBounds(false), { passive: true });
+    }
+    window.addEventListener('resize', () => syncYouTubeSlotBounds(false));
 
     if (window.AndroidDSP) {
         if (typeof window.AndroidDSP.getAppVersion === 'function') {
