@@ -69,10 +69,21 @@ class MainActivity : AppCompatActivity() {
             dspService?.initGlobalVisualizer()
             val isNativeSo = dspService?.isNativeSoLoaded() == true
             val appVer = getInstalledAppVersion()
+            val dacInfo = try {
+                HiResDacManager.inspectConnectedDac(this@MainActivity)
+            } catch (_: Exception) {
+                null
+            }
             runOnUiThread {
                 if (::webView.isInitialized) {
+                    val dacJs = if (dacInfo != null) {
+                        val safeName = dacInfo.detectedChipFamily.replace("'", "\\'")
+                        "if(window.onDacInfoUpdated){window.onDacInfoUpdated('$safeName', ${dacInfo.isUsbDacConnected}, ${dacInfo.maxSampleRateHz}, ${dacInfo.maxBitDepth});}"
+                    } else {
+                        ""
+                    }
                     webView.evaluateJavascript(
-                        "if(typeof syncNativeAndroidDsp==='function'){syncNativeAndroidDsp();}if(window.onNativeEngineStatus){window.onNativeEngineStatus($isNativeSo);}if(window.setInstalledAppVersion){window.setInstalledAppVersion('$appVer');}",
+                        "if(typeof syncNativeAndroidDsp==='function'){syncNativeAndroidDsp();}if(window.onNativeEngineStatus){window.onNativeEngineStatus($isNativeSo);}if(window.setInstalledAppVersion){window.setInstalledAppVersion('$appVer');}$dacJs",
                         null
                     )
                 }

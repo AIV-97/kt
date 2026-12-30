@@ -508,98 +508,104 @@ class FrasDspService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && effects.dynamicsProcessing != null) {
             val dp = effects.dynamicsProcessing
             try {
+                // 1. Hitung Headroom / Unity Gain Compensation yang Akurat (Anti-Clipping & Anti-Mendem)
+                var peakPositiveBand = 0f
                 var positiveSum = 0f
                 for (g in bandGains) {
-                    if (g > 0f) positiveSum += g
+                    if (g > 0f) {
+                        positiveSum += g
+                        if (g > peakPositiveBand) peakPositiveBand = g
+                    }
                 }
                 val avgBoost = positiveSum / 31f
-                val fxTrim = ((bassBoostPercent / 100f) * 0.7f) + ((clarityPercent / 100f) * 0.6f)
-                val unityCompensationDb = -minOf(3.5f, avgBoost * 0.42f + fxTrim)
+                val fxHeadroom = ((bassBoostPercent / 100f) * 1.8f) + ((clarityPercent / 100f) * 1.4f)
+                val unityCompensationDb = -minOf(7.5f, (peakPositiveBand * 0.45f) + (avgBoost * 0.35f) + fxHeadroom)
 
-                val eq = DynamicsProcessing.Eq(true, dspEnabled, 31)
-                val stereoPresence = ((stereoWidthPercent - 100) / 50f) * 1.5f
+                // 2. PRE-EQ: Murni 31-Band ISO Graphic EQ + Sub-Bass & Clarity yang Presisi
+                val preEq = DynamicsProcessing.Eq(true, dspEnabled, 31)
                 val warmthFactor = tubeWarmthPercent / 100f
-                val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
-                val compPunchFactor = if (compActive) ((compRatio - 1.0f) / 4.5f).coerceIn(0f, 1.2f) else 0f
-
-                // Kontur Audiophile Suite yang terasa jelas namun tetap bersih tanpa memicu tremolo
-                val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 3.0f else 0f
-                val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 5.2f else 0f
-                val fmBassDb = if (dspEnabled && loudnessEnabled) 3.2f else 0f
-                val fmAirDb = if (dspEnabled && loudnessEnabled) 1.4f else 0f
-                val spatialBoostDb = if (dspEnabled) ((spatial3dWidth - 1.0f) * 5.5f).coerceIn(-1.5f, 2.8f) else 0f
+                val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 2.2f else 0f
+                val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 4.0f else 0f
+                val fmBassDb = if (dspEnabled && loudnessEnabled) 2.6f else 0f
+                val fmAirDb = if (dspEnabled && loudnessEnabled) 1.5f else 0f
+                val spatialPresence = if (dspEnabled) ((stereoWidthPercent - 100) / 50f) * 1.8f else 0f
 
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
-                    val extraLow = if (freq <= 80f) (bassBoostPercent / 100f) * 4.2f else 0f
-                    val tubeBody = when {
-                        freq in 40f..80f -> warmthFactor * 2.2f
-                        freq in 100f..160f -> warmthFactor * 1.6f
-                        freq in 250f..400f -> -warmthFactor * 0.8f
-                        freq in 2500f..4000f -> -warmthFactor * 0.6f
-                        freq in 8000f..16000f -> warmthFactor * 2.0f
+                    // Sub-Bass Punch fokus di 31.5Hz - 80Hz (tanpa membuat 200Hz mendem)
+                    val subPunch = when {
+                        freq in 31.5f..63f -> (bassBoostPercent / 100f) * 5.0f
+                        freq == 80f -> (bassBoostPercent / 100f) * 2.8f
+                        freq in 200f..315f -> -(bassBoostPercent / 100f) * 1.2f // De-mud otomatis
                         else -> 0f
                     }
-                    // Kontur punch harmonis saat Pro Mastering Compressor aktif
-                    val compPunchContour = when {
-                        freq in 40f..100f -> compPunchFactor * 2.8f
-                        freq in 200f..315f -> -compPunchFactor * 1.8f
-                        freq in 2000f..5000f -> compPunchFactor * 2.2f
+                    // Class-A Tube Harmonic Contour (hangat di low-mid, halus di upper-mid, airy di 12k+)
+                    val tubeTone = when {
+                        freq in 63f..160f -> warmthFactor * 2.4f
+                        freq in 250f..400f -> -warmthFactor * 0.9f
+                        freq in 2500f..4000f -> -warmthFactor * 0.7f
+                        freq in 10000f..16000f -> warmthFactor * 2.2f
                         else -> 0f
                     }
-                    val extraHigh = if (freq >= 6300f) (clarityPercent / 100f) * 4.2f else 0f
-                    val extraSpace = if (freq in 3150f..10000f) stereoPresence else 0f
-                    val suiteContour = when {
-                        freq <= 100f -> fmBassDb
-                        freq in 250f..1600f -> cfContourDb
-                        freq in 4000f..6300f -> -cfContourDb * 0.35f
-                        freq in 8000f..10000f -> dseeAirDb * 0.55f + spatialBoostDb * 0.55f
-                        freq >= 12500f -> dseeAirDb + fmAirDb + spatialBoostDb * 0.70f
-                        else -> spatialBoostDb * 0.35f
+                    // Crystal Clarity Exciter fokus di 6.3kHz - 20kHz
+                    val crystalAir = when {
+                        freq in 6300f..10000f -> (clarityPercent / 100f) * 3.8f
+                        freq >= 12500f -> (clarityPercent / 100f) * 4.8f
+                        else -> 0f
                     }
-                    val totalGain = (bandGains[i] + extraLow + tubeBody + compPunchContour + extraHigh + extraSpace + suiteContour).coerceIn(-12f, 12f)
-                    eq.setBand(i, DynamicsProcessing.EqBand(true, freq, totalGain))
+                    // Audiophile Suite (Fletcher-Munson + Crossfeed + DSEE-HX + Spatial Air)
+                    val suiteTone = when {
+                        freq <= 80f -> fmBassDb
+                        freq in 315f..1250f -> cfContourDb
+                        freq in 4000f..6300f -> -cfContourDb * 0.3f
+                        freq in 8000f..10000f -> dseeAirDb * 0.6f + spatialPresence * 0.6f
+                        freq >= 12500f -> dseeAirDb + fmAirDb + spatialPresence * 0.8f
+                        else -> 0f
+                    }
+
+                    val totalGain = (bandGains[i] + subPunch + tubeTone + crystalAir + suiteTone).coerceIn(-12f, 12f)
+                    preEq.setBand(i, DynamicsProcessing.EqBand(true, freq, totalGain))
                 }
 
-                // Integrasi Mastering Compressor + Brickwall Limiter di tahap Limiter hardware dengan respon cepat & padat
-                val activeDynamicStage = limiterEnabled || compActive
+                // 3. Soft-Knee Transparent Brickwall Limiter (-0.8 dBFS ceiling)
+                val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
                 val effectiveLimiterThreshold = when {
-                    compActive && limiterEnabled -> (compThresholdDb * 0.72f).coerceIn(-18.0f, -2.5f)
-                    compActive -> (compThresholdDb * 0.78f).coerceIn(-20.0f, -3.0f)
-                    limiterEnabled -> -1.0f
+                    compActive && limiterEnabled -> (compThresholdDb * 0.55f).coerceIn(-14.0f, -1.5f)
+                    compActive -> (compThresholdDb * 0.65f).coerceIn(-16.0f, -2.0f)
+                    limiterEnabled -> -0.8f
                     else -> 0.0f
                 }
                 val effectiveLimiterRatio = when {
-                    limiterEnabled && compActive -> (3.5f + compRatio * 1.8f).coerceIn(4.0f, 12.0f)
-                    compActive -> compRatio.coerceIn(2.0f, 6.0f)
-                    limiterEnabled -> 12.0f
+                    limiterEnabled && compActive -> (3.0f + compRatio * 1.4f).coerceIn(3.5f, 10.0f)
+                    compActive -> compRatio.coerceIn(1.8f, 5.0f)
+                    limiterEnabled -> 10.0f
                     else -> 1.0f
                 }
                 val effectivePostGain = if (compActive) {
-                    (compMakeupDb * 0.90f).coerceIn(0f, 3.5f)
+                    (compMakeupDb * 0.95f).coerceIn(0f, 4.0f)
                 } else {
                     0.0f
                 }
 
                 val limiter = DynamicsProcessing.Limiter(
                     true,
-                    activeDynamicStage,
+                    limiterEnabled || compActive,
                     0,
-                    3.0f,
-                    140.0f,
+                    2.5f,   // Attack cepat tapi tetap transparan agar transient kick tidak hancur
+                    110.0f, // Release musikal anti-pumping
                     effectiveLimiterRatio,
                     effectiveLimiterThreshold,
                     effectivePostGain
                 )
 
                 val effectivePreampDb = if (dspEnabled) {
-                    (masterEqDb + unityCompensationDb + (ampDriveDb * 0.65f)).coerceIn(-12f, 6f)
+                    (masterEqDb + unityCompensationDb + (ampDriveDb * 0.55f)).coerceIn(-12f, 4f)
                 } else {
                     0f
                 }
 
                 dp.setInputGainAllChannelsTo(effectivePreampDb)
-                dp.setPreEqAllChannelsTo(eq)
+                dp.setPreEqAllChannelsTo(preEq)
                 dp.setLimiterAllChannelsTo(limiter)
                 dp.enabled = true
                 return
