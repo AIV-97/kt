@@ -206,18 +206,27 @@ object HiResDacManager {
                     try {
                         val a2dp = proxy as? BluetoothA2dp ?: return
                         val activeDev = a2dp.connectedDevices.firstOrNull() ?: return
-                        val codecStatus = a2dp.getCodecStatus(activeDev)
-                        val config = codecStatus?.codecConfig ?: return
 
-                        cachedBtCodecName = resolveCodecTypeName(config.codecType)
-                        cachedBtSampleRate = when (config.sampleRate) {
+                        // Gunakan Reflection karena getCodecStatus() dan field BluetoothCodecConfig berstatus @hide di Android SDK
+                        val getCodecStatusMethod = a2dp.javaClass.getMethod("getCodecStatus", android.bluetooth.BluetoothDevice::class.java)
+                        val codecStatus = getCodecStatusMethod.invoke(a2dp, activeDev) ?: return
+
+                        val getCodecConfigMethod = codecStatus.javaClass.getMethod("getCodecConfig")
+                        val config = getCodecConfigMethod.invoke(codecStatus) ?: return
+
+                        val codecType = config.javaClass.getMethod("getCodecType").invoke(config) as? Int ?: -1
+                        val sampleRate = config.javaClass.getMethod("getSampleRate").invoke(config) as? Int ?: 0
+                        val bitsPerSample = config.javaClass.getMethod("getBitsPerSample").invoke(config) as? Int ?: 0
+
+                        cachedBtCodecName = resolveCodecTypeName(codecType)
+                        cachedBtSampleRate = when (sampleRate) {
                             BluetoothCodecConfig.SAMPLE_RATE_96000 -> 96000
                             BluetoothCodecConfig.SAMPLE_RATE_88200 -> 88200
                             BluetoothCodecConfig.SAMPLE_RATE_48000 -> 48000
                             BluetoothCodecConfig.SAMPLE_RATE_44100 -> 44100
                             else -> 48000
                         }
-                        cachedBtBits = when (config.bitsPerSample) {
+                        cachedBtBits = when (bitsPerSample) {
                             BluetoothCodecConfig.BITS_PER_SAMPLE_32 -> 32
                             BluetoothCodecConfig.BITS_PER_SAMPLE_24 -> 24
                             else -> 16
