@@ -13,6 +13,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.IBinder
+import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -23,7 +25,10 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
@@ -49,6 +54,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var webView: WebView
+    private lateinit var youtubeOverlay: LinearLayout
+    private lateinit var youtubeWebView: WebView
+    private var isYoutubeLoaded = false
+
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var dspService: FrasDspService? = null
     private var isServiceBound = false
@@ -131,7 +140,13 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (::webView.isInitialized && webView.canGoBack()) {
+                if (::youtubeOverlay.isInitialized && youtubeOverlay.visibility == View.VISIBLE) {
+                    if (youtubeWebView.canGoBack()) {
+                        youtubeWebView.goBack()
+                    } else {
+                        youtubeOverlay.visibility = View.GONE
+                    }
+                } else if (::webView.isInitialized && webView.canGoBack()) {
                     webView.goBack()
                 } else {
                     isEnabled = false
@@ -155,6 +170,7 @@ class MainActivity : AppCompatActivity() {
                 WindowInsetsCompat.CONSUMED
             }
 
+            // 1. Main DSP WebView
             webView = WebView(this).apply {
                 setBackgroundColor(Color.parseColor("#060811"))
                 layoutParams = FrameLayout.LayoutParams(
@@ -163,6 +179,97 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             rootContainer.addView(webView)
+
+            // 2. Native Embedded YouTube Overlay (No iframe restrictions!)
+            youtubeOverlay = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Color.parseColor("#0A0D16"))
+                visibility = View.GONE
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            }
+
+            val ytTopBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(24, 16, 24, 16)
+                setBackgroundColor(Color.parseColor("#111624"))
+            }
+
+            val ytSearchInput = EditText(this).apply {
+                hint = "Cari lagu di YouTube..."
+                setHintTextColor(Color.parseColor("#8892A8"))
+                setTextColor(Color.WHITE)
+                textSize = 13f
+                setSingleLine(true)
+                setBackgroundColor(Color.parseColor("#1C2338"))
+                setPadding(28, 18, 28, 18)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = 14
+                }
+            }
+
+            val ytSearchBtn = Button(this).apply {
+                text = "Cari"
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.parseColor("#FF3B30"))
+                textSize = 12f
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginEnd = 10
+                }
+                setOnClickListener {
+                    val q = ytSearchInput.text.toString().trim()
+                    if (q.isNotEmpty()) {
+                        isYoutubeLoaded = true
+                        youtubeWebView.loadUrl("https://m.youtube.com/results?search_query=${Uri.encode(q)}")
+                    }
+                }
+            }
+
+            val ytCloseBtn = Button(this).apply {
+                text = "Atur EQ"
+                setTextColor(Color.parseColor("#5AC8FA"))
+                setBackgroundColor(Color.parseColor("#1D2A44"))
+                textSize = 12f
+                setOnClickListener {
+                    youtubeOverlay.visibility = View.GONE
+                    webView.evaluateJavascript("if(typeof showToast==='function'){showToast('YouTube berjalan di latar belakang • Atur EQ');}", null)
+                }
+            }
+
+            ytTopBar.addView(ytSearchInput)
+            ytTopBar.addView(ytSearchBtn)
+            ytTopBar.addView(ytCloseBtn)
+            youtubeOverlay.addView(ytTopBar)
+
+            youtubeWebView = WebView(this).apply {
+                setBackgroundColor(Color.BLACK)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f
+                )
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.databaseEnabled = true
+                settings.mediaPlaybackRequiresUserGesture = false
+                settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                settings.userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+                webViewClient = WebViewClient()
+                webChromeClient = object : WebChromeClient() {
+                    override fun onPermissionRequest(request: PermissionRequest?) {
+                        runOnUiThread { request?.grant(request.resources) }
+                    }
+                }
+            }
+            youtubeOverlay.addView(youtubeWebView)
+            rootContainer.addView(youtubeOverlay)
+
             setContentView(rootContainer)
 
             webView.settings.apply {
@@ -174,7 +281,6 @@ class MainActivity : AppCompatActivity() {
                 mediaPlaybackRequiresUserGesture = false
                 cacheMode = WebSettings.LOAD_DEFAULT
                 mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
             }
 
             webView.webViewClient = object : WebViewClient() {
@@ -380,6 +486,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class AndroidDspBridge {
+        @JavascriptInterface
+        fun openNativeYoutube() {
+            runOnUiThread {
+                if (!isYoutubeLoaded) {
+                    youtubeWebView.loadUrl("https://m.youtube.com/")
+                    isYoutubeLoaded = true
+                }
+                youtubeOverlay.visibility = View.VISIBLE
+            }
+        }
+
+        @JavascriptInterface
+        fun hideNativeYoutube() {
+            runOnUiThread {
+                youtubeOverlay.visibility = View.GONE
+            }
+        }
+
         @JavascriptInterface
         fun isNativeCxxLoaded(): Boolean {
             return NativeDspEngine.isLoaded
