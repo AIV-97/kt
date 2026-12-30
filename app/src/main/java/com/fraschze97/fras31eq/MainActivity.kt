@@ -476,42 +476,38 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val scaleX = if (webView.width > 0) {
-            webView.width.toFloat() / resources.displayMetrics.widthPixels.toFloat()
-        } else {
-            resources.displayMetrics.density
-        }
+        val density = resources.displayMetrics.density
         val rootLoc = IntArray(2)
         val webLoc = IntArray(2)
         root.getLocationOnScreen(rootLoc)
         webView.getLocationOnScreen(webLoc)
 
-        val offsetX = webLoc[0] - rootLoc[0]
-        val offsetY = webLoc[1] - rootLoc[1]
+        // getBoundingClientRect() sudah dalam koordinat layar/CSS pixels (bukan dikali density lagi)
+        val leftPx = (webLoc[0] - rootLoc[0] + leftCss).coerceIn(0, (root.width - 1).coerceAtLeast(0))
+        val topPx = (webLoc[1] - rootLoc[1] + topCss).coerceIn(0, (root.height - 1).coerceAtLeast(0))
+        val maxRight = (root.width - (12 * density).toInt()).coerceAtLeast(leftPx + 1)
+        val wPx = widthCss.coerceAtMost(maxRight - leftPx).coerceAtLeast(1)
 
-        val leftPx = (offsetX + leftCss * scaleX).toInt()
-        val topPx = (offsetY + topCss * scaleX).toInt()
-        val wPx = (widthCss * scaleX).toInt().coerceAtLeast(1)
-        val hPx = (heightCss * scaleX).toInt().coerceAtLeast(1)
-
-        val minTop = (110 * resources.displayMetrics.density).toInt()
-        val maxBottom = (root.height - (86 * resources.displayMetrics.density)).toInt()
+        val minTop = (120 * density).toInt()
+        val maxBottom = (root.height - (92 * density).toInt()).coerceAtLeast(minTop + 1)
         val clampedTop = topPx.coerceAtLeast(minTop)
-        val clampedBottom = (topPx + hPx).coerceAtMost(maxBottom)
-        val clampedHeight = (clampedBottom - clampedTop).coerceAtLeast(0)
+        val clampedBottom = (topPx + heightCss).coerceAtMost(maxBottom)
+        val clampedHeight = clampedBottom - clampedTop
 
-        if (clampedHeight < (40 * resources.displayMetrics.density).toInt()) {
+        if (clampedHeight < (60 * density).toInt()) {
             container.visibility = View.GONE
             return
         }
 
-        val lp = (container.layoutParams as? FrameLayout.LayoutParams) ?: FrameLayout.LayoutParams(wPx, clampedHeight)
+        val lp = (container.layoutParams as? FrameLayout.LayoutParams)
+            ?: FrameLayout.LayoutParams(wPx, clampedHeight)
         lp.width = wPx
         lp.height = clampedHeight
         lp.leftMargin = leftPx
         lp.topMargin = clampedTop
         container.layoutParams = lp
         container.visibility = View.VISIBLE
+        container.bringToFront()
     }
 
     private fun getInstalledAppVersion(): String {
