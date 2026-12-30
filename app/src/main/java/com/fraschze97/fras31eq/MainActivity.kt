@@ -50,6 +50,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var webView: WebView
+    private var youtubeWebView: WebView? = null
+    private var youtubeOverlayContainer: FrameLayout? = null
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
@@ -135,7 +137,12 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (customView != null) {
+                    youtubeWebView?.webChromeClient?.onHideCustomView()
                     webView.webChromeClient?.onHideCustomView()
+                    return
+                }
+                if (youtubeOverlayContainer?.visibility == View.VISIBLE && youtubeWebView?.canGoBack() == true) {
+                    youtubeWebView?.goBack()
                     return
                 }
                 if (::webView.isInitialized && webView.canGoBack()) {
@@ -170,6 +177,7 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             rootContainer.addView(webView)
+            setupYouTubeOverlay(rootContainer)
             setContentView(rootContainer)
 
             webView.settings.apply {
@@ -330,6 +338,85 @@ class MainActivity : AppCompatActivity() {
         requestRequiredPermissions()
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun setupYouTubeOverlay(rootContainer: FrameLayout) {
+        val density = resources.displayMetrics.density
+        val topPx = (240 * density).toInt()
+        val bottomPx = (92 * density).toInt()
+        val sidePx = (18 * density).toInt()
+
+        val container = FrameLayout(this).apply {
+            visibility = View.GONE
+            setBackgroundColor(Color.parseColor("#0B0E17"))
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ).apply {
+                setMargins(sidePx, topPx, sidePx, bottomPx)
+            }
+        }
+
+        val ytView = WebView(this).apply {
+            setBackgroundColor(Color.parseColor("#000000"))
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                mediaPlaybackRequiresUserGesture = false
+                cacheMode = WebSettings.LOAD_DEFAULT
+                userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+            }
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    return false
+                }
+            }
+            webChromeClient = object : WebChromeClient() {
+                override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                    if (customView != null) {
+                        callback?.onCustomViewHidden()
+                        return
+                    }
+                    customView = view
+                    customViewCallback = callback
+                    (window.decorView as? FrameLayout)?.addView(
+                        view,
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    )
+                }
+
+                override fun onHideCustomView() {
+                    val view = customView ?: return
+                    (window.decorView as? FrameLayout)?.removeView(view)
+                    customView = null
+                    customViewCallback?.onCustomViewHidden()
+                    customViewCallback = null
+                }
+            }
+            loadUrl("https://m.youtube.com/")
+        }
+
+        container.addView(ytView)
+        rootContainer.addView(container)
+        youtubeOverlayContainer = container
+        youtubeWebView = ytView
+    }
+
+    private fun setYouTubeOverlayVisible(visible: Boolean, urlToLoad: String? = null) {
+        val container = youtubeOverlayContainer ?: return
+        val ytView = youtubeWebView ?: return
+        container.visibility = if (visible) View.VISIBLE else View.GONE
+        if (visible && !urlToLoad.isNullOrBlank()) {
+            ytView.loadUrl(urlToLoad)
+        }
+    }
+
     private fun getInstalledAppVersion(): String {
         return try {
             val pInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -415,6 +502,26 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun isNativeCxxLoaded(): Boolean {
             return NativeDspEngine.isLoaded
+        }
+
+        @JavascriptInterface
+        fun setYouTubeTabVisible(visible: Boolean) {
+            runOnUiThread {
+                setYouTubeOverlayVisible(visible, null)
+            }
+        }
+
+        @JavascriptInterface
+        fun loadYouTubeUrl(url: String) {
+            if (url.isBlank()) return
+            runOnUiThread {
+                setYouTubeOverlayVisible(true, url)
+            }
+        }
+
+        @JavascriptInterface
+        fun getYouTubeUrl(): String {
+            return youtubeWebView?.url ?: "https://m.youtube.com/"
         }
 
         @JavascriptInterface
@@ -648,6 +755,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         dspService?.setRtaListener(null)
+        try {
+            youtubeWebView?.destroy()
+        } catch (_: Exception) {
+        }
         if (isServiceBound) {
             try {
                 unbindService(serviceConnection)
