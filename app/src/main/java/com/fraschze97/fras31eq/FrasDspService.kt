@@ -27,7 +27,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -309,6 +308,7 @@ class FrasDspService : Service() {
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun buildNotification(): Notification {
         val pendingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -341,15 +341,20 @@ class FrasDspService : Service() {
         val ytPlayLabel = if (isYoutubePlayingNotif) "Pause YT" else "Play YT"
         val ytPlayIcon = if (isYoutubePlayingNotif) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, CHANNEL_ID)
+        } else {
+            Notification.Builder(this)
+        }
+
+        return builder
             .setContentTitle("Fras-31EQ Studio Pro")
             .setContentText(statusLabel)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setOngoing(true)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setStyle(
-                androidx.media.app.NotificationCompat.MediaStyle()
+                Notification.MediaStyle()
                     .setShowActionsInCompactView(0, 1, 2)
             )
             .addAction(dspIcon, actionLabel, togglePendingIntent)
