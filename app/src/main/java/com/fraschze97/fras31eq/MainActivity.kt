@@ -214,6 +214,10 @@ class MainActivity : AppCompatActivity() {
                 val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
                 // Biarkan atas (status bar) transparan penuh tanpa padding gelap solid
                 view.setPadding(insets.left, 0, insets.right, insets.bottom)
+                if (::youtubeOverlay.isInitialized && youtubeOverlay.childCount > 0) {
+                    val ytBar = youtubeOverlay.getChildAt(0)
+                    ytBar?.setPadding(24, insets.top + 16, 24, 16)
+                }
                 WindowInsetsCompat.CONSUMED
             }
 
