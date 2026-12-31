@@ -2044,7 +2044,8 @@ function updateCompMakeup(val) {
 }
 
 function applyMasteringProfile(profileKey) {
-    const p = { STUDIO: [1.5,32,-16,2.5,1.5], TWS: [2.5,48,-19,3.0,2.0], CAR: [3.5,62,-21,3.5,2.5], HOREG: [4.5,75,-23,4.5,3.5] }[profileKey] || [1.5,32,-16,2.5,1.5];
+    // Dikalibrasi ulang agar tetap padat & hangat tanpa clipping / pecah di Sound PA & Car Audio
+    const p = { STUDIO: [0.5,15,-12,1.5,0.5], TWS: [1.0,25,-14,2.0,0.5], CAR: [1.5,32,-16,2.5,1.0], HOREG: [1.5,35,-18,3.0,1.0] }[profileKey] || [0.5,15,-12,1.5,0.5];
     document.querySelectorAll('.mprof-btn').forEach(b => b.className = b.dataset.mprof === profileKey ? 'mprof-btn py-1.5 rounded-xl text-[10px] font-bold bg-white/18 text-white shadow-sm cursor-pointer' : 'mprof-btn py-1.5 rounded-xl text-[10px] font-semibold text-white/60 cursor-pointer');
     state.isBatchUpdating = true;
     const at = document.getElementById('ampEnableToggle'), ct = document.getElementById('compEnableToggle');
@@ -2411,6 +2412,7 @@ function updatePhysicalMixerGuide(liveOffsets = null) {
 
 let lastMixerLiveUpdate = 0;
 let liveLowSmooth = 0, liveMidSmooth = 0, liveHighSmooth = 0, liveGainSmooth = 0;
+let smoothedGrDb = 0;
 
 function setupRtaCanvas() {
     const canvas = document.getElementById('rtaCanvas'); if (!canvas) return;
@@ -2427,6 +2429,46 @@ function setupRtaCanvas() {
     resize(); window.addEventListener('resize', resize);
 
     const draw = () => {
+        const now = performance.now();
+        const hasNativeFft = (now - lastNativeFftTime) < 1200;
+        let hasWebFft = false;
+        if (analyserNode && state.isPlaying) {
+            analyserNode.getByteFrequencyData(webFftArray);
+            hasWebFft = true;
+        }
+
+        // Hitung & update GR Meter Bar di luar cek ukuran canvas agar tetap aktif di tab Amp & Comp
+        const grText = document.getElementById('compGrReadout');
+        const grBar = document.getElementById('compGrMeterBar');
+        if (grText || grBar) {
+            let targetGr = 0;
+            if (state.compEnabled) {
+                if (punchCompressorNode && hasWebFft && Math.abs(punchCompressorNode.reduction || 0) > 0.05) {
+                    targetGr = Math.min(0, punchCompressorNode.reduction || 0);
+                } else if (hasNativeFft || hasWebFft) {
+                    let peakEnergy = 0;
+                    for (let i = 0; i < 64; i++) {
+                        const binVal = hasNativeFft
+                            ? nativeFftBins[i]
+                            : (webFftArray[logBinIndices[i]] / 255);
+                        if (binVal > peakEnergy) peakEnergy = binVal;
+                    }
+                    if (peakEnergy > 0.04) {
+                        const levelDb = 20 * Math.log10(Math.max(0.001, peakEnergy)) + (state.ampEnabled ? state.ampDriveDb * 0.5 : 0);
+                        const overDb = levelDb - state.compThresholdDb;
+                        if (overDb > 0 && state.compRatio > 1.0) {
+                            targetGr = -Math.min(18, overDb * (1 - 1 / state.compRatio));
+                        }
+                    }
+                }
+            }
+            const coeff = targetGr < smoothedGrDb ? 0.35 : 0.12;
+            smoothedGrDb += (targetGr - smoothedGrDb) * coeff;
+            if (Math.abs(smoothedGrDb) < 0.04) smoothedGrDb = 0;
+            if (grText) grText.textContent = `GR: ${smoothedGrDb.toFixed(1)}dB`;
+            if (grBar) grBar.style.width = `${Math.min(100, (Math.abs(smoothedGrDb) / 18) * 100)}%`;
+        }
+
         const r = canvas.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) {
             const w = r.width, h = r.height;
@@ -2441,14 +2483,6 @@ function setupRtaCanvas() {
                 cachedRtaGradient.addColorStop(0.55, activeThemeColors.rtaMid || 'rgba(10,132,255,0.4)');
                 cachedRtaGradient.addColorStop(1, activeThemeColors.rtaBot || 'rgba(10,132,255,0.08)');
                 cachedRtaGradHeight = h; cachedRtaThemeKey = state.themeKey;
-            }
-
-            const now = performance.now();
-            const hasNativeFft = (now - lastNativeFftTime) < 1200;
-            let hasWebFft = false;
-            if (analyserNode && state.isPlaying) {
-                analyserNode.getByteFrequencyData(webFftArray);
-                hasWebFft = true;
             }
 
             const barW = Math.max(1.5, (w - 63 * 2) / 64);
@@ -2496,15 +2530,6 @@ function setupRtaCanvas() {
                     liveLowSmooth = 0; liveMidSmooth = 0; liveHighSmooth = 0; liveGainSmooth = 0;
                     updatePhysicalMixerGuide(null);
                 }
-            }
-
-            // Update GR Meter Bar
-            if (punchCompressorNode && state.compEnabled) {
-                const gr = Math.min(0, punchCompressorNode.reduction || 0);
-                const grText = document.getElementById('compGrReadout');
-                const grBar = document.getElementById('compGrMeterBar');
-                if (grText) grText.textContent = `GR: ${gr.toFixed(1)}dB`;
-                if (grBar) grBar.style.width = `${Math.min(100, (Math.abs(gr) / 18) * 100)}%`;
             }
 
             ctx.beginPath();
