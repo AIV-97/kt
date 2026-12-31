@@ -594,6 +594,12 @@
                         <button type="button" onclick="openNativeYoutubePlayer()" title="Buka YouTube" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-[#FF3B30]">
                             <i class="fa-brands fa-youtube text-xs"></i>
                         </button>
+                        <button type="button" id="ytQuickPlayPauseBtn" onclick="controlYoutubePlayPause()" title="Play/Pause YouTube" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-[#30D158]">
+                            <i id="ytQuickPlayPauseIcon" class="fa-solid fa-pause text-[10px]"></i>
+                        </button>
+                        <button type="button" id="ytQuickStopBtn" onclick="controlYoutubeStop()" title="Stop YouTube" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-[#FF9F0A]">
+                            <i class="fa-solid fa-stop text-[10px]"></i>
+                        </button>
                         <button type="button" onclick="switchToReferenceLoop()" title="Putar HIFI Cek Audio 3D Stereo Surround" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-[#5AC8FA]">
                             <i class="fa-solid fa-repeat text-xs"></i>
                         </button>
@@ -1458,8 +1464,8 @@ const FREQ_LABELS = [
 ];
 
 function openNativeYoutubePlayer() {
-    const dot = document.getElementById('ytActiveDot');
-    if (dot) dot.classList.remove('hidden');
+    document.getElementById('ytQuickPlayPauseBtn')?.classList.remove('hidden');
+    document.getElementById('ytQuickStopBtn')?.classList.remove('hidden');
     if (window.AndroidDSP && typeof window.AndroidDSP.openNativeYoutube === 'function') {
         window.AndroidDSP.openNativeYoutube();
     } else {
@@ -1468,69 +1474,23 @@ function openNativeYoutubePlayer() {
     }
 }
 
-const BUILTIN_PRESETS = [
-    { name: "Flat (Reference)", tag: "MASTERING", badge: "STUDIO REF", desc: "Respon linear 0.0 dB akurat untuk monitoring referensi", gains: new Array(31).fill(0), clarity: 0, bass: 0, width: 100, ampDrive: 0.0, tubeWarmth: 0, compThresh: -12.0, compRatio: 1.5, compMakeup: 0.0 },
-    { name: "Harman Target 2024", tag: "MASTERING", badge: "HARMAN PRO", desc: "Kurva akustik standar industri dengan sub-bass hangat & vokal jernih", gains: [4.5, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, 0, -0.5, -0.5, 0, 0, 0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0], clarity: 25, bass: 20, width: 105, ampDrive: 1.0, tubeWarmth: 22, compThresh: -14.0, compRatio: 2.0, compMakeup: 0.5 },
-    { name: "Abbey Road Analog Master", tag: "MASTERING", badge: "TAPE WARM", desc: "Saturasi hangat konsol analog klasik dengan high-end halus", gains: [2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 1.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.0, 0], clarity: 30, bass: 25, width: 112, ampDrive: 1.5, tubeWarmth: 42, compThresh: -15.0, compRatio: 2.0, compMakeup: 0.5 },
-    { name: "Baxandall Air & Sub Master", tag: "MASTERING", badge: "HI-FI AIR", desc: "Kemiringan halus frekuensi rendah & udara ultra-tinggi 16kHz", gains: [3.5, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.0, 4.5], clarity: 40, bass: 20, width: 115, ampDrive: 1.0, tubeWarmth: 20, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
-    { name: "Loudness Streaming (-14 LUFS)", tag: "MASTERING", badge: "STREAMING", desc: "Optimasi kontur V-curve seimbang untuk pemutaran volume rendah-sedang", gains: [5.0, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.0, -1.5, -1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 3.0, 3.0, 3.5, 3.5, 4.0, 4.0, 4.5, 4.0, 3.5, 3.0, 2.5], clarity: 35, bass: 30, width: 110, ampDrive: 1.5, tubeWarmth: 28, compThresh: -15.0, compRatio: 2.0, compMakeup: 1.0 },
-    { name: "SSL Bus Glue & Punch", tag: "MIXING", badge: "MIX BUS", desc: "Menyatukan kick, snare, dan vokal dengan artikulasi mid-punch", gains: [1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.0, 0, -1.0, -1.5, -1.5, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.5, 2.5, 3.0, 3.0, 2.5, 2.0, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5], clarity: 32, bass: 25, width: 108, ampDrive: 1.5, tubeWarmth: 32, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
-    { name: "Studio Vocal Presence", tag: "MIXING", badge: "VOCAL PRO", desc: "Mempertegas kejernihan suara penyanyi & mengurangi frekuensi mendem", gains: [-3.0, -2.5, -2.0, -1.0, 0, 0, 0, -0.5, -1.5, -2.0, -2.5, -2.0, -1.0, 0, 1.0, 2.0, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5], clarity: 55, bass: 10, width: 115, ampDrive: 1.0, tubeWarmth: 25, compThresh: -14.0, compRatio: 2.0, compMakeup: 1.0 },
-    { name: "De-Mud & Boxiness Cut", tag: "MIXING", badge: "CLEAN MIX", desc: "Membersihkan penumpukan frekuensi 200-400Hz agar instrumen terpisah jelas", gains: [1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 0, -1.5, -3.0, -4.0, -4.5, -4.0, -3.0, -1.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0], clarity: 38, bass: 15, width: 112, ampDrive: 1.0, tubeWarmth: 18, compThresh: -14.0, compRatio: 2.0, compMakeup: 0.5 },
-    { name: "Acoustic, Jazz & Orchestra", tag: "GENRE", badge: "AUDIOPHILE", desc: "Ruang panggung luas alami untuk petikan gitar, piano, dan instrumen akustik", gains: [1.5, 2.0, 2.0, 1.5, 1.0, 0.5, 0, 0, -0.5, -0.5, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5], clarity: 42, bass: 10, width: 125, ampDrive: 1.0, tubeWarmth: 30, compThresh: -13.0, compRatio: 1.5, compMakeup: 0.5 },
-    { name: "Dangdut Koplo & Kendang", tag: "GENRE", badge: "KOPLO LIVE", desc: "Ketukan kendang dut empuk di 63-100Hz dengan vokal & suling bening", gains: [3.5, 4.5, 5.5, 6.5, 6.0, 5.0, 3.5, 1.5, -1.0, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 45, bass: 65, width: 118, ampDrive: 2.0, tubeWarmth: 40, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
-    { name: "Modern Pop & Top 40", tag: "GENRE", badge: "RADIO HIT", desc: "Keseimbangan vokal depan, bass bulat, dan kilau simbal modern", gains: [3.0, 3.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 38, bass: 35, width: 115, ampDrive: 1.5, tubeWarmth: 25, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
-    { name: "Rock & Metal Arena", tag: "GENRE", badge: "HEAVY RIFF", desc: "Distorsi gitar elektrik padat, hentakan snare tajam, dan bass bertenaga", gains: [3.5, 4.0, 4.5, 4.0, 3.0, 2.0, 1.0, 0, -1.5, -2.5, -3.0, -2.5, -1.0, 0.5, 1.5, 2.5, 3.5, 4.0, 4.0, 3.5, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 44, bass: 45, width: 120, ampDrive: 2.0, tubeWarmth: 48, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
-    { name: "R&B & Neo Soul", tag: "GENRE", badge: "SILKY BASS", desc: "Sub-bass lembut melingkar dengan vokal R&B intim dan halus", gains: [5.0, 5.5, 5.0, 4.0, 3.0, 2.0, 1.0, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.5, 2.0, 2.5, 2.5, 3.0, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 32, bass: 55, width: 116, ampDrive: 1.5, tubeWarmth: 42, compThresh: -15.0, compRatio: 2.0, compMakeup: 1.0 },
-    { name: "Hip-Hop & 808 Trap", tag: "GENRE", badge: "808 BOOM", desc: "Dentuman 808 sub-bass panjang dengan hi-hat trap super renyah", gains: [6.5, 7.5, 7.0, 6.0, 4.5, 3.0, 1.5, 0, -1.5, -2.5, -2.5, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 5.5, 5.0, 4.5, 4.0, 3.0], clarity: 50, bass: 82, width: 120, ampDrive: 2.0, tubeWarmth: 38, compThresh: -16.0, compRatio: 3.0, compMakeup: 1.5 },
-    { name: "Lo-Fi Chill & Study", tag: "GENRE", badge: "VINYL COZY", desc: "Nuansa hangat piringan hitam vintage dengan high-end lembut tidak menusuk", gains: [2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0.5, 1.0, 1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0, -2.5, -3.0, -3.5, -4.0, -4.5, -5.0, -5.5, -6.0, -6.5, -7.0, -7.5, -8.0], clarity: 10, bass: 30, width: 112, ampDrive: 1.5, tubeWarmth: 55, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
-    { name: "K-Pop & Dance Idol", tag: "GENRE", badge: "CRISP POP", desc: "Produksi stereo lebar, vokal grup berkilau, dan synth bass presisi", gains: [4.5, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.5, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 48, bass: 45, width: 125, ampDrive: 1.5, tubeWarmth: 25, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
-    { name: "Reggae & Dub Sound", tag: "GENRE", badge: "DUB SUB", desc: "Bassline reggae bulat berat dengan ketukan ritem gitar skank jernih", gains: [6.0, 6.5, 6.5, 5.5, 4.5, 3.5, 2.0, 0.5, -1.0, -1.5, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.0, 2.5, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0], clarity: 30, bass: 75, width: 118, ampDrive: 2.0, tubeWarmth: 45, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
-    { name: "EDM Festival & Club Master", tag: "LIVE_BASS", badge: "CLUB PA", desc: "Dentuman sub-bass solid dan kilau synth tajam untuk musik elektronik", gains: [6.0, 6.5, 6.0, 5.5, 4.5, 3.5, 2.0, 0.5, -1.0, -2.0, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 4.5, 5.0, 5.0, 5.5, 5.0, 4.5, 4.0, 3.5], clarity: 48, bass: 65, width: 122, ampDrive: 2.0, tubeWarmth: 35, compThresh: -16.0, compRatio: 3.0, compMakeup: 1.5 },
-    { name: "Bas Jedug (Horeg Punch Pro)", tag: "LIVE_BASS", badge: "KICK PUNCH", desc: "Fokus tendangan kick 50-80Hz bertenaga tanpa membuat speaker pecah", gains: [4.5, 5.5, 6.5, 7.5, 8.0, 7.5, 6.0, 4.0, 1.5, -1.0, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 35, bass: 80, width: 115, ampDrive: 2.5, tubeWarmth: 45, compThresh: -17.0, compRatio: 3.0, compMakeup: 1.5 },
-    { name: "Bas Gler (Deep Sub 35Hz)", tag: "LIVE_BASS", badge: "SUB GLER", desc: "Getaran sub-bass dalam 25-45Hz lembut dan panjang dengan vokal tetap bening", gains: [7.5, 8.5, 9.0, 8.0, 6.5, 4.5, 2.5, 0.5, -1.0, -2.0, -2.0, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 40, bass: 90, width: 118, ampDrive: 2.5, tubeWarmth: 50, compThresh: -17.0, compRatio: 3.0, compMakeup: 1.5 },
-    { name: "AirPods & IEM Audiophile", tag: "DEVICE", badge: "EARPHONE", desc: "Kompensasi ruang akustik in-ear dengan panggung 3D luas & sub-bass rapi", gains: [4.0, 4.0, 3.5, 3.0, 2.0, 1.0, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 38, bass: 35, width: 128, ampDrive: 1.5, tubeWarmth: 32, compThresh: -15.0, compRatio: 2.0, compMakeup: 1.0 },
-    { name: "Car Audio & Subwoofer", tag: "DEVICE", badge: "CAR DSP", desc: "Mengatasi kebisingan kabin mobil dan resonansi pintu dengan bass terfokus", gains: [5.0, 5.5, 5.0, 4.0, 2.5, 1.0, -1.0, -2.5, -3.5, -3.0, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5], clarity: 45, bass: 55, width: 120, ampDrive: 2.0, tubeWarmth: 38, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
-    { name: "Cinema & Dolby Surround", tag: "DEVICE", badge: "MOVIE 3D", desc: "Dialog film super jelas di frekuensi tengah dengan efek ledakan sinematik", gains: [6.5, 7.0, 6.0, 4.5, 3.0, 1.5, 0, -1.0, -1.5, -1.0, 0, 0.5, 1.5, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 4.0, 3.5, 3.0, 2.5], clarity: 46, bass: 70, width: 138, ampDrive: 1.5, tubeWarmth: 35, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
-    { name: "Gaming Footsteps & FPS", tag: "DEVICE", badge: "PRO GAMER", desc: "Memangkas ledakan berlebih & menonjolkan arah langkah kaki musuh (2k-8kHz)", gains: [-4.0, -3.5, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, 0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.5, 5.5, 6.0, 6.5, 6.5, 6.0, 5.5, 5.0, 4.5, 4.0, 3.0, 2.0, 1.0, 0], clarity: 68, bass: 0, width: 135, ampDrive: 1.5, tubeWarmth: 15, compThresh: -16.0, compRatio: 3.0, compMakeup: 1.5 },
-    { name: "Auto-EQ: Sony WH-1000XM5", tag: "DEVICE", badge: "AUTO-EQ", desc: "Koreksi mid-bass berlebih & membuka kejernihan vokal/udara khas XM5", gains: [-1.5, -1.0, -0.5, -0.5, -1.0, -1.5, -2.0, -2.5, -3.0, -2.5, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5], clarity: 32, bass: 10, width: 112, ampDrive: 0.5, tubeWarmth: 15, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
-    { name: "Auto-EQ: Galaxy Buds2 Pro", tag: "DEVICE", badge: "AUTO-EQ", desc: "Menghaluskan puncak 8kHz & menyeimbangkan vokal agar natural", gains: [1.0, 1.0, 0.5, 0.5, 0, -0.5, -0.5, -0.5, 0, 0, 0, 0.5, 0.5, 0.5, 1.0, 1.0, 1.0, 0.5, 0, -0.5, -0.5, 0, 0.5, 0, -1.0, -2.0, -2.5, -1.5, 0, 0.5, 1.0], clarity: 15, bass: 12, width: 110, ampDrive: 0.5, tubeWarmth: 18, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
-    { name: "Auto-EQ: Moondrop Chu II", tag: "DEVICE", badge: "AUTO-EQ", desc: "Menambah body low-mid & meredam sibilance halus pada IEM metal", gains: [1.5, 1.5, 1.0, 0.5, 0, 0, 0, 0, 0.5, 1.0, 1.0, 0.5, 0, 0, 0, 0, 0, -0.5, -1.0, -1.5, -1.5, -1.0, -0.5, -1.0, -1.5, -2.0, -1.5, -0.5, 0.5, 1.0, 1.0], clarity: 18, bass: 20, width: 115, ampDrive: 0.5, tubeWarmth: 22, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
-    { name: "Auto-EQ: KZ ZSN Pro X", tag: "DEVICE", badge: "AUTO-EQ", desc: "Menjinakkan treble tajam V-shape KZ & menghangatkan vokal tengah", gains: [1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 1.0, 0, -1.0, -2.0, -2.5, -3.0, -3.5, -4.0, -3.5, -3.0, -2.0, -1.0, -0.5, 0], clarity: 5, bass: 10, width: 108, ampDrive: 0.5, tubeWarmth: 25, compThresh: -14.0, compRatio: 2.0, compMakeup: 0.5 },
-    { name: "Auto-EQ: JBL Tune / Live", tag: "DEVICE", badge: "AUTO-EQ", desc: "Merapikan bass berlebih & mengangkat kejernihan instrumen akustik", gains: [-1.0, -1.0, -1.5, -2.0, -2.0, -2.0, -1.5, -1.5, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 1.5, 1.5, 2.0, 2.0, 2.0, 2.5, 2.5, 2.0, 1.5, 1.5, 2.0, 2.0, 2.0, 1.5, 1.0, 0.5], clarity: 28, bass: 8, width: 114, ampDrive: 0.5, tubeWarmth: 18, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 }
-];
+function controlYoutubePlayPause() {
+    if (window.AndroidDSP && typeof window.AndroidDSP.youtubePlayPause === 'function') {
+        window.AndroidDSP.youtubePlayPause();
+    }
+}
 
-const state = {
-    dspEnabled: true,
-    limiterEnabled: true,
-    ampEnabled: false,
-    compEnabled: false,
-    isPlaying: false,
-    sourceMode: 'synth',
-    gains: new Array(31).fill(0),
-    masterEqGain: 0,
-    ampDriveDb: 0.0,
-    tubeWarmth: 25,
-    compThresholdDb: -14.0,
-    compRatio: 2.0,
-    compMakeupDb: 0.0,
-    clarity: 20,
-    bassBoost: 15,
-    stereoWidth: 100,
-    masterVolume: 0.85,
-    activePreset: "Flat (Reference)",
-    presetFilter: "ALL",
-    mixerChannelMode: "MUSIC",
-    vocalStyle: "POP",
-    micHpfEnabled: true,
-    isBatchUpdating: false,
-    themeKey: localStorage.getItem('fras_dsp_theme') || 'ocean',
-    dynamicColorEnabled: localStorage.getItem('fras_dsp_dynamic_color') === 'true',
-    customPrimary: localStorage.getItem('fras_custom_primary') || '#0A84FF',
-    customSecondary: localStorage.getItem('fras_custom_secondary') || '#5AC8FA',
-    customWallpaper: localStorage.getItem('fras_custom_wallpaper') || '',
-    wallpaperDim: parseInt(localStorage.getItem('fras_wallpaper_dim') || '68', 10),
-    customPresets: JSON.parse(localStorage.getItem('aura_dsp_custom_presets') || '[]')
+function controlYoutubeStop() {
+    if (window.AndroidDSP && typeof window.AndroidDSP.youtubeStop === 'function') {
+        window.AndroidDSP.youtubeStop();
+        showToast('YouTube Dihentikan');
+    }
+}
+
+window.onYtControlState = function(isPlaying) {
+    const icon = document.getElementById('ytQuickPlayPauseIcon');
+    if (icon) icon.className = isPlaying ? 'fa-solid fa-pause text-[10px]' : 'fa-solid fa-play text-[10px] ml-0.5';
+    showToast(isPlaying ? 'YouTube: Lanjut Putar' : 'YouTube: Dijeda');
 };
 
 const APP_THEMES = {
@@ -1608,6 +1568,75 @@ window.onUpdateDownloadProgress = function(percent) {
     if (progressPct) progressPct.textContent = `${pct}%`; if (progressBar) progressBar.style.width = `${pct}%`;
     if (pct >= 100) { updateCheckState = 'READY'; if (btn) { btn.disabled = false; btn.textContent = 'Pasang'; btn.className = 'spring-tap px-3.5 py-1.5 rounded-full text-[10px] font-bold bg-[#0A84FF] text-white shrink-0 cursor-pointer'; } }
 };
+
+const state = {
+    dspEnabled: true,
+    limiterEnabled: true,
+    isPlaying: false,
+    isBatchUpdating: false,
+    sourceMode: 'asset_ref',
+    masterVolume: 0.92,
+    masterEqGain: 0,
+    gains: new Array(31).fill(0),
+    clarity: 20,
+    bassBoost: 15,
+    stereoWidth: 100,
+    ampEnabled: false,
+    ampDriveDb: 0,
+    tubeWarmth: 25,
+    compEnabled: false,
+    compThresholdDb: -14,
+    compRatio: 2.0,
+    compMakeupDb: 0,
+    activePreset: 'Flat (Reference)',
+    presetFilter: 'ALL',
+    customPresets: (() => {
+        try { return JSON.parse(localStorage.getItem('aura_dsp_custom_presets') || '[]'); }
+        catch (_) { return []; }
+    })(),
+    themeKey: localStorage.getItem('fras_dsp_theme') || 'ocean',
+    dynamicColorEnabled: localStorage.getItem('fras_dsp_dynamic_color') === 'true',
+    customPrimary: '#0A84FF',
+    customSecondary: '#5AC8FA',
+    customWallpaper: localStorage.getItem('fras_custom_wallpaper') || '',
+    wallpaperDim: 68,
+    mixerChannelMode: 'MUSIC',
+    vocalStyle: 'POP',
+    micHpfEnabled: true,
+    externalPlaybackActive: false
+};
+
+const BUILTIN_PRESETS = [
+    { name: "Flat (Reference)", tag: "MASTERING", badge: "STUDIO REF", desc: "Respon linear 0.0 dB akurat untuk monitoring referensi", gains: new Array(31).fill(0), clarity: 0, bass: 0, width: 100, ampDrive: 0.0, tubeWarmth: 0, compThresh: -12.0, compRatio: 1.5, compMakeup: 0.0 },
+    { name: "Harman Target 2024", tag: "MASTERING", badge: "HARMAN PRO", desc: "Kurva akustik standar industri dengan sub-bass hangat & vokal jernih", gains: [4.5, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, 0, -0.5, -0.5, 0, 0, 0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0], clarity: 25, bass: 20, width: 105, ampDrive: 1.0, tubeWarmth: 22, compThresh: -14.0, compRatio: 2.0, compMakeup: 0.5 },
+    { name: "Abbey Road Analog Master", tag: "MASTERING", badge: "TAPE WARM", desc: "Saturasi hangat konsol analog klasik dengan high-end halus", gains: [2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 1.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.0, 0], clarity: 30, bass: 25, width: 112, ampDrive: 1.5, tubeWarmth: 42, compThresh: -15.0, compRatio: 2.0, compMakeup: 0.5 },
+    { name: "Baxandall Air & Sub Master", tag: "MASTERING", badge: "HI-FI AIR", desc: "Kemiringan halus frekuensi rendah & udara ultra-tinggi 16kHz", gains: [3.5, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.0, 4.5], clarity: 40, bass: 20, width: 115, ampDrive: 1.0, tubeWarmth: 20, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
+    { name: "Loudness Streaming (-14 LUFS)", tag: "MASTERING", badge: "STREAMING", desc: "Optimasi kontur V-curve seimbang untuk pemutaran volume rendah-sedang", gains: [5.0, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.0, -1.5, -1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 3.0, 3.0, 3.5, 3.5, 4.0, 4.0, 4.5, 4.0, 3.5, 3.0, 2.5], clarity: 35, bass: 30, width: 110, ampDrive: 1.5, tubeWarmth: 28, compThresh: -15.0, compRatio: 2.0, compMakeup: 1.0 },
+    { name: "SSL Bus Glue & Punch", tag: "MIXING", badge: "MIX BUS", desc: "Menyatukan kick, snare, dan vokal dengan artikulasi mid-punch", gains: [1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.0, 0, -1.0, -1.5, -1.5, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.5, 2.5, 3.0, 3.0, 2.5, 2.0, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5], clarity: 32, bass: 25, width: 108, ampDrive: 1.5, tubeWarmth: 32, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
+    { name: "Studio Vocal Presence", tag: "MIXING", badge: "VOCAL PRO", desc: "Mempertegas kejernihan suara penyanyi & mengurangi frekuensi mendem", gains: [-3.0, -2.5, -2.0, -1.0, 0, 0, 0, -0.5, -1.5, -2.0, -2.5, -2.0, -1.0, 0, 1.0, 2.0, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5], clarity: 55, bass: 10, width: 115, ampDrive: 1.0, tubeWarmth: 25, compThresh: -14.0, compRatio: 2.0, compMakeup: 1.0 },
+    { name: "De-Mud & Boxiness Cut", tag: "MIXING", badge: "CLEAN MIX", desc: "Membersihkan penumpukan frekuensi 200-400Hz agar instrumen terpisah jelas", gains: [1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 0, -1.5, -3.0, -4.0, -4.5, -4.0, -3.0, -1.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0], clarity: 38, bass: 15, width: 112, ampDrive: 1.0, tubeWarmth: 18, compThresh: -14.0, compRatio: 2.0, compMakeup: 0.5 },
+    { name: "Acoustic, Jazz & Orchestra", tag: "GENRE", badge: "AUDIOPHILE", desc: "Ruang panggung luas alami untuk petikan gitar, piano, dan instrumen akustik", gains: [1.5, 2.0, 2.0, 1.5, 1.0, 0.5, 0, 0, -0.5, -0.5, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5], clarity: 42, bass: 10, width: 125, ampDrive: 1.0, tubeWarmth: 30, compThresh: -13.0, compRatio: 1.5, compMakeup: 0.5 },
+    { name: "Dangdut Koplo & Kendang", tag: "GENRE", badge: "KOPLO LIVE", desc: "Ketukan kendang dut empuk di 63-100Hz dengan vokal & suling bening", gains: [3.5, 4.5, 5.5, 6.5, 6.0, 5.0, 3.5, 1.5, -1.0, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 45, bass: 65, width: 118, ampDrive: 2.0, tubeWarmth: 40, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
+    { name: "Modern Pop & Top 40", tag: "GENRE", badge: "RADIO HIT", desc: "Keseimbangan vokal depan, bass bulat, dan kilau simbal modern", gains: [3.0, 3.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 38, bass: 35, width: 115, ampDrive: 1.5, tubeWarmth: 25, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
+    { name: "Rock & Metal Arena", tag: "GENRE", badge: "HEAVY RIFF", desc: "Distorsi gitar elektrik padat, hentakan snare tajam, dan bass bertenaga", gains: [3.5, 4.0, 4.5, 4.0, 3.0, 2.0, 1.0, 0, -1.5, -2.5, -3.0, -2.5, -1.0, 0.5, 1.5, 2.5, 3.5, 4.0, 4.0, 3.5, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 44, bass: 45, width: 120, ampDrive: 2.0, tubeWarmth: 48, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
+    { name: "R&B & Neo Soul", tag: "GENRE", badge: "SILKY BASS", desc: "Sub-bass lembut melingkar dengan vokal R&B intim dan halus", gains: [5.0, 5.5, 5.0, 4.0, 3.0, 2.0, 1.0, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.5, 2.0, 2.5, 2.5, 3.0, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 32, bass: 55, width: 116, ampDrive: 1.5, tubeWarmth: 42, compThresh: -15.0, compRatio: 2.0, compMakeup: 1.0 },
+    { name: "Hip-Hop & 808 Trap", tag: "GENRE", badge: "808 BOOM", desc: "Dentuman 808 sub-bass panjang dengan hi-hat trap super renyah", gains: [6.5, 7.5, 7.0, 6.0, 4.5, 3.0, 1.5, 0, -1.5, -2.5, -2.5, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 5.5, 5.0, 4.5, 4.0, 3.0], clarity: 50, bass: 82, width: 120, ampDrive: 2.0, tubeWarmth: 38, compThresh: -16.0, compRatio: 3.0, compMakeup: 1.5 },
+    { name: "Lo-Fi Chill & Study", tag: "GENRE", badge: "VINYL COZY", desc: "Nuansa hangat piringan hitam vintage dengan high-end lembut tidak menusuk", gains: [2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0.5, 1.0, 1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0, -2.5, -3.0, -3.5, -4.0, -4.5, -5.0, -5.5, -6.0, -6.5, -7.0, -7.5, -8.0], clarity: 10, bass: 30, width: 112, ampDrive: 1.5, tubeWarmth: 55, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
+    { name: "K-Pop & Dance Idol", tag: "GENRE", badge: "CRISP POP", desc: "Produksi stereo lebar, vokal grup berkilau, dan synth bass presisi", gains: [4.5, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.5, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 48, bass: 45, width: 125, ampDrive: 1.5, tubeWarmth: 25, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
+    { name: "Reggae & Dub Sound", tag: "GENRE", badge: "DUB SUB", desc: "Bassline reggae bulat berat dengan ketukan ritem gitar skank jernih", gains: [6.0, 6.5, 6.5, 5.5, 4.5, 3.5, 2.0, 0.5, -1.0, -1.5, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.0, 2.5, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0], clarity: 30, bass: 75, width: 118, ampDrive: 2.0, tubeWarmth: 45, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
+    { name: "EDM Festival & Club Master", tag: "LIVE_BASS", badge: "CLUB PA", desc: "Dentuman sub-bass solid dan kilau synth tajam untuk musik elektronik", gains: [6.0, 6.5, 6.0, 5.5, 4.5, 3.5, 2.0, 0.5, -1.0, -2.0, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 4.5, 5.0, 5.0, 5.5, 5.0, 4.5, 4.0, 3.5], clarity: 48, bass: 65, width: 122, ampDrive: 2.0, tubeWarmth: 35, compThresh: -16.0, compRatio: 3.0, compMakeup: 1.5 },
+    { name: "Bas Jedug (Horeg Punch Pro)", tag: "LIVE_BASS", badge: "KICK PUNCH", desc: "Fokus tendangan kick 50-80Hz bertenaga tanpa membuat speaker pecah", gains: [4.5, 5.5, 6.5, 7.5, 8.0, 7.5, 6.0, 4.0, 1.5, -1.0, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 35, bass: 80, width: 115, ampDrive: 2.5, tubeWarmth: 45, compThresh: -17.0, compRatio: 3.0, compMakeup: 1.5 },
+    { name: "Bas Gler (Deep Sub 35Hz)", tag: "LIVE_BASS", badge: "SUB GLER", desc: "Getaran sub-bass dalam 25-45Hz lembut dan panjang dengan vokal tetap bening", gains: [7.5, 8.5, 9.0, 8.0, 6.5, 4.5, 2.5, 0.5, -1.0, -2.0, -2.0, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 40, bass: 90, width: 118, ampDrive: 2.5, tubeWarmth: 50, compThresh: -17.0, compRatio: 3.0, compMakeup: 1.5 },
+    { name: "AirPods & IEM Audiophile", tag: "DEVICE", badge: "EARPHONE", desc: "Kompensasi ruang akustik in-ear dengan panggung 3D luas & sub-bass rapi", gains: [4.0, 4.0, 3.5, 3.0, 2.0, 1.0, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 38, bass: 35, width: 128, ampDrive: 1.5, tubeWarmth: 32, compThresh: -15.0, compRatio: 2.0, compMakeup: 1.0 },
+    { name: "Car Audio & Subwoofer", tag: "DEVICE", badge: "CAR DSP", desc: "Mengatasi kebisingan kabin mobil dan resonansi pintu dengan bass terfokus", gains: [5.0, 5.5, 5.0, 4.0, 2.5, 1.0, -1.0, -2.5, -3.5, -3.0, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5], clarity: 45, bass: 55, width: 120, ampDrive: 2.0, tubeWarmth: 38, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
+    { name: "Cinema & Dolby Surround", tag: "DEVICE", badge: "MOVIE 3D", desc: "Dialog film super jelas di frekuensi tengah dengan efek ledakan sinematik", gains: [6.5, 7.0, 6.0, 4.5, 3.0, 1.5, 0, -1.0, -1.5, -1.0, 0, 0.5, 1.5, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 4.0, 3.5, 3.0, 2.5], clarity: 46, bass: 70, width: 138, ampDrive: 1.5, tubeWarmth: 35, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
+    { name: "Gaming Footsteps & FPS", tag: "DEVICE", badge: "PRO GAMER", desc: "Memangkas ledakan berlebih & menonjolkan arah langkah kaki musuh (2k-8kHz)", gains: [-4.0, -3.5, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, 0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.5, 5.5, 6.0, 6.5, 6.5, 6.0, 5.5, 5.0, 4.5, 4.0, 3.0, 2.0, 1.0, 0], clarity: 68, bass: 0, width: 135, ampDrive: 1.5, tubeWarmth: 15, compThresh: -16.0, compRatio: 3.0, compMakeup: 1.5 },
+    { name: "Auto-EQ: Sony WH-1000XM5", tag: "DEVICE", badge: "AUTO-EQ", desc: "Koreksi mid-bass berlebih & membuka kejernihan vokal/udara khas XM5", gains: [-1.5, -1.0, -0.5, -0.5, -1.0, -1.5, -2.0, -2.5, -3.0, -2.5, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5], clarity: 32, bass: 10, width: 112, ampDrive: 0.5, tubeWarmth: 15, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
+    { name: "Auto-EQ: Galaxy Buds2 Pro", tag: "DEVICE", badge: "AUTO-EQ", desc: "Menghaluskan puncak 8kHz & menyeimbangkan vokal agar natural", gains: [1.0, 1.0, 0.5, 0.5, 0, -0.5, -0.5, -0.5, 0, 0, 0, 0.5, 0.5, 0.5, 1.0, 1.0, 1.0, 0.5, 0, -0.5, -0.5, 0, 0.5, 0, -1.0, -2.0, -2.5, -1.5, 0, 0.5, 1.0], clarity: 15, bass: 12, width: 110, ampDrive: 0.5, tubeWarmth: 18, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
+    { name: "Auto-EQ: Moondrop Chu II", tag: "DEVICE", badge: "AUTO-EQ", desc: "Menambah body low-mid & meredam sibilance halus pada IEM metal", gains: [1.5, 1.5, 1.0, 0.5, 0, 0, 0, 0, 0.5, 1.0, 1.0, 0.5, 0, 0, 0, 0, 0, -0.5, -1.0, -1.5, -1.5, -1.0, -0.5, -1.0, -1.5, -2.0, -1.5, -0.5, 0.5, 1.0, 1.0], clarity: 18, bass: 20, width: 115, ampDrive: 0.5, tubeWarmth: 22, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
+    { name: "Auto-EQ: KZ ZSN Pro X", tag: "DEVICE", badge: "AUTO-EQ", desc: "Menjinakkan treble tajam V-shape KZ & menghangatkan vokal tengah", gains: [1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 1.0, 0, -1.0, -2.0, -2.5, -3.0, -3.5, -4.0, -3.5, -3.0, -2.0, -1.0, -0.5, 0], clarity: 5, bass: 10, width: 108, ampDrive: 0.5, tubeWarmth: 25, compThresh: -14.0, compRatio: 2.0, compMakeup: 0.5 },
+    { name: "Auto-EQ: JBL Tune / Live", tag: "DEVICE", badge: "AUTO-EQ", desc: "Merapikan bass berlebih & mengangkat kejernihan instrumen akustik", gains: [-1.0, -1.0, -1.5, -2.0, -2.0, -2.0, -1.5, -1.5, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 1.5, 1.5, 2.0, 2.0, 2.0, 2.5, 2.5, 2.0, 1.5, 1.5, 2.0, 2.0, 2.0, 1.5, 1.0, 0.5], clarity: 28, bass: 8, width: 114, ampDrive: 0.5, tubeWarmth: 18, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 }
+];
 
 let activeThemeColors = APP_THEMES[state.themeKey] || APP_THEMES.ocean;
 let audioCtx = null, sourceGainNode = null, ampDriveNode = null, tubeShaperNode = null, masterEqPreampNode = null;
@@ -1779,15 +1808,30 @@ function switchToReferenceLoop() {
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     stopReferenceSynthLoop();
     if (!fileAudioEl) {
-        fileAudioEl = new Audio(); fileAudioEl.crossOrigin = 'anonymous';
-        fileMediaSource = audioCtx.createMediaElementSource(fileAudioEl); fileMediaSource.connect(sourceGainNode);
-        fileAudioEl.addEventListener('ended', () => { if (state.sourceMode === 'asset_ref') { fileAudioEl.currentTime = 0; fileAudioEl.play(); } else pauseAudio(); });
+        fileAudioEl = new Audio();
+        fileAudioEl.crossOrigin = 'anonymous';
+        fileMediaSource = audioCtx.createMediaElementSource(fileAudioEl);
+        fileMediaSource.connect(sourceGainNode);
+        fileAudioEl.addEventListener('ended', () => {
+            if (state.sourceMode === 'asset_ref') {
+                fileAudioEl.currentTime = 0;
+                fileAudioEl.play();
+            } else {
+                pauseAudio();
+            }
+        });
     }
     fileAudioEl.src = 'https://fras31eq.studio.app/audio.mp3';
-    state.sourceMode = 'asset_ref'; state.isPlaying = true;
-    const icon = document.getElementById('playPauseIcon'); if (icon) icon.className = 'fa-solid fa-pause text-xs';
-    fileAudioEl.play().then(() => { startPlaybackProgressTimer(); showToast('Memutar: audio.mp3 (Assets)'); }).catch(() => {
-        state.sourceMode = 'synth'; startReferenceSynthLoop(); startPlaybackProgressTimer(); showToast('Reference: Hi-Fi 3D Stereo Surround');
+    state.sourceMode = 'asset_ref';
+    state.isPlaying = true;
+    const icon = document.getElementById('playPauseIcon');
+    if (icon) icon.className = 'fa-solid fa-pause text-xs';
+    fileAudioEl.play().then(() => {
+        startPlaybackProgressTimer();
+        showToast('Memutar: assets/audio.mp3');
+    }).catch(() => {
+        showToast('Pastikan file audio.mp3 ada di folder app/src/main/assets/');
+        pauseAudio();
     });
 }
 
@@ -2242,26 +2286,31 @@ function updatePhysicalMixerGuide(fromLiveAudio = false) {
     let gainDb, highDb, midDb, lowDb, auxPct, repeatPct, fxPct, volDb;
 
     if (state.mixerChannelMode === 'VOCAL') {
-        const hpfCut = state.micHpfEnabled ? -2.5 : 0;
+        // Anti-Clash Carve: Kompensasi otomatis agar vokal tidak bertabrakan dengan channel musik
+        const hpfCut = state.micHpfEnabled ? -3.0 : -1.0;
+        const lowClashCut = -Math.max(0, lowAvg * 0.45);    // Jika bass musik tebal, LOW mic diturunkan
+        const midClashPocket = midAvg > 1.5 ? -midAvg * 0.35 : Math.abs(midAvg) * 0.45; // Isi ruang kosong mid musik
+        const highAirPocket = highAvg > 2.0 ? -highAvg * 0.25 : 2.2; // Hindari tabrakan simbal/treble
+
         if (state.vocalStyle === 'DANGDUT') {
-            gainDb = Math.max(-12, Math.min(12, 3.0 + liveMidShift * 0.25));
-            highDb = Math.max(-12, Math.min(12, highAvg * 0.4 + 2.5 + (state.clarity / 100) * 1.5 + liveHighShift * 0.5));
-            midDb = Math.max(-12, Math.min(12, midAvg * 0.4 + 1.5 + liveMidShift * 0.5));
-            lowDb = Math.max(-12, Math.min(12, lowAvg * 0.25 + hpfCut - 1.5 + liveLowShift * 0.3));
-            auxPct = 55; repeatPct = 42; fxPct = 68; volDb = 1.5;
+            gainDb = Math.max(-12, Math.min(12, 3.0 + liveMidShift * 0.2));
+            highDb = Math.max(-12, Math.min(12, highAirPocket + 1.8 + (state.clarity / 100) * 1.2 + liveHighShift * 0.35));
+            midDb = Math.max(-12, Math.min(12, midClashPocket + 1.2 + liveMidShift * 0.35));
+            lowDb = Math.max(-12, Math.min(12, hpfCut + lowClashCut - 1.5 + liveLowShift * 0.2));
+            auxPct = 55; repeatPct = 42; fxPct = 65; volDb = 1.5;
         } else if (state.vocalStyle === 'ROCK') {
-            gainDb = Math.max(-12, Math.min(12, 4.0 + liveMidShift * 0.25));
-            highDb = Math.max(-12, Math.min(12, highAvg * 0.4 + 3.0 + (state.clarity / 100) * 2.0 + liveHighShift * 0.5));
-            midDb = Math.max(-12, Math.min(12, midAvg * 0.4 + 2.5 + liveMidShift * 0.5));
-            lowDb = Math.max(-12, Math.min(12, lowAvg * 0.2 + hpfCut - 2.0 + liveLowShift * 0.3));
-            auxPct = 40; repeatPct = 28; fxPct = 52; volDb = 2.0;
+            gainDb = Math.max(-12, Math.min(12, 4.0 + liveMidShift * 0.2));
+            highDb = Math.max(-12, Math.min(12, highAirPocket + 2.2 + (state.clarity / 100) * 1.5 + liveHighShift * 0.35));
+            midDb = Math.max(-12, Math.min(12, midClashPocket + 2.0 + liveMidShift * 0.35));
+            lowDb = Math.max(-12, Math.min(12, hpfCut + lowClashCut - 2.0 + liveLowShift * 0.2));
+            auxPct = 40; repeatPct = 28; fxPct = 50; volDb = 2.0;
         } else {
-            // POP default
-            gainDb = Math.max(-12, Math.min(12, 2.0 + liveMidShift * 0.25));
-            highDb = Math.max(-12, Math.min(12, highAvg * 0.4 + 2.0 + (state.clarity / 100) * 1.5 + liveHighShift * 0.5));
-            midDb = Math.max(-12, Math.min(12, midAvg * 0.35 + 1.0 + liveMidShift * 0.5));
-            lowDb = Math.max(-12, Math.min(12, lowAvg * 0.2 + hpfCut - 1.0 + liveLowShift * 0.3));
-            auxPct = 48; repeatPct = 35; fxPct = 58; volDb = 1.0;
+            // POP default (Balance anti-masking)
+            gainDb = Math.max(-12, Math.min(12, 2.0 + liveMidShift * 0.2));
+            highDb = Math.max(-12, Math.min(12, highAirPocket + 1.4 + (state.clarity / 100) * 1.2 + liveHighShift * 0.35));
+            midDb = Math.max(-12, Math.min(12, midClashPocket + 0.8 + liveMidShift * 0.35));
+            lowDb = Math.max(-12, Math.min(12, hpfCut + lowClashCut - 1.0 + liveLowShift * 0.2));
+            auxPct = 48; repeatPct = 35; fxPct = 55; volDb = 1.0;
         }
     } else {
         // MUSIC mode
@@ -2338,17 +2387,12 @@ function setupRtaCanvas() {
 
             const barW = Math.max(1.5, (w - 63 * 2) / 64);
             ctx.fillStyle = cachedRtaGradient;
-            const shouldAnimateRta = state.isPlaying || state.externalPlaybackActive;
             for (let i = 0; i < 64; i++) {
-                let target = 0.03;
+                let target = 0.02;
                 if (hasNativeSignal) {
-                    target = Math.max(0.03, Math.min(1, nativeFftBins[i]));
+                    target = Math.max(0.02, Math.min(1, nativeFftBins[i]));
                 } else if (hasWebFft && hasWebSignal) {
-                    target = Math.max(0.03, webFftArray[logBinIndices[i]] / 255);
-                } else if (shouldAnimateRta) {
-                    const wave = Math.sin(now * 0.0045 + i * 0.28) * 0.25 + Math.cos(now * 0.0075 - i * 0.14) * 0.18;
-                    const bassTilt = Math.max(0.12, 1 - (i / 64) * 0.58);
-                    target = Math.max(0.06, Math.min(0.95, (0.38 + wave) * bassTilt));
+                    target = Math.max(0.02, webFftArray[logBinIndices[i]] / 255);
                 }
                 const val = smoothedRtaBins[i] + (target - smoothedRtaBins[i]) * 0.24;
                 smoothedRtaBins[i] = val;
@@ -2365,7 +2409,7 @@ function setupRtaCanvas() {
                 liveMixerEnergy.low = lowE / 16;
                 liveMixerEnergy.mid = midE / 24;
                 liveMixerEnergy.high = highE / 24;
-                liveMixerEnergy.active = shouldAnimateRta || hasNativeSignal || (hasWebFft && hasWebSignal);
+                liveMixerEnergy.active = hasNativeSignal || (hasWebFft && hasWebSignal);
                 updatePhysicalMixerGuide(true);
             }
 
