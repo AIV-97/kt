@@ -627,23 +627,6 @@ class MainActivity : AppCompatActivity() {
         fun youtubeStop() {
             executeYoutubeStop()
         }
-                    }
-                }
-            }
-        }
-
-        @JavascriptInterface
-        fun youtubeStop() {
-            runOnUiThread {
-                if (::youtubeWebView.isInitialized && isYoutubeLoaded) {
-                    youtubeWebView.evaluateJavascript(
-                        "(function(){var v=document.querySelector('video');if(v){v.pause();v.currentTime=0;}})();",
-                        null
-                    )
-                    webView.evaluateJavascript("if(window.onYtControlState){window.onYtControlState(false);}", null)
-                }
-            }
-        }
 
         @JavascriptInterface
         fun isNativeCxxLoaded(): Boolean {
