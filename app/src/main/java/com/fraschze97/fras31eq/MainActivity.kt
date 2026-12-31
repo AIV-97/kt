@@ -43,6 +43,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -60,6 +61,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var youtubeOverlay: LinearLayout
     private lateinit var youtubeWebView: WebView
+    private lateinit var fullscreenContainer: FrameLayout
+    private var customVideoView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var isYoutubeLoaded = false
 
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
@@ -186,7 +190,9 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (::youtubeOverlay.isInitialized && youtubeOverlay.visibility == View.VISIBLE) {
+                if (customVideoView != null) {
+                    hideYoutubeFullscreen()
+                } else if (::youtubeOverlay.isInitialized && youtubeOverlay.visibility == View.VISIBLE) {
                     if (youtubeWebView.canGoBack()) {
                         youtubeWebView.goBack()
                     } else {
@@ -361,10 +367,49 @@ class MainActivity : AppCompatActivity() {
                     override fun onPermissionRequest(request: PermissionRequest?) {
                         runOnUiThread { request?.grant(request.resources) }
                     }
+
+                    override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                        if (view == null) return
+                        if (customVideoView != null) {
+                            callback?.onCustomViewHidden()
+                            return
+                        }
+                        customVideoView = view
+                        customViewCallback = callback
+                        fullscreenContainer.addView(
+                            view,
+                            FrameLayout.LayoutParams(
+                                FrameLayout.LayoutParams.MATCH_PARENT,
+                                FrameLayout.LayoutParams.MATCH_PARENT
+                            )
+                        )
+                        fullscreenContainer.visibility = View.VISIBLE
+                        youtubeOverlay.visibility = View.GONE
+                        WindowInsetsControllerCompat(window, fullscreenContainer).let { controller ->
+                            controller.hide(WindowInsetsCompat.Type.systemBars())
+                            controller.systemBarsBehavior =
+                                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                        }
+                    }
+
+                    override fun onHideCustomView() {
+                        hideYoutubeFullscreen()
+                    }
                 }
             }
             youtubeOverlay.addView(youtubeWebView)
             rootContainer.addView(youtubeOverlay)
+
+            // 3. Container Fullscreen Video YouTube (Immersive Landscape/Portrait)
+            fullscreenContainer = FrameLayout(this).apply {
+                setBackgroundColor(Color.BLACK)
+                visibility = View.GONE
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            }
+            rootContainer.addView(fullscreenContainer)
 
             setContentView(rootContainer)
 
@@ -507,16 +552,16 @@ class MainActivity : AppCompatActivity() {
             }
 
             requestAppPermissions()
-            startAndBindDspServiceSafely()
-
-            val ytFilter = IntentFilter(FrasDspService.ACTION_YT_REMOTE_CMD)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(ytRemoteCmdReceiver, ytFilter, Context.RECEIVER_NOT_EXPORTED)
-            } else {
-                registerReceiver(ytRemoteCmdReceiver, ytFilter)
-            }
-        } catch (e: Exception) {
-            Toast.makeText(this, "Error init: ${e.message}", Toast.LENGTH_LONG).show()
+    private fun hideYoutubeFullscreen() {
+        runOnUiThread {
+            if (customVideoView == null) return@runOnUiThread
+            fullscreenContainer.removeView(customVideoView)
+            fullscreenContainer.visibility = View.GONE
+            customVideoView = null
+            customViewCallback?.onCustomViewHidden()
+            customViewCallback = null
+            youtubeOverlay.visibility = View.VISIBLE
+            WindowInsetsControllerCompat(window, fullscreenContainer).show(WindowInsetsCompat.Type.systemBars())
         }
     }
 
