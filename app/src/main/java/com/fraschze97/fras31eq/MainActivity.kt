@@ -551,7 +551,20 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            val filter = IntentFilter(FrasDspService.ACTION_YT_REMOTE_CMD)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(ytRemoteCmdReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(ytRemoteCmdReceiver, filter)
+            }
+
             requestAppPermissions()
+            startAndBindDspServiceSafely()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Gagal memuat tampilan: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun hideYoutubeFullscreen() {
         runOnUiThread {
             if (customVideoView == null) return@runOnUiThread
