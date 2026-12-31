@@ -2215,47 +2215,63 @@ function avgBandRange(startIdx, endIdx) {
     return cnt > 0 ? sum / cnt : 0;
 }
 
-function updatePhysicalMixerGuide() {
+const liveMixerEnergy = { low: 0, mid: 0, high: 0, active: false };
+let lastMixerAutoUpdate = 0;
+
+function updatePhysicalMixerGuide(fromLiveAudio = false) {
     const ref = document.getElementById('mixerPresetRefName');
     if (ref) ref.textContent = state.activePreset || 'Flat (Reference)';
+
+    const badge = document.getElementById('mixerTrackingBadge');
+    const isLive = fromLiveAudio && liveMixerEnergy.active;
+    if (badge) {
+        badge.textContent = isLive ? 'LIVE TRACKING' : 'PRESET REF';
+        badge.className = isLive
+            ? 'text-[9px] font-mono-tech font-bold px-2.5 py-1 rounded-full bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0'
+            : 'text-[9px] font-mono-tech font-bold px-2.5 py-1 rounded-full bg-white/10 text-[#FFD60A] border border-white/15 shrink-0';
+    }
 
     const lowAvg = avgBandRange(0, 7);    // 20Hz - 100Hz
     const midAvg = avgBandRange(10, 19);  // 200Hz - 1.6kHz
     const highAvg = avgBandRange(22, 30); // 3.15kHz - 20kHz
+
+    const liveLowShift = isLive ? (liveMixerEnergy.low - 0.35) * 8.0 : 0;
+    const liveMidShift = isLive ? (liveMixerEnergy.mid - 0.30) * 7.0 : 0;
+    const liveHighShift = isLive ? (liveMixerEnergy.high - 0.25) * 8.0 : 0;
 
     let gainDb, highDb, midDb, lowDb, auxPct, repeatPct, fxPct, volDb;
 
     if (state.mixerChannelMode === 'VOCAL') {
         const hpfCut = state.micHpfEnabled ? -2.5 : 0;
         if (state.vocalStyle === 'DANGDUT') {
-            gainDb = 3.0;
-            highDb = Math.max(-12, Math.min(12, highAvg * 0.4 + 2.5 + (state.clarity / 100) * 1.5));
-            midDb = Math.max(-12, Math.min(12, midAvg * 0.4 + 1.5));
-            lowDb = Math.max(-12, Math.min(12, lowAvg * 0.25 + hpfCut - 1.5));
+            gainDb = Math.max(-12, Math.min(12, 3.0 + liveMidShift * 0.25));
+            highDb = Math.max(-12, Math.min(12, highAvg * 0.4 + 2.5 + (state.clarity / 100) * 1.5 + liveHighShift * 0.5));
+            midDb = Math.max(-12, Math.min(12, midAvg * 0.4 + 1.5 + liveMidShift * 0.5));
+            lowDb = Math.max(-12, Math.min(12, lowAvg * 0.25 + hpfCut - 1.5 + liveLowShift * 0.3));
             auxPct = 55; repeatPct = 42; fxPct = 68; volDb = 1.5;
         } else if (state.vocalStyle === 'ROCK') {
-            gainDb = 4.0;
-            highDb = Math.max(-12, Math.min(12, highAvg * 0.4 + 3.0 + (state.clarity / 100) * 2.0));
-            midDb = Math.max(-12, Math.min(12, midAvg * 0.4 + 2.5));
-            lowDb = Math.max(-12, Math.min(12, lowAvg * 0.2 + hpfCut - 2.0));
+            gainDb = Math.max(-12, Math.min(12, 4.0 + liveMidShift * 0.25));
+            highDb = Math.max(-12, Math.min(12, highAvg * 0.4 + 3.0 + (state.clarity / 100) * 2.0 + liveHighShift * 0.5));
+            midDb = Math.max(-12, Math.min(12, midAvg * 0.4 + 2.5 + liveMidShift * 0.5));
+            lowDb = Math.max(-12, Math.min(12, lowAvg * 0.2 + hpfCut - 2.0 + liveLowShift * 0.3));
             auxPct = 40; repeatPct = 28; fxPct = 52; volDb = 2.0;
         } else {
             // POP default
-            gainDb = 2.0;
-            highDb = Math.max(-12, Math.min(12, highAvg * 0.4 + 2.0 + (state.clarity / 100) * 1.5));
-            midDb = Math.max(-12, Math.min(12, midAvg * 0.35 + 1.0));
-            lowDb = Math.max(-12, Math.min(12, lowAvg * 0.2 + hpfCut - 1.0));
+            gainDb = Math.max(-12, Math.min(12, 2.0 + liveMidShift * 0.25));
+            highDb = Math.max(-12, Math.min(12, highAvg * 0.4 + 2.0 + (state.clarity / 100) * 1.5 + liveHighShift * 0.5));
+            midDb = Math.max(-12, Math.min(12, midAvg * 0.35 + 1.0 + liveMidShift * 0.5));
+            lowDb = Math.max(-12, Math.min(12, lowAvg * 0.2 + hpfCut - 1.0 + liveLowShift * 0.3));
             auxPct = 48; repeatPct = 35; fxPct = 58; volDb = 1.0;
         }
     } else {
         // MUSIC mode
-        gainDb = Math.max(-12, Math.min(12, state.masterEqGain + (state.ampEnabled ? state.ampDriveDb * 0.5 : 0)));
-        highDb = Math.max(-12, Math.min(12, highAvg + (state.clarity / 100) * 2.5));
-        midDb = Math.max(-12, Math.min(12, midAvg));
-        lowDb = Math.max(-12, Math.min(12, lowAvg + (state.bassBoost / 100) * 3.0));
+        gainDb = Math.max(-12, Math.min(12, state.masterEqGain + (state.ampEnabled ? state.ampDriveDb * 0.5 : 0) + (isLive ? (liveMixerEnergy.low - 0.3) * 3.0 : 0)));
+        highDb = Math.max(-12, Math.min(12, highAvg + (state.clarity / 100) * 2.5 + liveHighShift));
+        midDb = Math.max(-12, Math.min(12, midAvg + liveMidShift));
+        lowDb = Math.max(-12, Math.min(12, lowAvg + (state.bassBoost / 100) * 3.0 + liveLowShift));
         auxPct = Math.max(0, Math.min(100, Math.round(35 + (state.stereoWidth - 100) * 0.45)));
         repeatPct = Math.max(0, Math.min(100, Math.round(25 + (state.stereoWidth - 100) * 0.2)));
-        fxPct = Math.max(0, Math.min(100, Math.round(40 + state.clarity * 0.3 + state.bassBoost * 0.2)));
+        fxPct = Math.max(0, Math.min(100, Math.round(40 + state.clarity * 0.3 + state.bassBoost * 0.2 + (isLive ? liveMixerEnergy.high * 15 : 0))));
         volDb = Math.max(-12, Math.min(12, state.masterEqGain + (state.compEnabled ? state.compMakeupDb * 0.5 : 0)));
     }
 
@@ -2340,6 +2356,19 @@ function setupRtaCanvas() {
                 ctx.fillRect(i * (barW + 2), h - bh - 4, barW, bh);
             }
 
+            if (now - lastMixerAutoUpdate > 120) {
+                lastMixerAutoUpdate = now;
+                let lowE = 0, midE = 0, highE = 0;
+                for (let i = 0; i < 16; i++) lowE += smoothedRtaBins[i];
+                for (let i = 16; i < 40; i++) midE += smoothedRtaBins[i];
+                for (let i = 40; i < 64; i++) highE += smoothedRtaBins[i];
+                liveMixerEnergy.low = lowE / 16;
+                liveMixerEnergy.mid = midE / 24;
+                liveMixerEnergy.high = highE / 24;
+                liveMixerEnergy.active = shouldAnimateRta || hasNativeSignal || (hasWebFft && hasWebSignal);
+                updatePhysicalMixerGuide(true);
+            }
+
             ctx.beginPath();
             ctx.strokeStyle = activeThemeColors.secondary || '#5AC8FA';
             ctx.lineWidth = 2;
@@ -2365,6 +2394,68 @@ function switchTab(tabKey, index) {
     const pill = document.getElementById('navActivePill'); if (pill) pill.style.transform = `translateX(${currentTabIndex * 100}%)`;
 }
 
+function setupNavPillDrag() {
+    const grid = document.getElementById('bottomNavGrid');
+    const pill = document.getElementById('navActivePill');
+    if (!grid || !pill) return;
+
+    let isDragging = false;
+    let hasMoved = false;
+    let startX = 0;
+    let dragStartTranslateX = 0;
+    let activeTabWidth = 0;
+
+    const getPointerX = (e) => (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
+
+    grid.addEventListener('pointerdown', (e) => {
+        const rect = grid.getBoundingClientRect();
+        activeTabWidth = rect.width / 4;
+        isDragging = true;
+        hasMoved = false;
+        startX = getPointerX(e);
+        dragStartTranslateX = currentTabIndex * activeTabWidth;
+        pill.style.transition = 'none';
+        try { grid.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    grid.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = getPointerX(e) - startX;
+        if (Math.abs(dx) > 5) hasMoved = true;
+        const maxTx = activeTabWidth * 3;
+        const clampedX = Math.max(0, Math.min(maxTx, dragStartTranslateX + dx));
+        pill.style.transform = `translateX(${clampedX}px)`;
+
+        const hoveredIdx = Math.max(0, Math.min(3, Math.round(clampedX / activeTabWidth)));
+        if (hoveredIdx !== currentTabIndex) {
+            document.querySelectorAll('.nav-tab-btn').forEach((b, i) => b.classList.toggle('active', i === hoveredIdx));
+        }
+    });
+
+    const endDrag = (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        try { grid.releasePointerCapture(e.pointerId); } catch (_) {}
+        pill.style.transition = '';
+
+        const rect = grid.getBoundingClientRect();
+        const tabWidth = rect.width / 4;
+        let targetIdx = currentTabIndex;
+        if (hasMoved) {
+            const dx = getPointerX(e) - startX;
+            const finalX = Math.max(0, Math.min(tabWidth * 3, dragStartTranslateX + dx));
+            targetIdx = Math.max(0, Math.min(3, Math.round(finalX / tabWidth)));
+        } else {
+            const relX = getPointerX(e) - rect.left;
+            targetIdx = Math.max(0, Math.min(3, Math.floor(relX / tabWidth)));
+        }
+        switchTab(TAB_ORDER[targetIdx], targetIdx);
+    };
+
+    grid.addEventListener('pointerup', endDrag);
+    grid.addEventListener('pointercancel', endDrag);
+}
+
 function toggleFabMenu() { document.getElementById('fabContainer')?.classList.toggle('open'); document.getElementById('fabMainBtn')?.classList.toggle('open'); }
 function fabAction(action) {
     toggleFabMenu();
@@ -2377,7 +2468,7 @@ function fabAction(action) {
 window.addEventListener('DOMContentLoaded', () => {
     updateLiveClock(); setInterval(updateLiveClock, 15000);
     syncCustomThemeObject(); renderCustomWallpaper(); applyAppTheme(state.themeKey, true);
-    build31BandUI(); setupMasterEqFader(); setupEqSideArrows(); setupSeekSlider();
+    build31BandUI(); setupMasterEqFader(); setupEqSideArrows(); setupSeekSlider(); setupNavPillDrag();
     restoreDspStateFromLocal(); renderPresetsGrid(); setupRtaCanvas(); updatePhysicalMixerGuide();
     if (window.AndroidDSP) {
         if (typeof window.AndroidDSP.getAppVersion === 'function') window.setInstalledAppVersion(window.AndroidDSP.getAppVersion());
