@@ -58,6 +58,7 @@ class FrasDspService : Service() {
 
     private val binder = LocalBinder()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var visualizerRetryRunnable: Runnable? = null
 
     private data class SessionEffects(
         val dynamicsProcessing: DynamicsProcessing? = null,
@@ -98,7 +99,7 @@ class FrasDspService : Service() {
     private var loudnessEnabled = true
     private var spatial3dWidth = 1.08f
 
-    // Head-Tracking 3D State
+    // Head-Tracking 3D State (disimpan tanpa memicu reconfigure DynamicsProcessing agar bebas tremolo)
     private var headTrackingEnabled = false
     private var headYawDeg = 0f
 
@@ -255,7 +256,16 @@ class FrasDspService : Service() {
             }, Visualizer.getMaxCaptureRate(), false, true)
             vis.enabled = true
             audioVisualizer = vis
+            visualizerRetryRunnable?.let { mainHandler.removeCallbacks(it) }
+            visualizerRetryRunnable = null
         } catch (_: Exception) {
+            if (visualizerRetryRunnable == null) {
+                visualizerRetryRunnable = Runnable {
+                    visualizerRetryRunnable = null
+                    initGlobalVisualizer()
+                }
+                mainHandler.postDelayed(visualizerRetryRunnable!!, 1200L)
+            }
         }
     }
 
@@ -350,10 +360,8 @@ class FrasDspService : Service() {
                 override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
                     attachEffectsToSession(0)
                     mainHandler.postDelayed({
-                        if (audioVisualizer == null) {
-                            initGlobalVisualizer()
-                        }
-                    }, 250)
+                        initGlobalVisualizer()
+                    }, 350L)
                 }
             }
             audioManager.registerAudioPlaybackCallback(playbackCallback!!, mainHandler)
@@ -449,19 +457,6 @@ class FrasDspService : Service() {
         loudnessEnabled = enableLoudness
         spatial3dWidth = width3d.coerceIn(0.8f, 1.45f)
 
-        try {
-            HiResDacManager.updateAudiophileSuite(
-                enableCrossfeed = crossfeedEnabled,
-                crossfeedStrength = crossfeedStrength.toDouble(),
-                enableDsee = dseeEnabled,
-                dseeStrength = this.dseeStrength.toDouble(),
-                enableFletcherMunson = loudnessEnabled,
-                volumeNorm = 0.70,
-                spatial3dWidth = spatial3dWidth.toDouble()
-            )
-        } catch (_: Exception) {
-        }
-
         attachEffectsToSession(0)
         sessionEffectsMap.values.forEach { applyParametersToSession(it) }
     }
@@ -469,10 +464,8 @@ class FrasDspService : Service() {
     fun updateHeadTrackingFromJs(enabled: Boolean, yawDeg: Float) {
         headTrackingEnabled = enabled
         headYawDeg = yawDeg.coerceIn(-75f, 75f)
-        try {
-            HiResDacManager.updateHeadTracking(headTrackingEnabled, headYawDeg.toDouble())
-        } catch (_: Exception) {
-        }
+        // Tidak memanggil applyParametersToSession() berulang kali saat gyroscope bergerak
+        // agar DynamicsProcessing tidak me-reconfigure blok audio (mencegah efek tremolo/pumping).
     }
 
     private fun attachEffectsToSession(sessionId: Int) {
@@ -523,6 +516,7 @@ class FrasDspService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && effects.dynamicsProcessing != null) {
             val dp = effects.dynamicsProcessing
             try {
+                // 1. Hitung Headroom / Unity Gain Compensation yang Akurat (Anti-Clipping & Anti-Mendem)
                 var peakPositiveBand = 0f
                 var positiveSum = 0f
                 for (g in bandGains) {
@@ -535,40 +529,45 @@ class FrasDspService : Service() {
                 val fxHeadroom = ((bassBoostPercent / 100f) * 1.8f) + ((clarityPercent / 100f) * 1.4f)
                 val unityCompensationDb = -minOf(7.5f, (peakPositiveBand * 0.45f) + (avgBoost * 0.35f) + fxHeadroom)
 
+                // 2. PRE-EQ: Murni 31-Band ISO Graphic EQ + Sub-Bass & Clarity yang Presisi
                 val preEq = DynamicsProcessing.Eq(true, dspEnabled, 31)
                 val warmthFactor = tubeWarmthPercent / 100f
-                val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 2.4f else 0f
-                val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 4.4f else 0f
-                val fmBassDb = if (dspEnabled && loudnessEnabled) 2.8f else 0f
-                val fmAirDb = if (dspEnabled && loudnessEnabled) 1.6f else 0f
-                val spatialPresence = if (dspEnabled) ((stereoWidthPercent - 100) / 50f) * 2.0f else 0f
+                val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 2.2f else 0f
+                val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 4.0f else 0f
+                val fmBassDb = if (dspEnabled && loudnessEnabled) 2.6f else 0f
+                val fmAirDb = if (dspEnabled && loudnessEnabled) 1.5f else 0f
+                val spatialPresence = if (dspEnabled) ((stereoWidthPercent - 100) / 50f) * 1.8f else 0f
 
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
+                    // Sub-Bass Punch fokus di 31.5Hz - 80Hz (tanpa membuat 200Hz mendem)
                     val subPunch = when {
-                        freq in 31.5f..63f -> (bassBoostPercent / 100f) * 5.2f
-                        freq == 80f -> (bassBoostPercent / 100f) * 2.9f
-                        freq in 200f..315f -> -(bassBoostPercent / 100f) * 1.3f
+                        freq in 31.5f..63f -> (bassBoostPercent / 100f) * 5.0f
+                        freq == 80f -> (bassBoostPercent / 100f) * 2.8f
+                        freq in 200f..315f -> -(bassBoostPercent / 100f) * 1.2f // De-mud otomatis
                         else -> 0f
                     }
+                    // Class-A Tube Harmonic Contour (hangat di low-mid, halus di upper-mid, airy di 12k+)
                     val tubeTone = when {
-                        freq in 63f..160f -> warmthFactor * 2.5f
+                        freq in 63f..160f -> warmthFactor * 2.4f
                         freq in 250f..400f -> -warmthFactor * 0.9f
                         freq in 2500f..4000f -> -warmthFactor * 0.7f
-                        freq in 10000f..16000f -> warmthFactor * 2.3f
+                        freq in 10000f..16000f -> warmthFactor * 2.2f
                         else -> 0f
                     }
+                    // Crystal Clarity Exciter fokus di 6.3kHz - 20kHz
                     val crystalAir = when {
                         freq in 6300f..10000f -> (clarityPercent / 100f) * 3.8f
                         freq >= 12500f -> (clarityPercent / 100f) * 4.8f
                         else -> 0f
                     }
+                    // Audiophile Suite (Fletcher-Munson + Crossfeed + DSEE-HX + Spatial Air)
                     val suiteTone = when {
                         freq <= 80f -> fmBassDb
                         freq in 315f..1250f -> cfContourDb
                         freq in 4000f..6300f -> -cfContourDb * 0.3f
-                        freq in 8000f..10000f -> dseeAirDb * 0.65f + spatialPresence * 0.6f
-                        freq >= 12500f -> dseeAirDb + fmAirDb + spatialPresence * 0.85f
+                        freq in 8000f..10000f -> dseeAirDb * 0.6f + spatialPresence * 0.6f
+                        freq >= 12500f -> dseeAirDb + fmAirDb + spatialPresence * 0.8f
                         else -> 0f
                     }
 
@@ -576,6 +575,7 @@ class FrasDspService : Service() {
                     preEq.setBand(i, DynamicsProcessing.EqBand(true, freq, totalGain))
                 }
 
+                // 3. Soft-Knee Transparent Brickwall Limiter (-0.8 dBFS ceiling)
                 val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
                 val effectiveLimiterThreshold = when {
                     compActive && limiterEnabled -> (compThresholdDb * 0.55f).coerceIn(-14.0f, -1.5f)
@@ -599,8 +599,8 @@ class FrasDspService : Service() {
                     true,
                     limiterEnabled || compActive,
                     0,
-                    2.5f,
-                    110.0f,
+                    2.5f,   // Attack cepat tapi tetap transparan agar transient kick tidak hancur
+                    110.0f, // Release musikal anti-pumping
                     effectiveLimiterRatio,
                     effectiveLimiterThreshold,
                     effectivePostGain
@@ -684,6 +684,8 @@ class FrasDspService : Service() {
     }
 
     override fun onDestroy() {
+        visualizerRetryRunnable?.let { mainHandler.removeCallbacks(it) }
+        visualizerRetryRunnable = null
         try {
             unregisterReceiver(sessionReceiver)
         } catch (_: Exception) {
