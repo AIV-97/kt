@@ -1948,62 +1948,197 @@ function setBandGain(index, gainDb, showLiveReadout = false) {
         if (clamped >= 0) { fill.style.top = `${pct}%`; fill.style.height = `${50 - pct}%`; fill.style.background = `linear-gradient(180deg, ${activeThemeColors.secondary}, ${activeThemeColors.primary})`; }
         else { fill.style.top = '50%'; fill.style.height = `${pct - 50}%`; fill.style.background = 'linear-gradient(180deg, #FF375F, #FF9F0A)'; }
     }
-    if (val) { val.textContent = clamped > 0 ? `+${clamped}` : `${clamped}`; val.style.color = clamped > 0 ? activeThemeColors.secondary : (clamped < 0 ? '#FF375F' : 'rgba(255,255,255,0.5)'); }
-    if (showLiveReadout) { const r = document.getElementById('liveBandReadout'); if (r) { r.textContent = `${FREQ_LABELS[index]}Hz: ${clamped >= 0 ? '+' : ''}${clamped.toFixed(1)} dB`; r.style.opacity = '1'; } }
+    if (val) {
+        val.textContent = clamped === 0 ? '0' : (clamped > 0 ? `+${clamped}` : `${clamped}`);
+    }
+    if (showLiveReadout) {
+        const r = document.getElementById('liveBandReadout');
+        if (r) {
+            r.textContent = `${FREQ_LABELS[index]}Hz: ${clamped >= 0 ? '+' : ''}${clamped.toFixed(1)} dB`;
+            r.style.opacity = '1';
+        }
+    }
+}
+
+function updateAmpDrive(val) {
+    state.ampDriveDb = parseFloat(val) || 0;
+    const el = document.getElementById('ampDriveVal');
+    if (el) el.textContent = `+${state.ampDriveDb.toFixed(1)} dB`;
+    const slider = document.getElementById('ampDriveSlider');
+    if (slider && parseFloat(slider.value) !== state.ampDriveDb) slider.value = state.ampDriveDb;
+    if (ampDriveNode && audioCtx) {
+        ampDriveNode.gain.setTargetAtTime(state.ampEnabled ? Math.pow(10, state.ampDriveDb / 20) : 1.0, audioCtx.currentTime, 0.02);
+    }
+    if (!state.isBatchUpdating) syncNativeAndroidDsp();
+}
+
+function updateTubeWarmth(val) {
+    state.tubeWarmth = parseInt(val, 10) || 0;
+    const el = document.getElementById('tubeWarmthVal');
+    if (el) el.textContent = `${state.tubeWarmth}%`;
+    const slider = document.getElementById('tubeWarmthSlider');
+    if (slider && parseInt(slider.value, 10) !== state.tubeWarmth) slider.value = state.tubeWarmth;
+    if (tubeShaperNode) tubeShaperNode.curve = makeTubeSaturationCurve(state.ampEnabled ? state.tubeWarmth : 0);
+    if (!state.isBatchUpdating) syncNativeAndroidDsp();
+}
+
+function updateCompThreshold(val) {
+    state.compThresholdDb = parseFloat(val) || -14;
+    const el = document.getElementById('compThreshVal');
+    if (el) el.textContent = `${state.compThresholdDb.toFixed(1)} dB`;
+    const slider = document.getElementById('compThreshSlider');
+    if (slider && parseFloat(slider.value) !== state.compThresholdDb) slider.value = state.compThresholdDb;
+    if (punchCompressorNode && audioCtx) {
+        punchCompressorNode.threshold.setTargetAtTime(state.compEnabled ? state.compThresholdDb : 0, audioCtx.currentTime, 0.025);
+    }
+    if (!state.isBatchUpdating) syncNativeAndroidDsp();
+}
+
+function updateCompRatio(val) {
+    state.compRatio = parseFloat(val) || 2;
+    const el = document.getElementById('compRatioVal');
+    if (el) el.textContent = `${state.compRatio.toFixed(1)} : 1`;
+    const slider = document.getElementById('compRatioSlider');
+    if (slider && parseFloat(slider.value) !== state.compRatio) slider.value = state.compRatio;
+    if (punchCompressorNode && audioCtx) {
+        punchCompressorNode.ratio.setTargetAtTime(state.compEnabled ? state.compRatio : 1, audioCtx.currentTime, 0.025);
+    }
+    if (!state.isBatchUpdating) syncNativeAndroidDsp();
+}
+
+function updateCompMakeup(val) {
+    state.compMakeupDb = parseFloat(val) || 0;
+    const el = document.getElementById('compMakeupVal');
+    if (el) el.textContent = `+${state.compMakeupDb.toFixed(1)} dB`;
+    const slider = document.getElementById('compMakeupSlider');
+    if (slider && parseFloat(slider.value) !== state.compMakeupDb) slider.value = state.compMakeupDb;
+    if (compMakeupNode && audioCtx) {
+        compMakeupNode.gain.setTargetAtTime(state.compEnabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0, audioCtx.currentTime, 0.025);
+    }
+    if (!state.isBatchUpdating) syncNativeAndroidDsp();
+}
+
+function setMasterEqGain(gainDb) {
+    const clamped = Math.max(-12, Math.min(12, Math.round(gainDb * 2) / 2));
+    state.masterEqGain = clamped;
+    applyCompensatedPreamp();
+    if (!state.isBatchUpdating) {
+        syncNativeAndroidDsp();
+        updatePhysicalMixerGuide();
+    }
+    const pct = ((12 - clamped) / 24) * 100;
+    const thumb = document.getElementById('masterEqThumb');
+    const fill = document.getElementById('masterEqFill');
+    const valEl = document.getElementById('masterEqVal');
+    if (thumb) thumb.style.top = `${pct}%`;
+    if (fill) {
+        if (clamped >= 0) {
+            fill.style.top = `${pct}%`;
+            fill.style.height = `${50 - pct}%`;
+            fill.style.background = 'linear-gradient(180deg, #FFD60A, #FF9F0A)';
+        } else {
+            fill.style.top = '50%';
+            fill.style.height = `${pct - 50}%`;
+            fill.style.background = 'linear-gradient(180deg, #FF375F, #FF9F0A)';
+        }
+    }
+    if (valEl) {
+        valEl.textContent = clamped === 0 ? '0dB' : `${clamped > 0 ? '+' : ''}${clamped}dB`;
+    }
+}
+
+function stepMasterEq(delta) {
+    triggerHaptic(5);
+    setMasterEqGain((state.masterEqGain || 0) + delta);
 }
 
 function setupMasterEqFader() {
-    const track = document.getElementById('masterEqTrack'); if (!track) return;
-    let isDragging = false, lastTap = 0;
-    const update = (y) => { const r = track.getBoundingClientRect(); setMasterEqGain(Math.round((((1 - Math.max(0, Math.min(r.height, y - r.top)) / r.height) * 24) - 12) * 2) / 2); };
-    track.addEventListener('pointerdown', (e) => { const now = Date.now(); if (now - lastTap < 280) { setMasterEqGain(0); lastTap = 0; return; } lastTap = now; isDragging = true; track.setPointerCapture(e.pointerId); update(e.clientY); });
-    track.addEventListener('pointermove', (e) => { if (isDragging) update(e.clientY); });
-    track.addEventListener('pointerup', () => isDragging = false); track.addEventListener('pointercancel', () => isDragging = false);
-}
+    const track = document.getElementById('masterEqTrack');
+    if (!track) return;
+    let isDragging = false;
+    let lastTap = 0;
 
-function stepMasterEq(delta) { setMasterEqGain(state.masterEqGain + delta); }
-function setMasterEqGain(gainDb) {
-    const clamped = Math.max(-12, Math.min(12, Math.round(gainDb * 2) / 2));
-    state.masterEqGain = clamped; applyCompensatedPreamp();
-    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); }
-    const pct = ((12 - clamped) / 24) * 100;
-    const thumb = document.getElementById('masterEqThumb'), fill = document.getElementById('masterEqFill'), val = document.getElementById('masterEqVal');
-    if (thumb) thumb.style.top = `${pct}%`;
-    if (fill) {
-        if (clamped >= 0) { fill.style.top = `${pct}%`; fill.style.height = `${50 - pct}%`; fill.style.background = 'linear-gradient(180deg, #FFD60A, #FF9F0A)'; }
-        else { fill.style.top = '50%'; fill.style.height = `${pct - 50}%`; fill.style.background = 'linear-gradient(180deg, #FF375F, #FF9F0A)'; }
-    }
-    if (val) val.textContent = clamped > 0 ? `+${clamped}dB` : `${clamped}dB`;
+    const updateFromClientY = (clientY) => {
+        const rect = track.getBoundingClientRect();
+        const normalized = 1 - Math.max(0, Math.min(rect.height, clientY - rect.top)) / rect.height;
+        setMasterEqGain(Math.round(((normalized * 24) - 12) * 2) / 2);
+    };
+
+    track.addEventListener('pointerdown', (e) => {
+        const now = Date.now();
+        if (now - lastTap < 280) {
+            setMasterEqGain(0);
+            lastTap = 0;
+            return;
+        }
+        lastTap = now;
+        isDragging = true;
+        track.classList.add('active');
+        try { track.setPointerCapture(e.pointerId); } catch (_) {}
+        updateFromClientY(e.clientY);
+    });
+
+    track.addEventListener('pointermove', (e) => {
+        if (isDragging) updateFromClientY(e.clientY);
+    });
+
+    const stop = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        track.classList.remove('active');
+    };
+    track.addEventListener('pointerup', stop);
+    track.addEventListener('pointercancel', stop);
+
+    setMasterEqGain(state.masterEqGain || 0);
 }
 
 function setupEqSideArrows() {
-    const c = document.getElementById('eqBandsContainer'), l = document.getElementById('eqSideArrowLeft'), r = document.getElementById('eqSideArrowRight');
-    if (!c || !l || !r) return;
-    l.addEventListener('click', () => c.scrollBy({ left: -140, behavior: 'smooth' }));
-    r.addEventListener('click', () => c.scrollBy({ left: 140, behavior: 'smooth' }));
+    const container = document.getElementById('eqBandsContainer');
+    const leftBtn = document.getElementById('eqSideArrowLeft');
+    const rightBtn = document.getElementById('eqSideArrowRight');
+    if (!container) return;
+
+    leftBtn?.addEventListener('click', () => {
+        container.scrollBy({ left: -210, behavior: 'smooth' });
+    });
+    rightBtn?.addEventListener('click', () => {
+        container.scrollBy({ left: 210, behavior: 'smooth' });
+    });
 }
 
 function toggleAmpEnabled(enabled) {
-    initAudioEngine(); state.ampEnabled = enabled;
-    const w = document.getElementById('ampControlsWrapper'); if (w) { w.classList.toggle('opacity-50', !enabled); w.classList.toggle('pointer-events-none', !enabled); }
-    if (ampDriveNode && audioCtx) ampDriveNode.gain.setTargetAtTime(enabled ? Math.pow(10, state.ampDriveDb / 20) : 1.0, audioCtx.currentTime, 0.02);
-    if (tubeShaperNode) tubeShaperNode.curve = makeTubeSaturationCurve(enabled ? state.tubeWarmth : 0);
-    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); showToast(enabled ? 'Tube Amplifier: ON' : 'Tube Amplifier: OFF'); }
+    state.ampEnabled = !!enabled;
+    const wrapper = document.getElementById('ampControlsWrapper');
+    if (wrapper) {
+        wrapper.classList.toggle('opacity-50', !state.ampEnabled);
+        wrapper.classList.toggle('pointer-events-none', !state.ampEnabled);
+    }
+    if (ampDriveNode && audioCtx) {
+        ampDriveNode.gain.setTargetAtTime(state.ampEnabled ? Math.pow(10, state.ampDriveDb / 20) : 1.0, audioCtx.currentTime, 0.02);
+    }
+    if (tubeShaperNode) {
+        tubeShaperNode.curve = makeTubeSaturationCurve(state.ampEnabled ? state.tubeWarmth : 0);
+    }
+    if (!state.isBatchUpdating) syncNativeAndroidDsp();
 }
 
 function toggleCompEnabled(enabled) {
-    initAudioEngine(); state.compEnabled = enabled;
-    const w = document.getElementById('compControlsWrapper'); if (w) { w.classList.toggle('opacity-50', !enabled); w.classList.toggle('pointer-events-none', !enabled); }
-    if (punchCompressorNode && audioCtx) { punchCompressorNode.threshold.setTargetAtTime(enabled ? state.compThresholdDb : 0, audioCtx.currentTime, 0.025); punchCompressorNode.ratio.setTargetAtTime(enabled ? state.compRatio : 1, audioCtx.currentTime, 0.025); }
-    if (compMakeupNode && audioCtx) compMakeupNode.gain.setTargetAtTime(enabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0, audioCtx.currentTime, 0.025);
-    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); showToast(enabled ? 'Mastering Compressor: ON' : 'Mastering Compressor: OFF'); }
+    state.compEnabled = !!enabled;
+    const wrapper = document.getElementById('compControlsWrapper');
+    if (wrapper) {
+        wrapper.classList.toggle('opacity-50', !state.compEnabled);
+        wrapper.classList.toggle('pointer-events-none', !state.compEnabled);
+    }
+    if (punchCompressorNode && audioCtx) {
+        punchCompressorNode.threshold.setTargetAtTime(state.compEnabled ? state.compThresholdDb : 0, audioCtx.currentTime, 0.025);
+        punchCompressorNode.ratio.setTargetAtTime(state.compEnabled ? state.compRatio : 1, audioCtx.currentTime, 0.025);
+    }
+    if (compMakeupNode && audioCtx) {
+        compMakeupNode.gain.setTargetAtTime(state.compEnabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0, audioCtx.currentTime, 0.025);
+    }
+    if (!state.isBatchUpdating) syncNativeAndroidDsp();
 }
-
-function updateAmpDrive(val) { state.ampDriveDb = parseFloat(val) || 0; const el = document.getElementById('ampDriveVal'); if (el) el.textContent = `+${state.ampDriveDb.toFixed(1)} dB`; if (!state.isBatchUpdating) syncNativeAndroidDsp(); }
-function updateTubeWarmth(val) { state.tubeWarmth = parseInt(val, 10) || 0; const el = document.getElementById('tubeWarmthVal'); if (el) el.textContent = `${state.tubeWarmth}%`; if (tubeShaperNode) tubeShaperNode.curve = makeTubeSaturationCurve(state.ampEnabled ? state.tubeWarmth : 0); if (!state.isBatchUpdating) syncNativeAndroidDsp(); }
-function updateCompThreshold(val) { state.compThresholdDb = parseFloat(val) || -14; const el = document.getElementById('compThreshVal'); if (el) el.textContent = `${state.compThresholdDb.toFixed(1)} dB`; if (!state.isBatchUpdating) syncNativeAndroidDsp(); }
-function updateCompRatio(val) { state.compRatio = parseFloat(val) || 2; const el = document.getElementById('compRatioVal'); if (el) el.textContent = `${state.compRatio.toFixed(1)} : 1`; if (!state.isBatchUpdating) syncNativeAndroidDsp(); }
-function updateCompMakeup(val) { state.compMakeupDb = parseFloat(val) || 0; const el = document.getElementById('compMakeupVal'); if (el) el.textContent = `+${state.compMakeupDb.toFixed(1)} dB`; if (!state.isBatchUpdating) syncNativeAndroidDsp(); }
 
 function applyMasteringProfile(profileKey) {
     const p = { STUDIO: [1.5,32,-16,2.5,1.5], TWS: [2.5,48,-19,3.0,2.0], CAR: [3.5,62,-21,3.5,2.5], HOREG: [4.5,75,-23,4.5,3.5] }[profileKey] || [1.5,32,-16,2.5,1.5];
