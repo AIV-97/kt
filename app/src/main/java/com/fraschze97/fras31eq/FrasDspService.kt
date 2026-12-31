@@ -69,6 +69,10 @@ class FrasDspService : Service() {
             try { dynamicsProcessing?.release() } catch (_: Exception) {}
             try { legacyEqualizer?.release() } catch (_: Exception) {}
             try { legacyBassBoost?.release() } catch (_: Exception) {}
+            try { spatialReverb?.release() } catch (_: Exception) {}
+        }
+    }
+
     private var sessionEffectsMap = ConcurrentHashMap<Int, SessionEffects>()
     private var audioVisualizer: Visualizer? = null
     private var rtaCallback: ((String) -> Unit)? = null
