@@ -6,11 +6,11 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import kotlin.math.PI
+import kotlin.math.abs
 
 /**
  * Pengelola Dynamic Head-Tracked 3D Spatial Audio berbasis sensor Rotation Vector / Gyroscope.
- * Menghitung sudut toleh kepala (Yaw) secara real-time dan mengirimnya ke mesin C++ 64-Bit
- * untuk pemrosesan Binaural HRTF (ITD + ILD).
+ * Dikalibrasi agar terasa nyata, responsif, dan bebas getaran/glitch saat digunakan Live Streaming.
  */
 object HeadTrackingSpatialManager : SensorEventListener {
 
@@ -22,6 +22,7 @@ object HeadTrackingSpatialManager : SensorEventListener {
     private var centerYawDeg = 0f
     private var lastRawYawDeg = 0f
     private var smoothedYawDeg = 0f
+    private var isCalibratedOnce = false
     private var lastCallbackTime = 0L
 
     private val rotationMatrix = FloatArray(9)
@@ -36,11 +37,12 @@ object HeadTrackingSpatialManager : SensorEventListener {
     fun startTracking(context: Context): Boolean {
         if (sensorManager == null) {
             sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-            rotationSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-                ?: sensorManager?.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+            rotationSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+                ?: sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         }
         val sensor = rotationSensor ?: return false
         isTrackingEnabled = true
+        isCalibratedOnce = false
         if (!isListening) {
             isListening = sensorManager?.registerListener(
                 this,
@@ -48,13 +50,13 @@ object HeadTrackingSpatialManager : SensorEventListener {
                 SensorManager.SENSOR_DELAY_GAME
             ) == true
         }
-        recenter()
         HiResDacManager.updateHeadTracking(true, 0.0)
         return isListening
     }
 
     fun stopTracking() {
         isTrackingEnabled = false
+        isCalibratedOnce = false
         if (isListening) {
             sensorManager?.unregisterListener(this)
             isListening = false
@@ -67,6 +69,7 @@ object HeadTrackingSpatialManager : SensorEventListener {
     fun recenter() {
         centerYawDeg = lastRawYawDeg
         smoothedYawDeg = 0f
+        isCalibratedOnce = true
         HiResDacManager.updateHeadTracking(isTrackingEnabled, 0.0)
         uiListener?.invoke(0f)
     }
@@ -77,23 +80,27 @@ object HeadTrackingSpatialManager : SensorEventListener {
         SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
         SensorManager.getOrientation(rotationMatrix, orientationAngles)
 
-        // orientationAngles[0] adalah Azimuth / Yaw dalam radian (-PI sampai PI)
         val rawYawDeg = (orientationAngles[0] * 180.0 / PI).toFloat()
         lastRawYawDeg = rawYawDeg
 
-        // Hitung selisih sudut terhadap posisi tengah (wrap-around -180..180)
+        if (!isCalibratedOnce) {
+            centerYawDeg = rawYawDeg
+            isCalibratedOnce = true
+        }
+
         var relativeYaw = rawYawDeg - centerYawDeg
         while (relativeYaw > 180f) relativeYaw -= 360f
         while (relativeYaw < -180f) relativeYaw += 360f
 
-        // Batasi sudut efektif HRTF di -75..+75 derajat dan haluskan gerakan (EMA filter)
-        val clampedYaw = relativeYaw.coerceIn(-75f, 75f)
-        smoothedYawDeg += (clampedYaw - smoothedYawDeg) * 0.28f
+        // Deadzone mikro 1.5° agar saat HP diam tidak bergetar, namun langsung responsif saat digerakkan
+        val adjustedYaw = if (abs(relativeYaw) < 1.5f) 0f else relativeYaw
+        val clampedYaw = adjustedYaw.coerceIn(-75f, 75f)
+        smoothedYawDeg += (clampedYaw - smoothedYawDeg) * 0.34f
 
         HiResDacManager.updateHeadTracking(true, smoothedYawDeg.toDouble())
 
         val now = System.currentTimeMillis()
-        if (now - lastCallbackTime > 80L) {
+        if (now - lastCallbackTime > 65L) {
             lastCallbackTime = now
             uiListener?.invoke(smoothedYawDeg)
         }

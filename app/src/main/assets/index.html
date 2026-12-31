@@ -550,7 +550,7 @@
         <!-- TAB 1: 31-BAND ISO GRAPHIC EQUALIZER + RTA + PLAYER + PHYSICAL MIXER GUIDE -->
         <section id="tab-eq" class="tab-panel space-y-3">
 
-            <!-- Real-Time Spectrum Analyzer Card (Hanya di Tab 31-Band EQ) -->
+            <!-- Real-Time Spectrum Analyzer Card -->
             <div class="liquid-glass rounded-[28px] p-3 relative overflow-hidden shrink-0">
                 <div class="flex items-center justify-between px-1 mb-1.5">
                     <div class="flex items-center gap-1.5 min-w-0">
@@ -579,7 +579,7 @@
                 </div>
             </div>
 
-            <!-- Now Playing Glass Media Card (Hanya di Tab 31-Band EQ) -->
+            <!-- Now Playing Glass Media Card -->
             <div class="liquid-glass rounded-[26px] px-3.5 py-2.5 shrink-0">
                 <div class="flex items-center justify-between gap-3">
                     <button type="button" id="playPauseBtn" onclick="togglePlayAudio()" class="w-10 h-10 rounded-full bg-white text-black font-bold flex items-center justify-center shadow-lg spring-tap shrink-0">
@@ -1943,7 +1943,7 @@ function toggleAmpEnabled(enabled) {
     const w = document.getElementById('ampControlsWrapper'); if (w) { w.classList.toggle('opacity-50', !enabled); w.classList.toggle('pointer-events-none', !enabled); }
     if (ampDriveNode && audioCtx) ampDriveNode.gain.setTargetAtTime(enabled ? Math.pow(10, state.ampDriveDb / 20) : 1.0, audioCtx.currentTime, 0.02);
     if (tubeShaperNode) tubeShaperNode.curve = makeTubeSaturationCurve(enabled ? state.tubeWarmth : 0);
-    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); showToast(enabled ? 'Tube Amplifier: ON' : 'Tube Amplifier: OFF'); }
+    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); showToast(enabled ? 'Tube Amplifier: ON' : 'Tube Amplifier: OFF'); }
 }
 
 function toggleCompEnabled(enabled) {
@@ -1951,14 +1951,58 @@ function toggleCompEnabled(enabled) {
     const w = document.getElementById('compControlsWrapper'); if (w) { w.classList.toggle('opacity-50', !enabled); w.classList.toggle('pointer-events-none', !enabled); }
     if (punchCompressorNode && audioCtx) { punchCompressorNode.threshold.setTargetAtTime(enabled ? state.compThresholdDb : 0, audioCtx.currentTime, 0.025); punchCompressorNode.ratio.setTargetAtTime(enabled ? state.compRatio : 1, audioCtx.currentTime, 0.025); }
     if (compMakeupNode && audioCtx) compMakeupNode.gain.setTargetAtTime(enabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0, audioCtx.currentTime, 0.025);
-    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); showToast(enabled ? 'Mastering Compressor: ON' : 'Mastering Compressor: OFF'); }
+    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); showToast(enabled ? 'Mastering Compressor: ON' : 'Mastering Compressor: OFF'); }
 }
 
-function updateAmpDrive(val) { state.ampDriveDb = parseFloat(val) || 0; const el = document.getElementById('ampDriveVal'); if (el) el.textContent = `+${state.ampDriveDb.toFixed(1)} dB`; if (!state.isBatchUpdating) syncNativeAndroidDsp(); }
-function updateTubeWarmth(val) { state.tubeWarmth = parseInt(val, 10) || 0; const el = document.getElementById('tubeWarmthVal'); if (el) el.textContent = `${state.tubeWarmth}%`; if (tubeShaperNode) tubeShaperNode.curve = makeTubeSaturationCurve(state.ampEnabled ? state.tubeWarmth : 0); if (!state.isBatchUpdating) syncNativeAndroidDsp(); }
-function updateCompThreshold(val) { state.compThresholdDb = parseFloat(val) || -14; const el = document.getElementById('compThreshVal'); if (el) el.textContent = `${state.compThresholdDb.toFixed(1)} dB`; if (!state.isBatchUpdating) syncNativeAndroidDsp(); }
-function updateCompRatio(val) { state.compRatio = parseFloat(val) || 2; const el = document.getElementById('compRatioVal'); if (el) el.textContent = `${state.compRatio.toFixed(1)} : 1`; if (!state.isBatchUpdating) syncNativeAndroidDsp(); }
-function updateCompMakeup(val) { state.compMakeupDb = parseFloat(val) || 0; const el = document.getElementById('compMakeupVal'); if (el) el.textContent = `+${state.compMakeupDb.toFixed(1)} dB`; if (!state.isBatchUpdating) syncNativeAndroidDsp(); }
+function updateAmpDrive(val) {
+    state.ampDriveDb = parseFloat(val) || 0;
+    const slider = document.getElementById('ampDriveSlider');
+    if (slider) slider.value = state.ampDriveDb;
+    const el = document.getElementById('ampDriveVal');
+    if (el) el.textContent = `+${state.ampDriveDb.toFixed(1)} dB`;
+    if (ampDriveNode && audioCtx) ampDriveNode.gain.setTargetAtTime(state.ampEnabled ? Math.pow(10, state.ampDriveDb / 20) : 1.0, audioCtx.currentTime, 0.02);
+    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); }
+}
+
+function updateTubeWarmth(val) {
+    state.tubeWarmth = parseInt(val, 10) || 0;
+    const slider = document.getElementById('tubeWarmthSlider');
+    if (slider) slider.value = state.tubeWarmth;
+    const el = document.getElementById('tubeWarmthVal');
+    if (el) el.textContent = `${state.tubeWarmth}%`;
+    if (tubeShaperNode) tubeShaperNode.curve = makeTubeSaturationCurve(state.ampEnabled ? state.tubeWarmth : 0);
+    if (!state.isBatchUpdating) syncNativeAndroidDsp();
+}
+
+function updateCompThreshold(val) {
+    state.compThresholdDb = parseFloat(val) || -14;
+    const slider = document.getElementById('compThreshSlider');
+    if (slider) slider.value = state.compThresholdDb;
+    const el = document.getElementById('compThreshVal');
+    if (el) el.textContent = `${state.compThresholdDb.toFixed(1)} dB`;
+    if (punchCompressorNode && audioCtx && state.compEnabled) punchCompressorNode.threshold.setTargetAtTime(state.compThresholdDb, audioCtx.currentTime, 0.02);
+    if (!state.isBatchUpdating) syncNativeAndroidDsp();
+}
+
+function updateCompRatio(val) {
+    state.compRatio = parseFloat(val) || 2;
+    const slider = document.getElementById('compRatioSlider');
+    if (slider) slider.value = state.compRatio;
+    const el = document.getElementById('compRatioVal');
+    if (el) el.textContent = `${state.compRatio.toFixed(1)} : 1`;
+    if (punchCompressorNode && audioCtx && state.compEnabled) punchCompressorNode.ratio.setTargetAtTime(state.compRatio, audioCtx.currentTime, 0.02);
+    if (!state.isBatchUpdating) syncNativeAndroidDsp();
+}
+
+function updateCompMakeup(val) {
+    state.compMakeupDb = parseFloat(val) || 0;
+    const slider = document.getElementById('compMakeupSlider');
+    if (slider) slider.value = state.compMakeupDb;
+    const el = document.getElementById('compMakeupVal');
+    if (el) el.textContent = `+${state.compMakeupDb.toFixed(1)} dB`;
+    if (compMakeupNode && audioCtx && state.compEnabled) compMakeupNode.gain.setTargetAtTime(Math.pow(10, state.compMakeupDb / 20), audioCtx.currentTime, 0.02);
+    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); }
+}
 
 function applyMasteringProfile(profileKey) {
     const p = { STUDIO: [1.5,32,-16,2.5,1.5], TWS: [2.5,48,-19,3.0,2.0], CAR: [3.5,62,-21,3.5,2.5], HOREG: [4.5,75,-23,4.5,3.5] }[profileKey] || [1.5,32,-16,2.5,1.5];
@@ -1968,7 +2012,7 @@ function applyMasteringProfile(profileKey) {
     if (at) { at.checked = true; toggleAmpEnabled(true); }
     if (ct) { ct.checked = true; toggleCompEnabled(true); }
     updateAmpDrive(p[0]); updateTubeWarmth(p[1]); updateCompThreshold(p[2]); updateCompRatio(p[3]); updateCompMakeup(p[4]);
-    state.isBatchUpdating = false; syncNativeAndroidDsp(); showToast(`Kalibrasi: ${profileKey}`);
+    state.isBatchUpdating = false; syncNativeAndroidDsp(); updatePhysicalMixerGuide(); showToast(`Kalibrasi: ${profileKey}`);
 }
 
 function resetAmpAndComp() {
@@ -1977,15 +2021,47 @@ function resetAmpAndComp() {
     if (at) { at.checked = false; toggleAmpEnabled(false); }
     if (ct) { ct.checked = false; toggleCompEnabled(false); }
     updateAmpDrive(0); updateTubeWarmth(25); updateCompThreshold(-14); updateCompRatio(2); updateCompMakeup(0);
-    state.isBatchUpdating = false; syncNativeAndroidDsp(); showToast('Amp & Compressor OFF');
+    state.isBatchUpdating = false; syncNativeAndroidDsp(); updatePhysicalMixerGuide(); showToast('Amp & Compressor OFF');
 }
 
-function updateClarity(val) { state.clarity = parseInt(val, 10) || 0; const el = document.getElementById('clarityVal'); if (el) el.textContent = `${state.clarity}%`; if (clarityShelfFilter && audioCtx) clarityShelfFilter.gain.setTargetAtTime((state.clarity / 100) * 4.5, audioCtx.currentTime, 0.02); applyCompensatedPreamp(); if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); } }
-function updateBassBoost(val) { state.bassBoost = parseInt(val, 10) || 0; const el = document.getElementById('bassBoostVal'); if (el) el.textContent = `${state.bassBoost}%`; if (bassEnhancerFilter && audioCtx) bassEnhancerFilter.gain.setTargetAtTime((state.bassBoost / 100) * 4.5, audioCtx.currentTime, 0.02); applyCompensatedPreamp(); if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); } }
-function updateStereoWidth(val) { state.stereoWidth = parseInt(val, 10) || 100; const el = document.getElementById('stereoWidthVal'); if (el) el.textContent = `${state.stereoWidth}%`; updateStereoMatrixNodes(state.stereoWidth); if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); } }
+function updateClarity(val) {
+    state.clarity = parseInt(val, 10) || 0;
+    const slider = document.getElementById('claritySlider');
+    if (slider) slider.value = state.clarity;
+    const el = document.getElementById('clarityVal');
+    if (el) el.textContent = `${state.clarity}%`;
+    if (clarityShelfFilter && audioCtx) clarityShelfFilter.gain.setTargetAtTime((state.clarity / 100) * 4.5, audioCtx.currentTime, 0.02);
+    applyCompensatedPreamp();
+    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); }
+}
+
+function updateBassBoost(val) {
+    state.bassBoost = parseInt(val, 10) || 0;
+    const slider = document.getElementById('bassBoostSlider');
+    if (slider) slider.value = state.bassBoost;
+    const el = document.getElementById('bassBoostVal');
+    if (el) el.textContent = `${state.bassBoost}%`;
+    if (bassEnhancerFilter && audioCtx) bassEnhancerFilter.gain.setTargetAtTime((state.bassBoost / 100) * 4.5, audioCtx.currentTime, 0.02);
+    applyCompensatedPreamp();
+    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); }
+}
+
+function updateStereoWidth(val) {
+    state.stereoWidth = parseInt(val, 10) || 100;
+    const slider = document.getElementById('stereoWidthSlider');
+    if (slider) slider.value = state.stereoWidth;
+    const el = document.getElementById('stereoWidthVal');
+    if (el) el.textContent = `${state.stereoWidth}%`;
+    updateStereoMatrixNodes(state.stereoWidth);
+    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); }
+}
 
 function toggleLimiter(enabled) {
     state.limiterEnabled = enabled;
+    if (limiterNode && audioCtx) {
+        limiterNode.threshold.setTargetAtTime(enabled ? -1.0 : 0.0, audioCtx.currentTime, 0.02);
+        limiterNode.ratio.setTargetAtTime(enabled ? 20.0 : 1.0, audioCtx.currentTime, 0.02);
+    }
     const b = document.getElementById('limiterBadge');
     if (b) { b.textContent = enabled ? 'Safe Limiter On' : 'Limiter Bypass'; b.className = enabled ? 'text-[#30D158] font-semibold' : 'text-[#FF375F] font-semibold'; }
     syncNativeAndroidDsp(); showToast(enabled ? 'Brickwall Limiter: ON' : 'Brickwall Limiter: OFF');
@@ -1999,9 +2075,30 @@ function syncAudiophileSuite() {
     const fmOn = document.getElementById('fmEnableToggle')?.checked ?? true;
     const cl = document.getElementById('cfStrengthVal'), dl = document.getElementById('dseeStrengthVal');
     if (cl) cl.textContent = `${cfPct}%`; if (dl) dl.textContent = `${dseePct}%`;
+    try {
+        localStorage.setItem('fras_audiophile_suite_v1', JSON.stringify({ cfOn, cfPct, dseeOn, dseePct, fmOn }));
+    } catch (_) {}
     if (window.AndroidDSP && typeof window.AndroidDSP.syncAudiophileSuite === 'function') {
         try { window.AndroidDSP.syncAudiophileSuite(cfOn, cfPct/100, dseeOn, dseePct/100, fmOn, 0.70, (state.stereoWidth||100)/100); } catch (_) {}
     }
+}
+
+function restoreAudiophileSuiteFromLocal() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('fras_audiophile_suite_v1') || 'null');
+        if (!saved) return;
+        const cfT = document.getElementById('cfEnableToggle');
+        const cfS = document.getElementById('cfStrengthSlider');
+        const dseeT = document.getElementById('dseeEnableToggle');
+        const dseeS = document.getElementById('dseeStrengthSlider');
+        const fmT = document.getElementById('fmEnableToggle');
+        if (cfT && typeof saved.cfOn === 'boolean') cfT.checked = saved.cfOn;
+        if (cfS && typeof saved.cfPct === 'number') cfS.value = saved.cfPct;
+        if (dseeT && typeof saved.dseeOn === 'boolean') dseeT.checked = saved.dseeOn;
+        if (dseeS && typeof saved.dseePct === 'number') dseeS.value = saved.dseePct;
+        if (fmT && typeof saved.fmOn === 'boolean') fmT.checked = saved.fmOn;
+        syncAudiophileSuite();
+    } catch (_) {}
 }
 
 function toggleHeadTracking(enabled) {
@@ -2014,11 +2111,19 @@ function recenterHeadTracking() {
 }
 window.onHeadYawUpdated = function(yawDeg) {
     const badge = document.getElementById('headYawBadge');
-    if (badge) badge.textContent = `Yaw: ${yawDeg > 0 ? '+' : ''}${yawDeg}°`;
+    if (badge) badge.textContent = `Yaw: ${yawDeg > 0 ? '+' : ''}${Math.round(yawDeg)}°`;
+    if (webStereoPanner && audioCtx) {
+        const pan = Math.max(-0.65, Math.min(0.65, (yawDeg / 75) * 0.65));
+        webStereoPanner.pan.setTargetAtTime(pan, audioCtx.currentTime, 0.04);
+    }
 };
 
 function toggleDspBypass() {
     triggerHaptic(12); state.dspEnabled = !state.dspEnabled;
+    if (dryBypassGain && wetDspGain && audioCtx) {
+        dryBypassGain.gain.setTargetAtTime(state.dspEnabled ? 0.0 : 1.0, audioCtx.currentTime, 0.02);
+        wetDspGain.gain.setTargetAtTime(state.dspEnabled ? 1.0 : 0.0, audioCtx.currentTime, 0.02);
+    }
     const label = document.getElementById('dspPowerLabel'), wave = document.getElementById('islandWaveform');
     if (label) { label.textContent = state.dspEnabled ? 'DSP ACTIVE' : 'BYPASSED'; label.className = state.dspEnabled ? 'text-[11px] font-bold tracking-tight text-white' : 'text-[11px] font-bold tracking-tight text-white/45'; }
     if (wave) wave.style.opacity = state.dspEnabled ? '1' : '0.25';
@@ -2042,6 +2147,9 @@ function restoreDspStateFromLocal() {
         state.isBatchUpdating = true;
         if (Array.isArray(saved.gains)) saved.gains.forEach((g, i) => setBandGain(i, g, false));
         if (typeof saved.masterEqGain === 'number') setMasterEqGain(saved.masterEqGain);
+        if (typeof saved.clarity === 'number') updateClarity(saved.clarity);
+        if (typeof saved.bassBoost === 'number') updateBassBoost(saved.bassBoost);
+        if (typeof saved.stereoWidth === 'number') updateStereoWidth(saved.stereoWidth);
         if (saved.activePreset) { state.activePreset = saved.activePreset; const b = document.getElementById('activePresetBadge'); if (b) b.textContent = saved.activePreset; }
         state.isBatchUpdating = false;
     } catch (_) { state.isBatchUpdating = false; }
@@ -2134,6 +2242,11 @@ function applyPresetObject(preset) {
     if (typeof preset.clarity === 'number') updateClarity(preset.clarity);
     if (typeof preset.bass === 'number') updateBassBoost(preset.bass);
     if (typeof preset.width === 'number') updateStereoWidth(preset.width);
+    if (typeof preset.ampDrive === 'number') updateAmpDrive(preset.ampDrive);
+    if (typeof preset.tubeWarmth === 'number') updateTubeWarmth(preset.tubeWarmth);
+    if (typeof preset.compThresh === 'number') updateCompThreshold(preset.compThresh);
+    if (typeof preset.compRatio === 'number') updateCompRatio(preset.compRatio);
+    if (typeof preset.compMakeup === 'number') updateCompMakeup(preset.compMakeup);
     state.isBatchUpdating = false;
     renderPresetsGrid(); syncNativeAndroidDsp(); updatePhysicalMixerGuide(); showToast(`Preset: ${preset.name}`);
 }
@@ -2142,12 +2255,75 @@ function setMixerChannelMode(mode) {
     state.mixerChannelMode = mode;
     document.getElementById('vocalStyleSelector')?.classList.toggle('hidden', mode !== 'VOCAL');
     const sub = document.getElementById('mixerModeSubtitle'); if (sub) sub.textContent = mode === 'MUSIC' ? 'Ch. Musik' : 'Ch. Vokal';
+    const mBtn = document.getElementById('mixerModeMusicBtn'), vBtn = document.getElementById('mixerModeVocalBtn');
+    if (mBtn && vBtn) {
+        mBtn.className = mode === 'MUSIC' ? 'py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer' : 'py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer';
+        vBtn.className = mode === 'VOCAL' ? 'py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer' : 'py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer';
+    }
     updatePhysicalMixerGuide();
 }
-function setVocalStyle(s) { state.vocalStyle = s; updatePhysicalMixerGuide(); }
+function setVocalStyle(s) {
+    state.vocalStyle = s;
+    document.querySelectorAll('.vocal-style-btn').forEach(btn => {
+        btn.className = btn.dataset.vstyle === s ? 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-[#0A84FF] text-white whitespace-nowrap cursor-pointer' : 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-semibold text-white/65 whitespace-nowrap cursor-pointer';
+    });
+    updatePhysicalMixerGuide();
+}
 function toggleMicHpf() { state.micHpfEnabled = !state.micHpfEnabled; const b = document.getElementById('micHpfToggleBtn'); if (b) b.textContent = state.micHpfEnabled ? 'HPF 80Hz: ON' : 'HPF 80Hz: OFF'; updatePhysicalMixerGuide(); }
+
+function avgBands(startIdx, endIdx) {
+    let sum = 0, count = 0;
+    for (let i = startIdx; i <= endIdx && i < 31; i++) { sum += state.gains[i]; count++; }
+    return count > 0 ? sum / count : 0;
+}
+function setKnobRotation(dialId, valId, clockId, normalized0to1, valText, clockText) {
+    const dial = document.getElementById(dialId);
+    const valEl = document.getElementById(valId);
+    const clockEl = document.getElementById(clockId);
+    const clamped = Math.max(0, Math.min(1, normalized0to1));
+    if (dial) dial.style.transform = `rotate(${-135 + clamped * 270}deg)`;
+    if (valEl) valEl.textContent = valText;
+    if (clockEl) clockEl.textContent = clockText;
+}
+function dbToClockLabel(db) {
+    const hour = Math.max(7, Math.min(17, 12 + (db / 12) * 5));
+    const h = Math.floor(hour);
+    const m = Math.round((hour - h) * 60) === 60 ? '00' : (hour - h >= 0.5 ? '30' : '00');
+    return `Jam ${h}:${m}`;
+}
+
 function updatePhysicalMixerGuide() {
-    const ref = document.getElementById('mixerPresetRefName'); if (ref) ref.textContent = state.activePreset || 'Flat (Reference)';
+    const ref = document.getElementById('mixerPresetRefName');
+    if (ref) ref.textContent = state.activePreset || 'Flat (Reference)';
+
+    const isVocal = state.mixerChannelMode === 'VOCAL';
+    const lowAvg = avgBands(0, 8) + (state.bassBoost / 100) * 1.6;
+    const midAvg = avgBands(9, 20);
+    const highAvg = avgBands(21, 30) + (state.clarity / 100) * 1.8;
+
+    const vOffsets = isVocal
+        ? (state.vocalStyle === 'DANGDUT' ? { low: -1.5, mid: 1.5, high: 2.0, aux: 60, rep: 48, fx: 65 }
+        : state.vocalStyle === 'ROCK' ? { low: -2.0, mid: 2.5, high: 2.5, aux: 45, rep: 28, fx: 42 }
+        : { low: state.micHpfEnabled ? -3.0 : -1.0, mid: 1.5, high: 1.8, aux: 50, rep: 34, fx: 52 })
+        : { low: 0, mid: 0, high: 0, aux: 42, rep: 22, fx: 40 };
+
+    const gVal = Math.max(-12, Math.min(12, state.masterEqGain + (state.ampEnabled ? state.ampDriveDb * 0.6 : 0)));
+    const lVal = Math.max(-12, Math.min(12, lowAvg + vOffsets.low));
+    const mVal = Math.max(-12, Math.min(12, midAvg + vOffsets.mid));
+    const hVal = Math.max(-12, Math.min(12, highAvg + vOffsets.high));
+    const auxPct = Math.max(0, Math.min(100, Math.round(vOffsets.aux + (state.stereoWidth - 100) * 0.3)));
+    const repPct = Math.max(0, Math.min(100, Math.round(vOffsets.rep)));
+    const fxPct = Math.max(0, Math.min(100, Math.round(vOffsets.fx + (state.clarity * 0.15))));
+    const volDb = Math.max(-12, Math.min(6, state.compEnabled ? state.compMakeupDb : 0));
+
+    setKnobRotation('knobGainDial', 'mixerGainVal', 'mixerGainClock', (gVal + 12) / 24, `${gVal >= 0 ? '+' : ''}${gVal.toFixed(1)} dB`, dbToClockLabel(gVal));
+    setKnobRotation('knobHighDial', 'mixerHighVal', 'mixerHighClock', (hVal + 12) / 24, `${hVal >= 0 ? '+' : ''}${hVal.toFixed(1)} dB`, dbToClockLabel(hVal));
+    setKnobRotation('knobMidDial', 'mixerMidVal', 'mixerMidClock', (mVal + 12) / 24, `${mVal >= 0 ? '+' : ''}${mVal.toFixed(1)} dB`, dbToClockLabel(mVal));
+    setKnobRotation('knobLowDial', 'mixerLowVal', 'mixerLowClock', (lVal + 12) / 24, `${lVal >= 0 ? '+' : ''}${lVal.toFixed(1)} dB`, dbToClockLabel(lVal));
+    setKnobRotation('knobAuxDial', 'mixerAuxVal', 'mixerAuxClock', auxPct / 100, `${auxPct}%`, `Jam ${Math.round(7 + (auxPct / 100) * 10)}:00`);
+    setKnobRotation('knobRepeatDial', 'mixerRepeatVal', 'mixerRepeatClock', repPct / 100, `${repPct}%`, `Jam ${Math.round(7 + (repPct / 100) * 10)}:00`);
+    setKnobRotation('knobFxDial', 'mixerFxVal', 'mixerFxClock', fxPct / 100, `${fxPct}%`, `Jam ${Math.round(7 + (fxPct / 100) * 10)}:00`);
+    setKnobRotation('knobVolDial', 'mixerVolVal', 'mixerVolClock', (volDb + 12) / 18, `${volDb >= 0 ? '+' : ''}${volDb.toFixed(1)} dB`, `Fader ${Math.round(68 + (volDb / 12) * 18)}%`);
 }
 
 function setupRtaCanvas() {
@@ -2218,6 +2394,19 @@ function setupRtaCanvas() {
             }
             ctx.stroke();
         }
+
+        // Update live Compressor Gain Reduction Meter
+        const grBar = document.getElementById('compGrMeterBar');
+        const grText = document.getElementById('compGrReadout');
+        if (grBar && grText) {
+            let grDb = 0;
+            if (punchCompressorNode && state.compEnabled) {
+                grDb = Math.max(-18, Math.min(0, punchCompressorNode.reduction || 0));
+            }
+            grBar.style.width = `${(Math.abs(grDb) / 18) * 100}%`;
+            grText.textContent = `GR: ${grDb.toFixed(1)}dB`;
+        }
+
         requestAnimationFrame(draw);
     };
     requestAnimationFrame(draw);
@@ -2240,13 +2429,35 @@ function fabAction(action) {
     else if (action === 'saved_profiles') { switchTab('presets', 3); filterPresets('CUSTOM'); }
     else if (action === 'save') openSavePresetModal();
     else if (action === 'theme') openThemeModal();
+    else if (action === 'export') {
+        const payload = JSON.stringify({
+            preset: state.activePreset,
+            gains: state.gains,
+            masterEqGain: state.masterEqGain,
+            clarity: state.clarity,
+            bassBoost: state.bassBoost,
+            stereoWidth: state.stereoWidth,
+            ampEnabled: state.ampEnabled,
+            ampDriveDb: state.ampDriveDb,
+            tubeWarmth: state.tubeWarmth,
+            compEnabled: state.compEnabled,
+            compThresholdDb: state.compThresholdDb,
+            compRatio: state.compRatio,
+            compMakeupDb: state.compMakeupDb
+        }, null, 2);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(payload).then(() => showToast('DSP JSON disalin!')).catch(() => showToast('Gagal menyalin JSON'));
+        } else {
+            showToast('Clipboard tidak tersedia');
+        }
+    }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
     updateLiveClock(); setInterval(updateLiveClock, 15000);
     syncCustomThemeObject(); renderCustomWallpaper(); applyAppTheme(state.themeKey, true);
     build31BandUI(); setupMasterEqFader(); setupEqSideArrows(); setupSeekSlider();
-    restoreDspStateFromLocal(); renderPresetsGrid(); setupRtaCanvas(); updatePhysicalMixerGuide();
+    restoreDspStateFromLocal(); restoreAudiophileSuiteFromLocal(); renderPresetsGrid(); setupRtaCanvas(); updatePhysicalMixerGuide();
     if (window.AndroidDSP) {
         if (typeof window.AndroidDSP.getAppVersion === 'function') window.setInstalledAppVersion(window.AndroidDSP.getAppVersion());
         if (typeof window.AndroidDSP.isNativeCxxLoaded === 'function') window.onNativeEngineStatus(window.AndroidDSP.isNativeCxxLoaded());

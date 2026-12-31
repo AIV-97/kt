@@ -6,14 +6,7 @@
 
 /**
  * Fras-31EQ Direct Hi-Res DAC Precision Engine (64-Bit Double Precision)
- * Dirancang untuk memaksimalkan SNR (Signal-to-Noise Ratio > 125 dB) & Dynamic Range
- * pada chip DAC eksternal (ESS Sabre, Cirrus Logic CS43131, AKM) maupun Quad-DAC internal.
- *
- * Fitur Utama:
- * 1. 64-Bit Double-Precision Signal Path (Mencegah akumulasi pembulatan desimal)
- * 2. Linear-Phase Anti-Imaging Low-Pass Filter (Nyquist 0.45 * Fs)
- * 3. Triangular Probability Density Function (TPDF) Dithering untuk output 24-bit/32-bit DAC
- * 4. Adaptive Impedance Output Gain Calibration (Low-Z IEM vs High-Z Studio Headphone)
+ * Dioptimalkan untuk Musik & Live Streaming (TikTok) - Bebas Glitch & Zipper Noise
  */
 
 namespace {
@@ -21,57 +14,60 @@ namespace {
 
     enum class DacChipProfile : int {
         GENERIC_INTERNAL = 0,
-        CIRRUS_LOGIC_CS43131 = 1, // Karakter jernih, airy, netral (seperti iPhone / Dongle Hi-Res)
-        ESS_SABRE_ES9038 = 2,     // Detail mikro tinggi, separasi instrumen tajam, bass kencang
-        AKM_VELVET_SOUND = 3      // Hangat, musikal, analog-like midrange
+        CIRRUS_LOGIC_CS43131 = 1,
+        ESS_SABRE_ES9038 = 2,
+        AKM_VELVET_SOUND = 3
     };
 
     class HiResDacProcessor {
     public:
-        double sampleRate = 96000.0;
+        double sampleRate = 48000.0;
         int bitDepth = 24;
         DacChipProfile activeProfile = DacChipProfile::CIRRUS_LOGIC_CS43131;
         bool bitPerfectBypass = false;
-        double impedanceGainLinear = 1.0; // 1.0 = Normal IEM, 1.41 (+3dB) = High Impedance Headphone
+        double impedanceGainLinear = 1.0;
 
         // --- Flagship Audiophile Suite Parameters ---
-        bool crossfeedEnabled = true;          // Meier/Bauer Natural Binaural Crossfeed
-        double crossfeedAmount = 0.30;         // 0.0 - 0.6
-        bool dseeUpsamplerEnabled = true;      // DSEE-HX Harmonic High-Freq Reconstructor
-        double dseeAmount = 0.25;              // 0.0 - 0.8
-        bool fletcherMunsonEnabled = true;     // Equal-Loudness Dynamic Contour
-        double listeningVolumeNorm = 0.70;     // 0.0 - 1.0 (semakin kecil, bass/air diangkat)
-        double spatial3dWidth = 1.08;          // Out-of-head soundstage width
+        bool crossfeedEnabled = true;
+        double crossfeedAmount = 0.30;
+        bool dseeUpsamplerEnabled = true;
+        double dseeAmount = 0.25;
+        bool fletcherMunsonEnabled = true;
+        double listeningVolumeNorm = 0.70;
+        double spatial3dWidth = 1.08;
 
-        // --- Dynamic Head-Tracked 3D Spatial Audio (Binaural HRTF) ---
+        // --- Dynamic Head-Tracked 3D Spatial Audio (Smooth Fractional ITD + ILD + Head Shadow) ---
         bool headTrackingEnabled = false;
-        double headYawDegrees = 0.0;           // -75.0 (kiri) .. 0.0 (depan) .. +75.0 (kanan)
+        double headYawDegrees = 0.0;
+        double smoothedYawNorm = 0.0; // Smoothing per-sample agar 0% zipper noise
         static constexpr int MAX_HT_DELAY = 256;
         double htBufL[MAX_HT_DELAY]{};
         double htBufR[MAX_HT_DELAY]{};
         int htWriteIdx = 0;
+        double htShadowLpL = 0.0, htShadowLpR = 0.0;
 
-        // Crossfeed micro-delay ring buffer (300us @ up to 384kHz -> 128 samples)
-        static constexpr int MAX_CF_DELAY = 128;
+        // Crossfeed micro-delay ring buffer (380us untuk kesan ruang studio yang nyata)
+        static constexpr int MAX_CF_DELAY = 256;
         double cfBufL[MAX_CF_DELAY]{};
         double cfBufR[MAX_CF_DELAY]{};
         int cfWriteIdx = 0;
-        int cfDelaySamples = 14; // ~290us @ 48kHz
+        int cfDelaySamples = 18;
         double cfLpL = 0.0, cfLpR = 0.0;
-        double cfLpCoeff = 0.09;
+        double cfLpCoeff = 0.105;
 
         // DSEE-HX High-pass extractor state
-        double dseeHpPrevL = 0.0, dseeHpPrevR = 0.0;
+        double dseeLpL = 0.0, dseeLpR = 0.0;
+        double dseeLpCoeff = 0.55;
 
         // Fletcher-Munson low-shelf state
         double fmLpL = 0.0, fmLpR = 0.0;
-        double fmLpCoeff = 0.015;
+        double fmLpCoeff = 0.014;
 
         // Double-precision Biquad state untuk DAC Harmonic & Phase Alignment
         double b0 = 1.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0;
         double z1L = 0.0, z2L = 0.0, z1R = 0.0, z2R = 0.0;
 
-        // Fast Xorshift64 PRNG untuk TPDF Dithering tanpa overhead CPU
+        // Fast Xorshift64 PRNG untuk TPDF Dithering
         uint64_t rngState = 0x9E3779B97F4A7C15ULL;
 
         inline double nextUniform() {
@@ -80,14 +76,21 @@ namespace {
             x ^= x >> 7;
             x ^= x << 17;
             rngState = x;
-            // Konversi ke [-1.0, 1.0]
             return (static_cast<double>(x >> 11) * (1.0 / 4503599627370496.0)) - 1.0;
         }
 
-        // TPDF Dither (2 sumber uniform independen untuk menghilangkan distorsi kuantisasi 24-bit)
         inline double generateTpdfDither(int targetBits) {
             double lsb = 1.0 / static_cast<double>(1ULL << (std::clamp(targetBits, 16, 32) - 1));
             return (nextUniform() + nextUniform()) * 0.5 * lsb;
+        }
+
+        inline double readFractionalDelay(const double* buf, int writeIdx, double delaySamples) const {
+            double readPos = static_cast<double>(writeIdx) - delaySamples;
+            while (readPos < 0.0) readPos += static_cast<double>(MAX_HT_DELAY);
+            int idx0 = static_cast<int>(readPos) % MAX_HT_DELAY;
+            int idx1 = (idx0 + 1) % MAX_HT_DELAY;
+            double frac = readPos - std::floor(readPos);
+            return buf[idx0] * (1.0 - frac) + buf[idx1] * frac;
         }
 
         void configure(double sr, int bits, int profileId, bool bypass, int impedanceMode) {
@@ -95,14 +98,13 @@ namespace {
             bitDepth = std::clamp(bits, 16, 32);
             activeProfile = static_cast<DacChipProfile>(std::clamp(profileId, 0, 3));
             bitPerfectBypass = bypass;
-
-            // Mode Impedansi: 0 = IEM Sensitif (0 dB), 1 = Headphone 32-80 Ohm (+2.5 dB), 2 = Studio 250-600 Ohm (+5.5 dB)
             impedanceGainLinear = whenImpedanceToLinear(impedanceMode);
 
-            // Hitung parameter Crossfeed & Fletcher-Munson sesuai sample rate hardware
-            cfDelaySamples = std::clamp(static_cast<int>(sampleRate * 0.00029), 4, MAX_CF_DELAY - 2);
-            cfLpCoeff = std::clamp(1.0 - std::exp(-2.0 * PI_D * 700.0 / sampleRate), 0.005, 0.5);
-            fmLpCoeff = std::clamp(1.0 - std::exp(-2.0 * PI_D * 95.0 / sampleRate), 0.001, 0.25);
+            // Crossfeed 380us & 850Hz Low-Pass agar panggung depan terasa natural namun jelas
+            cfDelaySamples = std::clamp(static_cast<int>(sampleRate * 0.00038), 6, MAX_CF_DELAY - 2);
+            cfLpCoeff = std::clamp(1.0 - std::exp(-2.0 * PI_D * 850.0 / sampleRate), 0.005, 0.5);
+            fmLpCoeff = std::clamp(1.0 - std::exp(-2.0 * PI_D * 100.0 / sampleRate), 0.001, 0.25);
+            dseeLpCoeff = std::clamp(1.0 - std::exp(-2.0 * PI_D * 6800.0 / sampleRate), 0.1, 0.85);
 
             updateChipSignatureFilter();
         }
@@ -116,6 +118,17 @@ namespace {
             double volumeNorm,
             double width3d
         ) {
+            if (!enableCrossfeed && crossfeedEnabled) {
+                cfLpL = 0.0; cfLpR = 0.0;
+                std::fill(std::begin(cfBufL), std::end(cfBufL), 0.0);
+                std::fill(std::begin(cfBufR), std::end(cfBufR), 0.0);
+            }
+            if (!enableDsee && dseeUpsamplerEnabled) {
+                dseeLpL = 0.0; dseeLpR = 0.0;
+            }
+            if (!enableLoudness && fletcherMunsonEnabled) {
+                fmLpL = 0.0; fmLpR = 0.0;
+            }
             crossfeedEnabled = enableCrossfeed;
             crossfeedAmount = std::clamp(cfStrength, 0.0, 0.65);
             dseeUpsamplerEnabled = enableDsee;
@@ -126,6 +139,11 @@ namespace {
         }
 
         void configureHeadTracking(bool enabled, double yawDegrees) {
+            if (!enabled && headTrackingEnabled) {
+                htShadowLpL = 0.0; htShadowLpR = 0.0;
+                std::fill(std::begin(htBufL), std::end(htBufL), 0.0);
+                std::fill(std::begin(htBufR), std::end(htBufR), 0.0);
+            }
             headTrackingEnabled = enabled;
             headYawDegrees = std::clamp(yawDegrees, -75.0, 75.0);
         }
@@ -139,22 +157,21 @@ namespace {
         }
 
         void updateChipSignatureFilter() {
-            // Kalibrasi mikro sub-dB untuk menyempurnakan respon impuls masing-masing arsitektur chip DAC
             double shelfFreq = 12000.0;
             double shelfGainDb = 0.0;
 
             switch (activeProfile) {
                 case DacChipProfile::CIRRUS_LOGIC_CS43131:
                     shelfFreq = 11000.0;
-                    shelfGainDb = 0.65; // Airiness halus khas Cirrus MasterHIFI
+                    shelfGainDb = 0.65;
                     break;
                 case DacChipProfile::ESS_SABRE_ES9038:
                     shelfFreq = 14000.0;
-                    shelfGainDb = -0.45; // Meredam sedikit "ESS glare" agar super halus
+                    shelfGainDb = -0.45;
                     break;
                 case DacChipProfile::AKM_VELVET_SOUND:
                     shelfFreq = 9500.0;
-                    shelfGainDb = 0.40; // Kehangatan harmonik Velvet Sound
+                    shelfGainDb = 0.40;
                     break;
                 default:
                     shelfFreq = 12000.0;
@@ -180,12 +197,15 @@ namespace {
         void process64BitStereo(float* interleavedBuffer, int frames) {
             if (!interleavedBuffer || frames <= 0) return;
 
+            const double targetYawNorm = headTrackingEnabled ? (headYawDegrees / 75.0) : 0.0;
+            const double maxItdSamples = std::clamp(sampleRate * 0.00068, 12.0, static_cast<double>(MAX_HT_DELAY - 8));
+            const double yawSmoothCoeff = 0.0025; // Transisi sangat halus tanpa klik/glitch
+
             for (int i = 0; i < frames; ++i) {
                 double inL = static_cast<double>(interleavedBuffer[i * 2]);
                 double inR = static_cast<double>(interleavedBuffer[i * 2 + 1]);
 
                 if (bitPerfectBypass) {
-                    // Mode Bit-Perfect murni: nol pemrosesan, langsung kirim ke hardware DAC
                     interleavedBuffer[i * 2] = static_cast<float>(std::clamp(inL, -1.0, 1.0));
                     interleavedBuffer[i * 2 + 1] = static_cast<float>(std::clamp(inR, -1.0, 1.0));
                     continue;
@@ -204,29 +224,28 @@ namespace {
                 outL *= impedanceGainLinear;
                 outR *= impedanceGainLinear;
 
-                // --- 2A. DSEE-HX Harmonic Upsampler (Rekonstruksi detail udara >12kHz) ---
+                // 2A. DSEE-HX Harmonic Upsampler (High-shelf extractor > 6.8kHz yang jernih & tidak kasar)
                 if (dseeUpsamplerEnabled && dseeAmount > 0.01) {
-                    double hpL = outL - dseeHpPrevL;
-                    double hpR = outR - dseeHpPrevR;
-                    dseeHpPrevL = outL;
-                    dseeHpPrevR = outR;
-                    // Sintesis harmonik genap halus agar lagu streaming terasa lega seperti FLAC
-                    double harmL = std::tanh(hpL * 2.2) * (dseeAmount * 0.22);
-                    double harmR = std::tanh(hpR * 2.2) * (dseeAmount * 0.22);
+                    dseeLpL += dseeLpCoeff * (outL - dseeLpL);
+                    dseeLpR += dseeLpCoeff * (outR - dseeLpR);
+                    double hpL = outL - dseeLpL;
+                    double hpR = outR - dseeLpR;
+                    double harmL = std::tanh(hpL * 2.6) * (dseeAmount * 0.34);
+                    double harmR = std::tanh(hpR * 2.6) * (dseeAmount * 0.34);
                     outL += harmL;
                     outR += harmR;
                 }
 
-                // --- 2B. Fletcher-Munson Dynamic Equal-Loudness (Sub-bass penuh di vol rendah) ---
+                // 2B. Fletcher-Munson Dynamic Equal-Loudness (Sub-bass hangat saat volume kecil)
                 if (fletcherMunsonEnabled) {
-                    double compFactor = (1.0 - listeningVolumeNorm) * 0.55; // maks +3.8dB saat vol kecil
+                    double compFactor = (1.0 - listeningVolumeNorm) * 0.72;
                     fmLpL += fmLpCoeff * (outL - fmLpL);
                     fmLpR += fmLpCoeff * (outR - fmLpR);
                     outL += fmLpL * compFactor;
                     outR += fmLpR * compFactor;
                 }
 
-                // --- 2C. Binaural Natural Crossfeed (Meier / Bauer Matrix) ---
+                // 2C. Binaural Natural Crossfeed (Meier / Bauer Matrix - terasa lega namun tidak over)
                 if (crossfeedEnabled && crossfeedAmount > 0.01) {
                     cfBufL[cfWriteIdx] = outL;
                     cfBufR[cfWriteIdx] = outR;
@@ -235,18 +254,17 @@ namespace {
                     double delR = cfBufR[readIdx];
                     cfWriteIdx = (cfWriteIdx + 1) % MAX_CF_DELAY;
 
-                    // Filter low-pass 700Hz (telinga berlawanan hanya mendengar frekuensi rendah-menengah)
                     cfLpL += cfLpCoeff * (delL - cfLpL);
                     cfLpR += cfLpCoeff * (delR - cfLpR);
 
-                    double mix = crossfeedAmount;
-                    double mixedL = outL * (1.0 - mix * 0.22) + cfLpR * mix;
-                    double mixedR = outR * (1.0 - mix * 0.22) + cfLpL * mix;
+                    double mix = crossfeedAmount * 0.92;
+                    double mixedL = outL * (1.0 - mix * 0.18) + cfLpR * mix;
+                    double mixedR = outR * (1.0 - mix * 0.18) + cfLpL * mix;
                     outL = mixedL;
                     outR = mixedR;
                 }
 
-                // --- 2D. 3D Spatial Soundstage Widener ---
+                // 2D. 3D Spatial Soundstage Widener
                 if (std::abs(spatial3dWidth - 1.0) > 0.01) {
                     double mid = (outL + outR) * 0.5;
                     double side = (outL - outR) * 0.5 * spatial3dWidth;
@@ -254,30 +272,36 @@ namespace {
                     outR = mid - side;
                 }
 
-                // --- 2E. Dynamic Head-Tracked 3D Spatial Audio (ITD + ILD Binaural HRTF) ---
-                if (headTrackingEnabled) {
+                // 2E. Dynamic Head-Tracked 3D Spatial Audio (Fractional ITD + ILD + Head-Shadow Filter)
+                smoothedYawNorm += yawSmoothCoeff * (targetYawNorm - smoothedYawNorm);
+                if (headTrackingEnabled || std::abs(smoothedYawNorm) > 0.002) {
                     htBufL[htWriteIdx] = outL;
                     htBufR[htWriteIdx] = outR;
 
-                    // Normalisasi sudut (-1.0 kiri .. +1.0 kanan)
-                    double yawNorm = headYawDegrees / 75.0;
-                    int maxItdSamples = std::clamp(static_cast<int>(sampleRate * 0.00055), 8, MAX_HT_DELAY - 4);
-                    int delayL = (yawNorm > 0.0) ? static_cast<int>(yawNorm * maxItdSamples) : 0;
-                    int delayR = (yawNorm < 0.0) ? static_cast<int>(-yawNorm * maxItdSamples) : 0;
+                    double delayL = (smoothedYawNorm > 0.0) ? (smoothedYawNorm * maxItdSamples) : 0.0;
+                    double delayR = (smoothedYawNorm < 0.0) ? (-smoothedYawNorm * maxItdSamples) : 0.0;
 
-                    int readIdxL = (htWriteIdx - delayL + MAX_HT_DELAY) % MAX_HT_DELAY;
-                    int readIdxR = (htWriteIdx - delayR + MAX_HT_DELAY) % MAX_HT_DELAY;
+                    double delOutL = readFractionalDelay(htBufL, htWriteIdx, delayL);
+                    double delOutR = readFractionalDelay(htBufR, htWriteIdx, delayR);
                     htWriteIdx = (htWriteIdx + 1) % MAX_HT_DELAY;
 
-                    // Interaural Level Difference (head-shadowing halus)
-                    double gainL = (yawNorm > 0.0) ? (1.0 - yawNorm * 0.22) : (1.0 + (-yawNorm) * 0.08);
-                    double gainR = (yawNorm < 0.0) ? (1.0 + yawNorm * 0.22) : (1.0 + yawNorm * 0.08);
+                    // Head-Shadowing halus: telinga yang menjauh dari panggung sedikit meredam treble
+                    htShadowLpL += 0.28 * (delOutL - htShadowLpL);
+                    htShadowLpR += 0.28 * (delOutR - htShadowLpR);
+                    double shadowMixL = (smoothedYawNorm > 0.0) ? (smoothedYawNorm * 0.38) : 0.0;
+                    double shadowMixR = (smoothedYawNorm < 0.0) ? (-smoothedYawNorm * 0.38) : 0.0;
+                    double filtL = delOutL * (1.0 - shadowMixL) + htShadowLpL * shadowMixL;
+                    double filtR = delOutR * (1.0 - shadowMixR) + htShadowLpR * shadowMixR;
 
-                    outL = htBufL[readIdxL] * gainL;
-                    outR = htBufR[readIdxR] * gainR;
+                    // Interaural Level Difference (terasa jelas, maksimal ~ -3.5 dB di sisi terjauh)
+                    double gainL = (smoothedYawNorm > 0.0) ? (1.0 - smoothedYawNorm * 0.34) : (1.0 + (-smoothedYawNorm) * 0.12);
+                    double gainR = (smoothedYawNorm < 0.0) ? (1.0 - (-smoothedYawNorm) * 0.34) : (1.0 + smoothedYawNorm * 0.12);
+
+                    outL = filtL * gainL;
+                    outR = filtR * gainR;
                 }
 
-                // 3. Soft-Knee Analog Saturation Guard (mencegah hard-clipping di atas -0.2 dBFS)
+                // 3. Soft-Knee Analog Saturation Guard (-0.2 dBFS)
                 if (std::abs(outL) > 0.977) {
                     outL = std::tanh(outL);
                 }

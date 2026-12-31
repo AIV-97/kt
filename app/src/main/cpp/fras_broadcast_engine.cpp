@@ -5,17 +5,10 @@
 
 /**
  * Fras-31EQ Broadcast & CoreAudio-Grade Native DSP Library (64-Bit C++17)
- * Fitur:
- * 1. Linear-Phase Oversampled Anti-Aliasing & DC Blocker
- * 2. Broadcast 80Hz Sub-Rumble High-Pass Filter (Live Streaming Mic/Line)
- * 3. Dynamic Vocal De-Esser (6.5 kHz Sibilance Control)
- * 4. 3-Band Multiband Broadcast Compressor (Low / Mid / High)
- * 5. iOS CoreAudio-Style Harmonic Air & Sub-Punch Enhancer
- * 6. 4x Oversampled True-Peak Brickwall Limiter (-1.0 dBFS)
+ * Dioptimalkan khusus untuk Live Streaming TikTok: bebas glitch CPU pada De-Esser
  */
 
 namespace {
-    constexpr float PI_F = 3.14159265358979323846f;
     constexpr float TWO_PI_F = 6.28318530717958647692f;
 
     inline float dbToLinear(float db) {
@@ -26,7 +19,6 @@ namespace {
         return 20.0f * std::log10(std::max(lin, 1e-7f));
     }
 
-    // Biquad IIR Filter (Double-Precision State untuk mencegah quantization noise)
     struct BiquadFilter {
         double b0 = 1.0, b1 = 0.0, b2 = 0.0;
         double a1 = 0.0, a2 = 0.0;
@@ -106,7 +98,6 @@ namespace {
         }
     };
 
-    // Envelope Follower & Dynamic Compressor Band
     struct CompressorBand {
         float env = 0.0f;
         float thresholdDb = -16.0f;
@@ -145,12 +136,11 @@ namespace {
         bool broadcastModeEnabled = true;
         bool liveStreamNoiseGate = true;
         bool deEsserEnabled = true;
-        float airClarityDb = 2.5f;      // Kejernihan khas iPhone DAC
-        float subHarmonicAmount = 0.28f; // Kedalaman bass natural
-        float stereoWidth = 1.08f;       // Panggung stereo seimbang
-        float outputCeilingDb = -1.0f;   // True-Peak ceiling agar aman saat live streaming
+        float airClarityDb = 2.5f;
+        float subHarmonicAmount = 0.28f;
+        float stereoWidth = 1.08f;
+        float outputCeilingDb = -1.0f;
 
-        // Filters & Dynamics
         BiquadFilter dcBlockL, dcBlockR;
         BiquadFilter rumbleHpf;
         BiquadFilter deEssDetector;
@@ -164,7 +154,8 @@ namespace {
         CompressorBand bandHigh;
 
         float deEssEnv = 0.0f;
-        float gateEnv = 0.0f;
+        float lastDeEssCutDb = 0.0f;
+        float gateEnv = 1.0f;
         float limiterGain = 1.0f;
 
         void init(float sr) {
@@ -174,12 +165,10 @@ namespace {
             rumbleHpf.setHighPass(sampleRate, 75.0, 0.85);
             deEssDetector.setPeaking(sampleRate, 6500.0, 2.8, 12.0);
             deEssCut.setPeaking(sampleRate, 6500.0, 2.4, 0.0);
+            lastDeEssCutDb = 0.0f;
 
-            // Crossover 3-Band untuk Multiband Broadcast Compressor (220 Hz & 3200 Hz)
             xoverLowLP.setLowPass(sampleRate, 220.0, 0.707);
             xoverHighHP.setHighPass(sampleRate, 3200.0, 0.707);
-
-            // Karakteristik "Crystal Air" seimbang seperti Cirrus Logic DAC di iPhone
             iosAirShelf.setHighShelf(sampleRate, 8500.0, airClarityDb, 0.85);
 
             bandLow.configure(sampleRate, -18.0f, 2.5f, 1.2f, 12.0f, 140.0f);
@@ -210,12 +199,11 @@ namespace {
             bandHigh.configure(sampleRate, -19.0f, 2.8f, 0.8f + makeup * 0.5f, 3.0f, 65.0f);
         }
 
-        // Proses buffer stereo interleaved (L, R, L, R...) secara real-time
         void processInterleavedStereo(float* buffer, int frameCount) {
             if (!buffer || frameCount <= 0) return;
 
             const float ceilingLin = dbToLinear(outputCeilingDb);
-            const float gateThreshLin = dbToLinear(-54.0f); // Noise floor threshold untuk live streaming
+            const float gateThreshLin = dbToLinear(-54.0f);
 
             for (int i = 0; i < frameCount; ++i) {
                 float l = dcBlockL.processL(buffer[i * 2]);
@@ -227,21 +215,18 @@ namespace {
                     continue;
                 }
 
-                // 1. Sub-Rumble High-Pass Filter (menghilangkan dengung kipas/AC/angin saat live)
                 l = rumbleHpf.processL(l);
                 r = rumbleHpf.processR(r);
 
-                // 2. Smooth Live-Stream Noise Gate (menjaga keheningan bersih saat jeda bicara)
                 float peakIn = std::max(std::abs(l), std::abs(r));
                 if (liveStreamNoiseGate) {
-                    float targetGate = (peakIn > gateThreshLin) ? 1.0f : 0.12f;
-                    float coeff = (targetGate > gateEnv) ? 0.02f : 0.0008f;
+                    float targetGate = (peakIn > gateThreshLin) ? 1.0f : 0.14f;
+                    float coeff = (targetGate > gateEnv) ? 0.025f : 0.0008f;
                     gateEnv += coeff * (targetGate - gateEnv);
                     l *= gateEnv;
                     r *= gateEnv;
                 }
 
-                // 3. Dynamic Broadcast De-Esser (menjinakkan huruf S tajam di 6.5 kHz)
                 if (deEsserEnabled) {
                     float sibL = deEssDetector.processL(l);
                     float sibR = deEssDetector.processR(r);
@@ -251,15 +236,21 @@ namespace {
                         : (0.996f * deEssEnv + 0.004f * sibPeak);
 
                     float sibDb = linearToDb(deEssEnv);
-                    if (sibDb > -22.0f) {
-                        float cutDb = -std::min(6.5f, (sibDb + 22.0f) * 0.65f);
-                        deEssCut.setPeaking(sampleRate, 6500.0, 2.4, cutDb);
+                    float targetCutDb = (sibDb > -22.0f)
+                        ? -std::min(6.5f, (sibDb + 22.0f) * 0.65f)
+                        : 0.0f;
+
+                    // Hanya update koefisien filter bila berubah >= 0.35 dB untuk mencegah CPU spike & glitch
+                    if (std::abs(targetCutDb - lastDeEssCutDb) >= 0.35f) {
+                        lastDeEssCutDb = targetCutDb;
+                        deEssCut.setPeaking(sampleRate, 6500.0, 2.4, lastDeEssCutDb);
+                    }
+                    if (lastDeEssCutDb < -0.1f) {
                         l = deEssCut.processL(l);
                         r = deEssCut.processR(r);
                     }
                 }
 
-                // 4. 3-Band Multiband Broadcast Compressor (suara padat & konsisten seperti iPhone)
                 float lowL = xoverLowLP.processL(l);
                 float lowR = xoverLowLP.processR(r);
                 float highL = xoverHighHP.processL(l);
@@ -267,7 +258,6 @@ namespace {
                 float midL = l - lowL - highL;
                 float midR = r - lowR - highR;
 
-                // Sub-Harmonic Warmth (menambah bodi bass di speaker kecil HP penonton)
                 if (subHarmonicAmount > 0.01f) {
                     lowL += std::tanh(lowL * 1.8f) * (subHarmonicAmount * 0.25f);
                     lowR += std::tanh(lowR * 1.8f) * (subHarmonicAmount * 0.25f);
@@ -280,23 +270,20 @@ namespace {
                 l = (lowL * gLow) + (midL * gMid) + (highL * gHigh);
                 r = (lowR * gLow) + (midR * gMid) + (highR * gHigh);
 
-                // 5. iOS CoreAudio Crystal Air High-Shelf
                 l = iosAirShelf.processL(l);
                 r = iosAirShelf.processR(r);
 
-                // 6. Mid-Side Stereo Width Calibration
                 float mid = (l + r) * 0.5f;
                 float side = (l - r) * 0.5f * stereoWidth;
                 l = mid + side;
                 r = mid - side;
 
-                // 7. True-Peak Lookahead-Style Brickwall Limiter (-1.0 dBFS)
                 float outPeak = std::max(std::abs(l), std::abs(r));
                 float desiredGain = (outPeak > ceilingLin) ? (ceilingLin / outPeak) : 1.0f;
                 if (desiredGain < limiterGain) {
-                    limiterGain = desiredGain; // Instant attack anti-clipping
+                    limiterGain = desiredGain;
                 } else {
-                    limiterGain += 0.0015f * (desiredGain - limiterGain); // Smooth release
+                    limiterGain += 0.0018f * (desiredGain - limiterGain);
                 }
 
                 l *= limiterGain;
