@@ -75,6 +75,13 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
+            dspService?.setPlaybackStateListener { isPlaying ->
+                runOnUiThread {
+                    if (::webView.isInitialized) {
+                        webView.evaluateJavascript("if(window.onExternalPlaybackState){window.onExternalPlaybackState($isPlaying);}", null)
+                    }
+                }
+            }
             dspService?.initGlobalVisualizer()
             val isNativeSo = dspService?.isNativeSoLoaded() == true
             val appVer = getInstalledAppVersion()
@@ -343,16 +350,20 @@ class MainActivity : AppCompatActivity() {
                     return super.shouldInterceptRequest(view, request)
                 }
 
-                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    val url = request?.url?.toString() ?: return false
-                    if (url.startsWith("https://t.me") || url.startsWith("https://www.tiktok.com")) {
-                        try {
-                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        } catch (_: Exception) {
-                        }
-                        return true
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    val appVer = getInstalledAppVersion()
+                    webView.evaluateJavascript(
+                        "if(window.setInstalledAppVersion){window.setInstalledAppVersion('$appVer');}",
+                        null
+                    )
+                    if (isServiceBound) {
+                        val isNativeSo = dspService?.isNativeSoLoaded() == true
+                        webView.evaluateJavascript(
+                            "if(typeof syncNativeAndroidDsp==='function'){syncNativeAndroidDsp();}if(window.onNativeEngineStatus){window.onNativeEngineStatus($isNativeSo);}",
+                            null
+                        )
                     }
-                    return false
                 }
             }
 
@@ -371,51 +382,91 @@ class MainActivity : AppCompatActivity() {
                     this@MainActivity.filePathCallback?.onReceiveValue(null)
                     this@MainActivity.filePathCallback = filePathCallback
 
-                    val acceptTypes = fileChooserParams?.acceptTypes ?: emptyArray()
-                    val isImagePicker = acceptTypes.any { it.contains("image", ignoreCase = true) }
-
+                    val mimeTypes = fileChooserParams?.acceptTypes?.filter { !it.isNullOrBlank() } ?: emptyList()
                     val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
-                        type = if (isImagePicker) "image/*" else "audio/*"
+                        type = if (mimeTypes.any { it.startsWith("image") }) "image/*" else "audio/*"
                     }
-                    val chooserTitle = if (isImagePicker) "Pilih Wallpaper dari Galeri" else "Pilih File Audio"
-                    fileChooserLauncher.launch(Intent.createChooser(intent, chooserTitle))
+                    try {
+                        fileChooserLauncher.launch(intent)
+                    } catch (_: Exception) {
+                        this@MainActivity.filePathCallback = null
+                        return false
+                    }
                     return true
                 }
             }
 
-            webView.addJavascriptInterface(AndroidDspBridge(), "AndroidDSP")
-            val htmlContent = assets.open("index.html").bufferedReader().use { it.readText() }
-            webView.loadDataWithBaseURL("https://fras31eq.studio.app/", htmlContent, "text/html", "UTF-8", null)
-        } catch (e: Exception) {
-            Toast.makeText(this, "WebView Error: ${e.message}", Toast.LENGTH_LONG).show()
-        }
+            webView.addJavascriptInterface(DspJsBridge(), "AndroidDSP")
+            webView.loadUrl("file:///android_asset/index.html")
 
-        HeadTrackingSpatialManager.setUiListener { yawDeg ->
-            runOnUiThread {
-                if (::webView.isInitialized) {
-                    val yawRounded = kotlin.math.round(yawDeg).toInt()
-                    webView.evaluateJavascript("if(window.onHeadYawUpdated){window.onHeadYawUpdated($yawRounded);}", null)
-                }
+            HeadTrackingSpatialManager.setUiListener { yawDeg ->
                 dspService?.updateHeadTrackingFromJs(true, yawDeg)
+                val rounded = yawDeg.toInt()
+                runOnUiThread {
+                    if (::webView.isInitialized) {
+                        webView.evaluateJavascript(
+                            "if(window.onHeadYawUpdated){window.onHeadYawUpdated($rounded);}",
+                            null
+                        )
+                    }
+                }
             }
-        }
 
-        requestRequiredPermissions()
+            requestAppPermissions()
+            startAndBindDspServiceSafely()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Error init: ${e.message}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun getInstalledAppVersion(): String {
         return try {
-            val pInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
-            } else {
-                @Suppress("DEPRECATION")
-                packageManager.getPackageInfo(packageName, 0)
-            }
-            val raw = pInfo.versionName ?: "3.2.0"
-            if (raw.startsWith("v", ignoreCase = true)) raw else "v$raw"
+            val pInfo = packageManager.getPackageInfo(packageName, 0)
+            pInfo.versionName ?: "1.0.0"
         } catch (_: Exception) {
-            "v3.2.0"
+            "1.0.0"
+        }
+    }
+
+    private fun normalizeVersionParts(ver: String): List<Int> {
+        return ver.trim()
+            .removePrefix("v")
+            .removePrefix("V")
+            .split(".", "-", "_")
+            .mapNotNull { it.toIntOrNull() }
+    }
+
+    private fun isRemoteVersionNewer(remoteVer: String, localVer: String): Boolean {
+        val rParts = normalizeVersionParts(remoteVer)
+        val lParts = normalizeVersionParts(localVer)
+        val maxLen = maxOf(rParts.size, lParts.size)
+        for (i in 0 until maxLen) {
+            val r = rParts.getOrElse(i) { 0 }
+            val l = lParts.getOrElse(i) { 0 }
+            if (r > l) return true
+            if (r < l) return false
+        }
+        return false
+    }
+
+    private fun requestAppPermissions() {
+        val permsToRequest = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                permsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                permsToRequest.add(Manifest.permission.BLUETOOTH_CONNECT)
+            }
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            permsToRequest.add(Manifest.permission.RECORD_AUDIO)
+        }
+        if (permsToRequest.isNotEmpty()) {
+            permissionLauncher.launch(permsToRequest.toTypedArray())
         }
     }
 
@@ -431,87 +482,156 @@ class MainActivity : AppCompatActivity() {
                 bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE)
             }
         } catch (_: Exception) {
-            try {
-                val serviceIntent = Intent(this, FrasDspService::class.java)
-                if (!isServiceBound) {
-                    bindService(serviceIntent, serviceConnection, Context.BIND_AUTO_CREATE)
-                }
-            } catch (_: Exception) {
-            }
         }
     }
 
-    private fun requestRequiredPermissions() {
-        val needed = mutableListOf<String>()
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            needed.add(Manifest.permission.RECORD_AUDIO)
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                needed.add(Manifest.permission.READ_MEDIA_AUDIO)
-            }
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                needed.add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        } else {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                needed.add(Manifest.permission.READ_EXTERNAL_STORAGE)
-            }
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
-                needed.add(Manifest.permission.BLUETOOTH_CONNECT)
-            }
-        }
-
-        if (needed.isNotEmpty()) {
-            permissionLauncher.launch(needed.toTypedArray())
-        } else {
-            startAndBindDspServiceSafely()
-            dspService?.initGlobalVisualizer()
-        }
-    }
-
-    private fun isNewerVersion(latest: String, current: String): Boolean {
-        val lParts = latest.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
-        val cParts = current.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
-        val maxLen = maxOf(lParts.size, cParts.size)
-        for (i in 0 until maxLen) {
-            val l = lParts.getOrElse(i) { 0 }
-            val c = cParts.getOrElse(i) { 0 }
-            if (l > c) return true
-            if (l < c) return false
-        }
-        return false
-    }
-
-    inner class AndroidDspBridge {
+    inner class DspJsBridge {
         @JavascriptInterface
         fun openNativeYoutube() {
             runOnUiThread {
-                if (!isYoutubeLoaded) {
-                    youtubeWebView.loadUrl("https://m.youtube.com/")
-                    isYoutubeLoaded = true
-                }
                 youtubeOverlay.visibility = View.VISIBLE
-            }
-        }
-
-        @JavascriptInterface
-        fun hideNativeYoutube() {
-            runOnUiThread {
-                youtubeOverlay.visibility = View.GONE
+                if (!isYoutubeLoaded) {
+                    isYoutubeLoaded = true
+                    youtubeWebView.loadUrl("https://m.youtube.com/results?search_query=audio+bass+boosted+flac+hq")
+                }
             }
         }
 
         @JavascriptInterface
         fun isNativeCxxLoaded(): Boolean {
-            return NativeDspEngine.isLoaded
+            return dspService?.isNativeSoLoaded() == true
         }
 
         @JavascriptInterface
         fun getAppVersion(): String {
             return getInstalledAppVersion()
+        }
+
+        @JavascriptInterface
+        fun checkForUpdate(currentVersion: String) {
+            Thread {
+                try {
+                    val conn = (URL(GITHUB_API_LATEST_RELEASE).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 10000
+                        readTimeout = 10000
+                        setRequestProperty("Accept", "application/vnd.github.v3+json")
+                        setRequestProperty("User-Agent", "Fras31EQ-Studio-Updater")
+                    }
+                    val code = conn.responseCode
+                    if (code !in 200..299) {
+                        val errMsg = "HTTP $code dari GitHub"
+                        runOnUiThread {
+                            webView.evaluateJavascript("if(window.onUpdateCheckResult){window.onUpdateCheckResult(false,'','$errMsg');}", null)
+                        }
+                        return@Thread
+                    }
+                    val body = conn.inputStream.bufferedReader().use { it.readText() }
+                    val json = JSONObject(body)
+                    val latestTag = json.optString("tag_name", "").trim()
+                    val assets = json.optJSONArray("assets")
+                    var apkDownloadUrl = ""
+                    if (assets != null) {
+                        for (i in 0 until assets.length()) {
+                            val asset = assets.optJSONObject(i) ?: continue
+                            val assetName = asset.optString("name", "")
+                            if (assetName.endsWith(".apk", ignoreCase = true)) {
+                                apkDownloadUrl = asset.optString("browser_download_url", "")
+                                break
+                            }
+                        }
+                    }
+
+                    val localVer = getInstalledAppVersion()
+                    val effectiveLocal = if (currentVersion.isNotBlank() && isRemoteVersionNewer(currentVersion, localVer)) {
+                        localVer
+                    } else {
+                        localVer
+                    }
+                    val hasUpdate = latestTag.isNotEmpty() && isRemoteVersionNewer(latestTag, effectiveLocal)
+                    val safeTag = latestTag.replace("'", "\\'")
+                    val safeUrl = apkDownloadUrl.replace("'", "\\'")
+                    runOnUiThread {
+                        webView.evaluateJavascript(
+                            "if(window.onUpdateCheckResult){window.onUpdateCheckResult($hasUpdate,'$safeTag','$safeUrl');}",
+                            null
+                        )
+                    }
+                } catch (e: Exception) {
+                    runOnUiThread {
+                        webView.evaluateJavascript("if(window.onUpdateCheckResult){window.onUpdateCheckResult(false,'','');}", null)
+                    }
+                }
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun downloadUpdate(apkUrl: String) {
+            if (apkUrl.isBlank()) return
+            Thread {
+                try {
+                    val outDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: cacheDir
+                    if (!outDir.exists()) outDir.mkdirs()
+                    val outFile = File(outDir, "fras31eq-update.apk")
+                    if (outFile.exists()) outFile.delete()
+
+                    val conn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
+                        instanceFollowRedirects = true
+                        connectTimeout = 15000
+                        readTimeout = 30000
+                        setRequestProperty("User-Agent", "Fras31EQ-Studio-Updater")
+                    }
+                    val totalSize = conn.contentLength.toLong()
+                    conn.inputStream.use { input ->
+                        FileOutputStream(outFile).use { output ->
+                            val buffer = ByteArray(8192)
+                            var bytesRead: Int
+                            var downloaded = 0L
+                            var lastPct = -1
+                            while (input.read(buffer).also { bytesRead = it } != -1) {
+                                output.write(buffer, 0, bytesRead)
+                                downloaded += bytesRead
+                                if (totalSize > 0L) {
+                                    val pct = ((downloaded * 100L) / totalSize).toInt().coerceIn(0, 100)
+                                    if (pct != lastPct) {
+                                        lastPct = pct
+                                        runOnUiThread {
+                                            webView.evaluateJavascript(
+                                                "if(window.onUpdateDownloadProgress){window.onUpdateDownloadProgress($pct);}",
+                                                null
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            output.flush()
+                        }
+                    }
+
+                    downloadedApkFile = outFile
+                    runOnUiThread {
+                        webView.evaluateJavascript(
+                            "if(window.onUpdateDownloadProgress){window.onUpdateDownloadProgress(100);}",
+                            null
+                        )
+                        installApkFile(outFile)
+                    }
+                } catch (e: Exception) {
+                    runOnUiThread {
+                        Toast.makeText(this@MainActivity, "Gagal unduh update: ${e.message}", Toast.LENGTH_SHORT).show()
+                        webView.evaluateJavascript("if(window.onUpdateCheckResult){window.onUpdateCheckResult(false,'','');}", null)
+                    }
+                }
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun installDownloadedUpdate() {
+            val file = downloadedApkFile
+                ?: File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: cacheDir, "fras31eq-update.apk")
+            if (file.exists()) {
+                runOnUiThread { installApkFile(file) }
+            }
         }
 
         @JavascriptInterface
@@ -527,29 +647,28 @@ class MainActivity : AppCompatActivity() {
             compThresholdDb: Float,
             compRatio: Float,
             compMakeupDb: Float,
-            bandsJson: String
+            gainsJson: String
         ) {
             try {
-                val jsonArray = JSONArray(bandsJson)
-                val bands = FloatArray(31) { idx ->
-                    if (idx < jsonArray.length()) jsonArray.getDouble(idx).toFloat() else 0f
+                val arr = JSONArray(gainsJson)
+                val bands = FloatArray(31)
+                for (i in 0 until minOf(31, arr.length())) {
+                    bands[i] = arr.optDouble(i, 0.0).toFloat()
                 }
-                runOnUiThread {
-                    dspService?.updateAllFromJs(
-                        enabled = enabled,
-                        limiter = limiter,
-                        masterDb = masterDb,
-                        clarity = clarity,
-                        bass = bass,
-                        width = width,
-                        ampDriveDb = ampDriveDb,
-                        tubeWarmth = tubeWarmth,
-                        compThresholdDb = compThresholdDb,
-                        compRatio = compRatio,
-                        compMakeupDb = compMakeupDb,
-                        bands = bands
-                    )
-                }
+                dspService?.updateAllFromJs(
+                    enabled,
+                    limiter,
+                    masterDb,
+                    clarity,
+                    bass,
+                    width,
+                    ampDriveDb,
+                    tubeWarmth,
+                    compThresholdDb,
+                    compRatio,
+                    compMakeupDb,
+                    bands
+                )
             } catch (_: Exception) {
             }
         }
@@ -557,31 +676,51 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun syncAudiophileSuite(
             enableCrossfeed: Boolean,
-            cfStrength: Double,
+            cfStrength: Float,
             enableDsee: Boolean,
-            dseeStrength: Double,
+            dseeStrength: Float,
             enableLoudness: Boolean,
-            volumeNorm: Double,
-            width3d: Double
+            volumeNorm: Float,
+            width3d: Float
         ) {
-            runOnUiThread {
+            try {
                 HiResDacManager.updateAudiophileSuite(
                     enableCrossfeed = enableCrossfeed,
-                    crossfeedStrength = cfStrength,
+                    crossfeedStrength = cfStrength.toDouble(),
                     enableDsee = enableDsee,
-                    dseeStrength = dseeStrength,
+                    dseeStrength = dseeStrength.toDouble(),
                     enableFletcherMunson = enableLoudness,
-                    volumeNorm = volumeNorm,
-                    spatial3dWidth = width3d
+                    volumeNorm = volumeNorm.toDouble(),
+                    spatial3dWidth = width3d.toDouble()
                 )
                 dspService?.updateAudiophileSuiteFromJs(
                     enableCrossfeed = enableCrossfeed,
-                    cfStrength = cfStrength.toFloat(),
+                    cfStrength = cfStrength,
                     enableDsee = enableDsee,
-                    dseeStrength = dseeStrength.toFloat(),
+                    dseeStrength = dseeStrength,
                     enableLoudness = enableLoudness,
-                    width3d = width3d.toFloat()
+                    width3d = width3d
                 )
+            } catch (_: Exception) {
+            }
+        }
+
+        @JavascriptInterface
+        fun getDacHardwareStatus(): String {
+            return try {
+                val info = HiResDacManager.inspectConnectedDac(this@MainActivity)
+                JSONObject().apply {
+                    put("chipFamily", info.detectedChipFamily)
+                    put("deviceName", info.deviceName)
+                    put("activeCodec", info.activeCodecName)
+                    put("isUsbConnected", info.isUsbDacConnected)
+                    put("isBtConnected", info.isBluetoothConnected)
+                    put("sampleRate", info.maxSampleRateHz)
+                    put("bitDepth", info.maxBitDepth)
+                    put("bitPerfect", info.isBitPerfectSupported)
+                }.toString()
+            } catch (_: Exception) {
+                "{}"
             }
         }
 
@@ -589,7 +728,15 @@ class MainActivity : AppCompatActivity() {
         fun setHeadTrackingEnabled(enabled: Boolean) {
             runOnUiThread {
                 if (enabled) {
-                    HeadTrackingSpatialManager.startTracking(this@MainActivity)
+                    val ok = HeadTrackingSpatialManager.startTracking(this@MainActivity)
+                    dspService?.updateHeadTrackingFromJs(ok, 0f)
+                    if (!ok) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Sensor Gyroscope/Rotation tidak tersedia di perangkat ini",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 } else {
                     HeadTrackingSpatialManager.stopTracking()
                     dspService?.updateHeadTrackingFromJs(false, 0f)
@@ -601,135 +748,35 @@ class MainActivity : AppCompatActivity() {
         fun recenterHeadTracking() {
             runOnUiThread {
                 HeadTrackingSpatialManager.recenter()
+                dspService?.updateHeadTrackingFromJs(true, 0f)
             }
         }
 
         @JavascriptInterface
-        fun checkForUpdate(currentVersion: String) {
-            Thread {
-                try {
-                    val conn = URL(GITHUB_API_LATEST_RELEASE).openConnection() as HttpURLConnection
-                    conn.requestMethod = "GET"
-                    conn.setRequestProperty("User-Agent", "Fras-31EQ-Android-App")
-                    conn.connectTimeout = 8000
-                    conn.readTimeout = 8000
+        fun isDspActive(): Boolean = isServiceBound
+    }
 
-                    val response = conn.inputStream.bufferedReader().use { it.readText() }
-                    val json = JSONObject(response)
-                    val latestTag = json.getString("tag_name")
-                    val assets = json.getJSONArray("assets")
-
-                    var apkUrl = ""
-                    for (i in 0 until assets.length()) {
-                        val asset = assets.getJSONObject(i)
-                        if (asset.getString("name").endsWith(".apk", ignoreCase = true)) {
-                            apkUrl = asset.getString("browser_download_url")
-                            break
-                        }
-                    }
-
-                    val hasUpdate = isNewerVersion(latestTag, currentVersion) && apkUrl.isNotEmpty()
-                    runOnUiThread {
-                        if (::webView.isInitialized) {
-                            webView.evaluateJavascript(
-                                "window.onUpdateCheckResult($hasUpdate, '$latestTag', '$apkUrl')",
-                                null
-                            )
-                        }
-                    }
-                } catch (_: Exception) {
-                    runOnUiThread {
-                        if (::webView.isInitialized) {
-                            webView.evaluateJavascript(
-                                "window.onUpdateCheckResult(false, '$currentVersion', '')",
-                                null
-                            )
-                        }
-                    }
-                }
-            }.start()
-        }
-
-        @JavascriptInterface
-        fun downloadUpdate(apkUrl: String) {
-            if (apkUrl.isBlank()) return
-            Thread {
-                try {
-                    val conn = URL(apkUrl).openConnection() as HttpURLConnection
-                    conn.requestMethod = "GET"
-                    conn.setRequestProperty("User-Agent", "Fras-31EQ-Android-App")
-                    conn.instanceFollowRedirects = true
-                    conn.connectTimeout = 15000
-                    conn.readTimeout = 30000
-
-                    val totalBytes = conn.contentLength.toLong().coerceAtLeast(1L)
-                    val outDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: cacheDir
-                    val outFile = File(outDir, "Fras-31EQ-update.apk")
-
-                    conn.inputStream.use { input ->
-                        FileOutputStream(outFile).use { output ->
-                            val buffer = ByteArray(8192)
-                            var bytesRead: Int
-                            var downloadedBytes = 0L
-                            var lastPct = -1
-
-                            while (input.read(buffer).also { bytesRead = it } != -1) {
-                                output.write(buffer, 0, bytesRead)
-                                downloadedBytes += bytesRead
-                                val pct = ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
-                                if (pct != lastPct) {
-                                    lastPct = pct
-                                    runOnUiThread {
-                                        if (::webView.isInitialized) {
-                                            webView.evaluateJavascript("window.onUpdateDownloadProgress($pct)", null)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    downloadedApkFile = outFile
-                    runOnUiThread {
-                        if (::webView.isInitialized) {
-                            webView.evaluateJavascript("window.onUpdateDownloadProgress(100)", null)
-                        }
-                    }
-                } catch (e: Exception) {
-                    runOnUiThread {
-                        Toast.makeText(this@MainActivity, "Gagal mengunduh update: ${e.message}", Toast.LENGTH_LONG).show()
-                    }
-                }
-            }.start()
-        }
-
-        @JavascriptInterface
-        fun installDownloadedUpdate() {
-            val apkFile = downloadedApkFile ?: return
-            if (!apkFile.exists()) return
-            runOnUiThread {
-                try {
-                    val apkUri = FileProvider.getUriForFile(
-                        this@MainActivity,
-                        "${packageName}.fileprovider",
-                        apkFile
-                    )
-                    val intent = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(apkUri, "application/vnd.android.package-archive")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    startActivity(intent)
-                } catch (e: Exception) {
-                    Toast.makeText(this@MainActivity, "Gagal membuka installer: ${e.message}", Toast.LENGTH_LONG).show()
-                }
+    private fun installApkFile(apkFile: File) {
+        try {
+            val apkUri = FileProvider.getUriForFile(
+                this,
+                "${packageName}.fileprovider",
+                apkFile
+            )
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             }
+            startActivity(installIntent)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Tidak bisa memasang APK: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
     override fun onDestroy() {
-        dspService?.setRtaListener(null)
+        HeadTrackingSpatialManager.stopTracking()
         if (isServiceBound) {
+            dspService?.setRtaListener(null)
             try {
                 unbindService(serviceConnection)
             } catch (_: Exception) {
