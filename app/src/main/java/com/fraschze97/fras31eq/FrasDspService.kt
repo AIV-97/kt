@@ -227,7 +227,10 @@ class FrasDspService : Service() {
             vis.enabled = false
             val captureRange = Visualizer.getCaptureSizeRange()
             vis.captureSize = captureRange[1].coerceAtMost(1024)
+            // Gunakan SCALING_MODE_NORMALIZED agar sinyal FFT tetap terbaca penuh
+            // meskipun volume HP dikecilkan atau dimatikan (0%).
             vis.scalingMode = Visualizer.SCALING_MODE_NORMALIZED
+            vis.measurementMode = Visualizer.MEASUREMENT_MODE_NONE
             vis.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
                 override fun onWaveFormDataCapture(visualizer: Visualizer?, waveform: ByteArray?, samplingRate: Int) {}
 
