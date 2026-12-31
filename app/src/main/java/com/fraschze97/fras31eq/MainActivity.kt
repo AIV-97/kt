@@ -267,7 +267,47 @@ class MainActivity : AppCompatActivity() {
                 settings.mediaPlaybackRequiresUserGesture = false
                 settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                 settings.userAgentString = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
-                webViewClient = WebViewClient()
+                webViewClient = object : WebViewClient() {
+                    private val adHosts = listOf(
+                        "doubleclick.net",
+                        "googlesyndication.com",
+                        "googleadservices.com",
+                        "adservice.google.com",
+                        "pagead2.googlesyndication.com",
+                        "youtube.com/pagead",
+                        "youtube.com/api/stats/ads"
+                    )
+
+                    override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                        val urlStr = request?.url?.toString()?.lowercase() ?: return super.shouldInterceptRequest(view, request)
+                        if (adHosts.any { urlStr.contains(it) }) {
+                            return WebResourceResponse("text/plain", "UTF-8", "".byteInputStream())
+                        }
+                        return super.shouldInterceptRequest(view, request)
+                    }
+
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        super.onPageFinished(view, url)
+                        val adBlockJs = """
+                            (function(){
+                                if(window.__frasYtAdBlock) return;
+                                window.__frasYtAdBlock = true;
+                                var style = document.createElement('style');
+                                style.textContent = 'ytm-promoted-sparkles-web-renderer,ytm-companion-ad-renderer,ytm-promoted-video-renderer,.ad-showing .video-ads,ytm-statement-banner-renderer{display:none!important;}';
+                                document.head && document.head.appendChild(style);
+                                setInterval(function(){
+                                    var skip = document.querySelector('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button');
+                                    if(skip) skip.click();
+                                    var adOverlay = document.querySelector('.ad-showing video');
+                                    if(adOverlay && isFinite(adOverlay.duration) && adOverlay.duration > 0){
+                                        adOverlay.currentTime = adOverlay.duration;
+                                    }
+                                }, 400);
+                            })();
+                        """.trimIndent()
+                        view?.evaluateJavascript(adBlockJs, null)
+                    }
+                }
                 webChromeClient = object : WebChromeClient() {
                     override fun onPermissionRequest(request: PermissionRequest?) {
                         runOnUiThread { request?.grant(request.resources) }
