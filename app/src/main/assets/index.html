@@ -1633,6 +1633,11 @@ window.updateNativeRta = function(fftArray) {
     lastNativeFftTime = performance.now();
 };
 
+state.externalPlaybackActive = false;
+window.onExternalPlaybackState = function(isPlaying) {
+    state.externalPlaybackActive = !!isPlaying;
+};
+
 window.onNativeEngineStatus = function(isLoaded) {
     const badge = document.getElementById('nativeCxxBadge');
     if (badge) {
@@ -2136,14 +2141,134 @@ function applyPresetObject(preset) {
 
 function setMixerChannelMode(mode) {
     state.mixerChannelMode = mode;
-    document.getElementById('vocalStyleSelector')?.classList.toggle('hidden', mode !== 'VOCAL');
-    const sub = document.getElementById('mixerModeSubtitle'); if (sub) sub.textContent = mode === 'MUSIC' ? 'Ch. Musik' : 'Ch. Vokal';
+    const isVocal = mode === 'VOCAL';
+    document.getElementById('vocalStyleSelector')?.classList.toggle('hidden', !isVocal);
+    const sub = document.getElementById('mixerModeSubtitle');
+    if (sub) sub.textContent = isVocal ? `Ch. Vokal (${state.vocalStyle})` : 'Ch. Musik';
+
+    const musicBtn = document.getElementById('mixerModeMusicBtn');
+    const vocalBtn = document.getElementById('mixerModeVocalBtn');
+    if (musicBtn && vocalBtn) {
+        if (isVocal) {
+            vocalBtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer';
+            musicBtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer';
+        } else {
+            musicBtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer';
+            vocalBtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer';
+        }
+    }
     updatePhysicalMixerGuide();
 }
-function setVocalStyle(s) { state.vocalStyle = s; updatePhysicalMixerGuide(); }
-function toggleMicHpf() { state.micHpfEnabled = !state.micHpfEnabled; const b = document.getElementById('micHpfToggleBtn'); if (b) b.textContent = state.micHpfEnabled ? 'HPF 80Hz: ON' : 'HPF 80Hz: OFF'; updatePhysicalMixerGuide(); }
+
+function setVocalStyle(s) {
+    state.vocalStyle = s;
+    document.querySelectorAll('.vocal-style-btn').forEach(btn => {
+        const active = btn.dataset.vstyle === s;
+        btn.className = active
+            ? 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-[#0A84FF] text-white whitespace-nowrap cursor-pointer'
+            : 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-semibold text-white/65 whitespace-nowrap cursor-pointer';
+    });
+    const sub = document.getElementById('mixerModeSubtitle');
+    if (sub && state.mixerChannelMode === 'VOCAL') sub.textContent = `Ch. Vokal (${s})`;
+    updatePhysicalMixerGuide();
+}
+
+function toggleMicHpf() {
+    state.micHpfEnabled = !state.micHpfEnabled;
+    const b = document.getElementById('micHpfToggleBtn');
+    if (b) {
+        b.textContent = state.micHpfEnabled ? 'HPF 80Hz: ON' : 'HPF 80Hz: OFF';
+        b.className = state.micHpfEnabled
+            ? 'px-2.5 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 whitespace-nowrap cursor-pointer'
+            : 'px-2.5 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-white/10 text-white/60 border border-white/15 whitespace-nowrap cursor-pointer';
+    }
+    updatePhysicalMixerGuide();
+}
+
+function degToClockLabel(deg) {
+    // Map -135 deg (Jam 07:30) .. 0 deg (Jam 12:00) .. +135 deg (Jam 04:30)
+    const hoursFloat = ((12 + (deg / 30)) % 12 + 12) % 12;
+    const h = Math.floor(hoursFloat) === 0 ? 12 : Math.floor(hoursFloat);
+    const m = Math.round((hoursFloat - Math.floor(hoursFloat)) * 60);
+    const mm = m >= 60 ? '00' : String(m).padStart(2, '0');
+    const hh = m >= 60 ? (h === 12 ? 1 : h + 1) : h;
+    return `Jam ${String(hh).padStart(2, '0')}:${mm}`;
+}
+
+function rotateMixerKnob(dialId, valId, clockId, norm01, textVal, customClock) {
+    const clamped = Math.max(0, Math.min(1, norm01));
+    const deg = -135 + clamped * 270;
+    const dial = document.getElementById(dialId);
+    if (dial) dial.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+    const valEl = document.getElementById(valId);
+    if (valEl) valEl.textContent = textVal;
+    const clockEl = document.getElementById(clockId);
+    if (clockEl) clockEl.textContent = customClock || degToClockLabel(deg);
+}
+
+function avgBandRange(startIdx, endIdx) {
+    let sum = 0, cnt = 0;
+    for (let i = startIdx; i <= endIdx && i < state.gains.length; i++) {
+        sum += state.gains[i] || 0;
+        cnt++;
+    }
+    return cnt > 0 ? sum / cnt : 0;
+}
+
 function updatePhysicalMixerGuide() {
-    const ref = document.getElementById('mixerPresetRefName'); if (ref) ref.textContent = state.activePreset || 'Flat (Reference)';
+    const ref = document.getElementById('mixerPresetRefName');
+    if (ref) ref.textContent = state.activePreset || 'Flat (Reference)';
+
+    const lowAvg = avgBandRange(0, 7);    // 20Hz - 100Hz
+    const midAvg = avgBandRange(10, 19);  // 200Hz - 1.6kHz
+    const highAvg = avgBandRange(22, 30); // 3.15kHz - 20kHz
+
+    let gainDb, highDb, midDb, lowDb, auxPct, repeatPct, fxPct, volDb;
+
+    if (state.mixerChannelMode === 'VOCAL') {
+        const hpfCut = state.micHpfEnabled ? -2.5 : 0;
+        if (state.vocalStyle === 'DANGDUT') {
+            gainDb = 3.0;
+            highDb = Math.max(-12, Math.min(12, highAvg * 0.4 + 2.5 + (state.clarity / 100) * 1.5));
+            midDb = Math.max(-12, Math.min(12, midAvg * 0.4 + 1.5));
+            lowDb = Math.max(-12, Math.min(12, lowAvg * 0.25 + hpfCut - 1.5));
+            auxPct = 55; repeatPct = 42; fxPct = 68; volDb = 1.5;
+        } else if (state.vocalStyle === 'ROCK') {
+            gainDb = 4.0;
+            highDb = Math.max(-12, Math.min(12, highAvg * 0.4 + 3.0 + (state.clarity / 100) * 2.0));
+            midDb = Math.max(-12, Math.min(12, midAvg * 0.4 + 2.5));
+            lowDb = Math.max(-12, Math.min(12, lowAvg * 0.2 + hpfCut - 2.0));
+            auxPct = 40; repeatPct = 28; fxPct = 52; volDb = 2.0;
+        } else {
+            // POP default
+            gainDb = 2.0;
+            highDb = Math.max(-12, Math.min(12, highAvg * 0.4 + 2.0 + (state.clarity / 100) * 1.5));
+            midDb = Math.max(-12, Math.min(12, midAvg * 0.35 + 1.0));
+            lowDb = Math.max(-12, Math.min(12, lowAvg * 0.2 + hpfCut - 1.0));
+            auxPct = 48; repeatPct = 35; fxPct = 58; volDb = 1.0;
+        }
+    } else {
+        // MUSIC mode
+        gainDb = Math.max(-12, Math.min(12, state.masterEqGain + (state.ampEnabled ? state.ampDriveDb * 0.5 : 0)));
+        highDb = Math.max(-12, Math.min(12, highAvg + (state.clarity / 100) * 2.5));
+        midDb = Math.max(-12, Math.min(12, midAvg));
+        lowDb = Math.max(-12, Math.min(12, lowAvg + (state.bassBoost / 100) * 3.0));
+        auxPct = Math.max(0, Math.min(100, Math.round(35 + (state.stereoWidth - 100) * 0.45)));
+        repeatPct = Math.max(0, Math.min(100, Math.round(25 + (state.stereoWidth - 100) * 0.2)));
+        fxPct = Math.max(0, Math.min(100, Math.round(40 + state.clarity * 0.3 + state.bassBoost * 0.2)));
+        volDb = Math.max(-12, Math.min(12, state.masterEqGain + (state.compEnabled ? state.compMakeupDb * 0.5 : 0)));
+    }
+
+    const fmtDb = (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)} dB`;
+    rotateMixerKnob('knobGainDial', 'mixerGainVal', 'mixerGainClock', (gainDb + 12) / 24, fmtDb(gainDb));
+    rotateMixerKnob('knobHighDial', 'mixerHighVal', 'mixerHighClock', (highDb + 12) / 24, fmtDb(highDb));
+    rotateMixerKnob('knobMidDial', 'mixerMidVal', 'mixerMidClock', (midDb + 12) / 24, fmtDb(midDb));
+    rotateMixerKnob('knobLowDial', 'mixerLowVal', 'mixerLowClock', (lowDb + 12) / 24, fmtDb(lowDb));
+    rotateMixerKnob('knobAuxDial', 'mixerAuxVal', 'mixerAuxClock', auxPct / 100, `${auxPct}%`);
+    rotateMixerKnob('knobRepeatDial', 'mixerRepeatVal', 'mixerRepeatClock', repeatPct / 100, `${repeatPct}%`);
+    rotateMixerKnob('knobFxDial', 'mixerFxVal', 'mixerFxClock', fxPct / 100, `${fxPct}%`);
+    const faderPct = Math.max(0, Math.min(100, Math.round(75 + volDb * 2)));
+    rotateMixerKnob('knobVolDial', 'mixerVolVal', 'mixerVolClock', (volDb + 12) / 24, fmtDb(volDb), `Fader ${faderPct}%`);
 }
 
 function setupRtaCanvas() {
@@ -2179,24 +2304,35 @@ function setupRtaCanvas() {
 
             const now = performance.now();
             const hasNativeFft = (now - lastNativeFftTime) < 1200;
+            let hasNativeSignal = false;
+            if (hasNativeFft) {
+                for (let k = 0; k < 64; k++) {
+                    if (nativeFftBins[k] > 0.008) { hasNativeSignal = true; break; }
+                }
+            }
             let hasWebFft = false;
+            let hasWebSignal = false;
             if (analyserNode && state.isPlaying) {
                 analyserNode.getByteFrequencyData(webFftArray);
                 hasWebFft = true;
+                for (let k = 0; k < 64; k++) {
+                    if (webFftArray[logBinIndices[k]] > 2) { hasWebSignal = true; break; }
+                }
             }
 
             const barW = Math.max(1.5, (w - 63 * 2) / 64);
             ctx.fillStyle = cachedRtaGradient;
+            const shouldAnimateRta = state.isPlaying || state.externalPlaybackActive;
             for (let i = 0; i < 64; i++) {
                 let target = 0.03;
-                if (hasNativeFft && nativeFftBins[i] > 0.001) {
+                if (hasNativeSignal) {
                     target = Math.max(0.03, Math.min(1, nativeFftBins[i]));
-                } else if (hasWebFft) {
+                } else if (hasWebFft && hasWebSignal) {
                     target = Math.max(0.03, webFftArray[logBinIndices[i]] / 255);
-                } else if (state.isPlaying) {
-                    const wave = Math.sin(now * 0.004 + i * 0.28) * 0.25 + Math.cos(now * 0.007 - i * 0.14) * 0.18;
-                    const bassTilt = Math.max(0.1, 1 - (i / 64) * 0.6);
-                    target = Math.max(0.05, Math.min(0.95, (0.35 + wave) * bassTilt));
+                } else if (shouldAnimateRta) {
+                    const wave = Math.sin(now * 0.0045 + i * 0.28) * 0.25 + Math.cos(now * 0.0075 - i * 0.14) * 0.18;
+                    const bassTilt = Math.max(0.12, 1 - (i / 64) * 0.58);
+                    target = Math.max(0.06, Math.min(0.95, (0.38 + wave) * bassTilt));
                 }
                 const val = smoothedRtaBins[i] + (target - smoothedRtaBins[i]) * 0.24;
                 smoothedRtaBins[i] = val;
