@@ -106,7 +106,7 @@ class FrasDspService : Service() {
     private var loudnessEnabled = true
     private var spatial3dWidth = 1.08f
 
-    // Head-Tracking 3D State (disimpan tanpa memicu reconfigure DynamicsProcessing agar bebas tremolo)
+    // Head-Tracking 3D State
     private var headTrackingEnabled = false
     private var headYawDeg = 0f
 
@@ -241,8 +241,6 @@ class FrasDspService : Service() {
             vis.enabled = false
             val captureRange = Visualizer.getCaptureSizeRange()
             vis.captureSize = captureRange[1].coerceAtMost(1024)
-            // Gunakan SCALING_MODE_NORMALIZED agar sinyal FFT tetap terbaca penuh
-            // meskipun volume HP dikecilkan atau dimatikan (0%).
             vis.scalingMode = Visualizer.SCALING_MODE_NORMALIZED
             vis.measurementMode = Visualizer.MEASUREMENT_MODE_NONE
             vis.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
@@ -339,6 +337,7 @@ class FrasDspService : Service() {
 
         val statusLabel = if (dspEnabled) "DSP AKTIF • $activeDeviceProfile" else "DSP BYPASSED"
         val actionLabel = if (dspEnabled) "Matikan DSP" else "Aktifkan DSP"
+        val dspIcon = if (dspEnabled) android.R.drawable.ic_lock_power_off else android.R.drawable.ic_media_play
         val ytPlayLabel = if (isYoutubePlayingNotif) "Pause YT" else "Play YT"
         val ytPlayIcon = if (isYoutubePlayingNotif) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
 
@@ -347,7 +346,13 @@ class FrasDspService : Service() {
             .setContentText(statusLabel)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setOngoing(true)
-            .addAction(0, actionLabel, togglePendingIntent)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setStyle(
+                androidx.media.app.NotificationCompat.MediaStyle()
+                    .setShowActionsInCompactView(0, 1, 2)
+            )
+            .addAction(dspIcon, actionLabel, togglePendingIntent)
             .addAction(ytPlayIcon, ytPlayLabel, ytPlayPausePendingIntent)
             .addAction(android.R.drawable.ic_delete, "Stop YT", ytStopPendingIntent)
             .build()
@@ -361,6 +366,7 @@ class FrasDspService : Service() {
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = "31-Band ISO Equalizer, Tube Amp, Compressor & Broadcast Engine Service"
+                setShowBadge(false)
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.createNotificationChannel(channel)
@@ -520,8 +526,6 @@ class FrasDspService : Service() {
     fun updateHeadTrackingFromJs(enabled: Boolean, yawDeg: Float) {
         headTrackingEnabled = enabled
         headYawDeg = yawDeg.coerceIn(-75f, 75f)
-        // Tidak memanggil applyParametersToSession() berulang kali saat gyroscope bergerak
-        // agar DynamicsProcessing tidak me-reconfigure blok audio (mencegah efek tremolo/pumping).
     }
 
     private fun attachEffectsToSession(sessionId: Int) {
@@ -572,7 +576,6 @@ class FrasDspService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && effects.dynamicsProcessing != null) {
             val dp = effects.dynamicsProcessing
             try {
-                // 1. Hitung Headroom / Unity Gain Compensation yang Akurat (Anti-Clipping & Anti-Mendem)
                 var peakPositiveBand = 0f
                 var positiveSum = 0f
                 for (g in bandGains) {
@@ -585,7 +588,6 @@ class FrasDspService : Service() {
                 val fxHeadroom = ((bassBoostPercent / 100f) * 1.8f) + ((clarityPercent / 100f) * 1.4f)
                 val unityCompensationDb = -minOf(7.5f, (peakPositiveBand * 0.45f) + (avgBoost * 0.35f) + fxHeadroom)
 
-                // 2. PRE-EQ: Murni 31-Band ISO Graphic EQ + Sub-Bass & Clarity yang Presisi
                 val preEq = DynamicsProcessing.Eq(true, dspEnabled, 31)
                 val warmthFactor = tubeWarmthPercent / 100f
                 val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 2.2f else 0f
@@ -596,14 +598,12 @@ class FrasDspService : Service() {
 
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
-                    // Sub-Bass Punch fokus di 31.5Hz - 80Hz (tanpa membuat 200Hz mendem)
                     val subPunch = when {
                         freq in 31.5f..63f -> (bassBoostPercent / 100f) * 5.0f
                         freq == 80f -> (bassBoostPercent / 100f) * 2.8f
-                        freq in 200f..315f -> -(bassBoostPercent / 100f) * 1.2f // De-mud otomatis
+                        freq in 200f..315f -> -(bassBoostPercent / 100f) * 1.2f
                         else -> 0f
                     }
-                    // Class-A Tube Harmonic Contour (hangat di low-mid, halus di upper-mid, airy di 12k+)
                     val tubeTone = when {
                         freq in 63f..160f -> warmthFactor * 2.4f
                         freq in 250f..400f -> -warmthFactor * 0.9f
@@ -611,13 +611,11 @@ class FrasDspService : Service() {
                         freq in 10000f..16000f -> warmthFactor * 2.2f
                         else -> 0f
                     }
-                    // Crystal Clarity Exciter fokus di 6.3kHz - 20kHz
                     val crystalAir = when {
                         freq in 6300f..10000f -> (clarityPercent / 100f) * 3.8f
                         freq >= 12500f -> (clarityPercent / 100f) * 4.8f
                         else -> 0f
                     }
-                    // Audiophile Suite (Fletcher-Munson + Crossfeed + DSEE-HX + Spatial Air)
                     val suiteTone = when {
                         freq <= 80f -> fmBassDb
                         freq in 315f..1250f -> cfContourDb
@@ -631,7 +629,6 @@ class FrasDspService : Service() {
                     preEq.setBand(i, DynamicsProcessing.EqBand(true, freq, totalGain))
                 }
 
-                // 3. Soft-Knee Transparent Brickwall Limiter (-0.8 dBFS ceiling)
                 val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
                 val effectiveLimiterThreshold = when {
                     compActive && limiterEnabled -> (compThresholdDb * 0.55f).coerceIn(-14.0f, -1.5f)
@@ -655,8 +652,8 @@ class FrasDspService : Service() {
                     true,
                     limiterEnabled || compActive,
                     0,
-                    2.5f,   // Attack cepat tapi tetap transparan agar transient kick tidak hancur
-                    110.0f, // Release musikal anti-pumping
+                    2.5f,
+                    110.0f,
                     effectiveLimiterRatio,
                     effectiveLimiterThreshold,
                     effectivePostGain
