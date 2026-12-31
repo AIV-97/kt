@@ -155,10 +155,10 @@ class MainActivity : AppCompatActivity() {
         // Izinkan rotasi layar penuh (Portrait & Landscape)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
 
-        val darkBarStyle = SystemBarStyle.dark(Color.parseColor("#060811"))
+        val transparentBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(
-            statusBarStyle = darkBarStyle,
-            navigationBarStyle = darkBarStyle
+            statusBarStyle = transparentBarStyle,
+            navigationBarStyle = transparentBarStyle
         )
         super.onCreate(savedInstanceState)
 
@@ -200,7 +200,8 @@ class MainActivity : AppCompatActivity() {
 
             ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, windowInsets ->
                 val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-                view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+                // Biarkan atas (status bar) transparan penuh tanpa padding gelap solid
+                view.setPadding(insets.left, 0, insets.right, insets.bottom)
                 WindowInsetsCompat.CONSUMED
             }
 
