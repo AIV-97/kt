@@ -72,7 +72,7 @@
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
-            background-color: #020308;
+            background-color: #05070e;
             color: #ffffff;
             margin: 0;
             padding: 0;
@@ -180,6 +180,48 @@
             0% { transform: translate(0, 0) scale(1); }
             50% { transform: translate(22px, -24px) scale(1.08); }
             100% { transform: translate(-18px, 18px) scale(0.95); }
+        }
+
+        /* Side Edge Touch Scrollers */
+        .side-edge-scroller {
+            position: absolute;
+            top: 120px;
+            bottom: 105px;
+            width: 16px;
+            z-index: 25;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            touch-action: none;
+            cursor: ns-resize;
+        }
+        .side-edge-scroller.left { left: 0; }
+        .side-edge-scroller.right { right: 0; }
+
+        .side-scroller-rail {
+            width: 3px;
+            height: 100%;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            position: relative;
+        }
+
+        .side-scroller-thumb {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            min-height: 44px;
+            height: 22%;
+            border-radius: 999px;
+            background: linear-gradient(180deg, var(--theme-secondary), var(--theme-primary));
+            opacity: 0.45;
+            transition: opacity 0.2s ease, width 0.2s ease;
+        }
+        .side-edge-scroller:active .side-scroller-thumb {
+            opacity: 1;
+            width: 6px;
+            box-shadow: 0 0 10px var(--theme-secondary);
         }
 
         /* Liquid Glass Material */
@@ -466,21 +508,20 @@
                 border: none;
             }
             #rtaCanvas {
-                height: 150px;
+                height: 165px;
             }
             .floating-tab-bar {
                 width: calc(100% - 32px);
                 max-width: 520px;
                 left: 0;
                 right: 0;
-                margin-left: auto;
-                margin-right: auto;
+                margin: 0 auto;
                 transform: none;
-                bottom: 10px;
+                bottom: 8px;
             }
-            .fab-container {
-                bottom: 76px;
-                right: 20px;
+            #fabContainer {
+                bottom: 74px;
+                right: 16px;
             }
         }
     </style>
@@ -496,6 +537,18 @@
     <div class="ambient-orb orb-blue"></div>
     <div class="ambient-orb orb-magenta"></div>
     <div class="ambient-orb orb-teal"></div>
+
+    <!-- Left & Right Edge Touch Scrollers -->
+    <div id="leftEdgeScroller" class="side-edge-scroller left" title="Geser untuk scroll halaman">
+        <div class="side-scroller-rail">
+            <div id="leftScrollerThumb" class="side-scroller-thumb"></div>
+        </div>
+    </div>
+    <div id="rightEdgeScroller" class="side-edge-scroller right" title="Geser untuk scroll halaman">
+        <div class="side-scroller-rail">
+            <div id="rightScrollerThumb" class="side-scroller-thumb"></div>
+        </div>
+    </div>
 
     <!-- Top Status & Dynamic Island Header -->
     <header class="relative z-20 shrink-0 px-4 pb-2 space-y-2" style="padding-top: max(env(safe-area-inset-top, 0px), 34px);">
@@ -548,12 +601,12 @@
     </header>
 
     <!-- Scrollable Liquid Glass Workspace -->
-    <div class="relative z-10 flex-1 overflow-y-auto no-scrollbar px-3.5 pt-1 pb-36 space-y-3">
+    <div id="mainScrollArea" class="relative z-10 flex-1 overflow-y-auto no-scrollbar px-5 pt-1 pb-36 space-y-3">
 
         <!-- TAB 1: 31-BAND ISO GRAPHIC EQUALIZER + RTA + PLAYER + PHYSICAL MIXER GUIDE -->
         <section id="tab-eq" class="tab-panel space-y-3">
 
-            <!-- Real-Time Spectrum Analyzer Card (Hanya di Tab 31-Band EQ) -->
+            <!-- Real-Time Spectrum Analyzer Card -->
             <div class="liquid-glass rounded-[28px] p-3 relative overflow-hidden shrink-0">
                 <div class="flex items-center justify-between px-1 mb-1.5">
                     <div class="flex items-center gap-1.5 min-w-0">
@@ -582,9 +635,9 @@
                 </div>
             </div>
 
-            <!-- Now Playing Glass Media Card (Hanya di Tab 31-Band EQ) -->
+            <!-- Now Playing Glass Media Card -->
             <div class="liquid-glass rounded-[26px] px-3.5 py-2.5 shrink-0">
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center justify-between gap-2.5">
                     <button type="button" id="playPauseBtn" onclick="togglePlayAudio()" class="w-10 h-10 rounded-full bg-white text-black font-bold flex items-center justify-center shadow-lg spring-tap shrink-0">
                         <i id="playPauseIcon" class="fa-solid fa-play text-xs ml-0.5"></i>
                     </button>
@@ -597,17 +650,18 @@
                         <input type="range" id="seekSlider" min="0" max="100" value="0" step="0.1" class="glass-slider h-1.5">
                     </div>
 
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="openNativeYoutubePlayer()" title="Buka YouTube" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-[#FF3B30]">
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="openNativeYoutubePlayer()" title="Buka YouTube" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-[#FF3B30] relative">
                             <i class="fa-brands fa-youtube text-xs"></i>
+                            <span id="ytActiveDot" class="hidden w-1.5 h-1.5 rounded-full bg-[#30D158] absolute top-1 right-1"></span>
                         </button>
-                        <button type="button" id="ytQuickPlayPauseBtn" onclick="controlYoutubePlayPause()" title="Play/Pause YouTube" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-[#30D158]">
-                            <i id="ytQuickPlayPauseIcon" class="fa-solid fa-pause text-[10px]"></i>
+                        <button type="button" id="ytQuickPlayPauseBtn" onclick="youtubeQuickPlayPause()" title="Play/Pause YouTube" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-[#30D158]">
+                            <i id="ytQuickPlayPauseIcon" class="fa-solid fa-play text-[10px]"></i>
                         </button>
-                        <button type="button" id="ytQuickStopBtn" onclick="controlYoutubeStop()" title="Stop YouTube" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-[#FF9F0A]">
+                        <button type="button" id="ytQuickStopBtn" onclick="youtubeQuickStop()" title="Stop YouTube" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-[#FF9F0A]">
                             <i class="fa-solid fa-stop text-[10px]"></i>
                         </button>
-                        <button type="button" onclick="switchToReferenceLoop()" title="Putar HIFI Cek Audio 3D Stereo Surround" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-[#5AC8FA]">
+                        <button type="button" onclick="switchToReferenceLoop()" title="Putar audio.mp3 dari Assets" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-[#5AC8FA]">
                             <i class="fa-solid fa-repeat text-xs"></i>
                         </button>
                         <label title="Buka Lagu / MP3 dari HP" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-white/90 cursor-pointer">
@@ -618,6 +672,7 @@
                 </div>
             </div>
 
+            <!-- 31-Band ISO Graphic EQ Card -->
             <div class="liquid-glass rounded-[28px] p-3.5 relative overflow-hidden">
                 <div class="flex items-center justify-between px-1 mb-2.5">
                     <div class="flex items-center gap-2">
@@ -714,82 +769,58 @@
                 <!-- 8 Rotary Knobs Grid -->
                 <div class="grid grid-cols-4 gap-2" id="physicalMixerGrid">
                     <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <div class="flex items-center gap-1 mb-1">
-                            <span id="mixerGainLabel" class="text-[9px] font-mono-tech font-bold text-[#FFD60A]">GAIN</span>
-                            <span id="mixerGainDelta" class="text-[8px] font-mono-tech text-white/40"></span>
-                        </div>
+                        <span id="mixerGainLabel" class="text-[9px] font-mono-tech font-bold text-[#FFD60A] mb-1">GAIN</span>
                         <div class="mixer-knob-dial" id="knobGainDial" style="--knob-color: #FFD60A;"><div class="mixer-knob-pointer"></div></div>
-                        <span id="mixerGainVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0 dB</span>
+                        <span id="mixerGainVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
                         <span id="mixerGainClock" class="text-[8px] font-mono-tech text-white/50">Jam 12:00</span>
                     </div>
 
                     <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <div class="flex items-center gap-1 mb-1">
-                            <span class="text-[9px] font-mono-tech font-bold text-[#5AC8FA]">HIGH</span>
-                            <span id="mixerHighDelta" class="text-[8px] font-mono-tech text-white/40"></span>
-                        </div>
+                        <span class="text-[9px] font-mono-tech font-bold text-[#5AC8FA] mb-1">HIGH</span>
                         <div class="mixer-knob-dial" id="knobHighDial" style="--knob-color: #5AC8FA;"><div class="mixer-knob-pointer"></div></div>
                         <span id="mixerHighVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
                         <span id="mixerHighClock" class="text-[8px] font-mono-tech text-white/50">Jam 12:00</span>
                     </div>
 
                     <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <div class="flex items-center gap-1 mb-1">
-                            <span class="text-[9px] font-mono-tech font-bold text-[#30D158]">MID</span>
-                            <span id="mixerMidDelta" class="text-[8px] font-mono-tech text-white/40"></span>
-                        </div>
+                        <span class="text-[9px] font-mono-tech font-bold text-[#30D158] mb-1">MID</span>
                         <div class="mixer-knob-dial" id="knobMidDial" style="--knob-color: #30D158;"><div class="mixer-knob-pointer"></div></div>
                         <span id="mixerMidVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
                         <span id="mixerMidClock" class="text-[8px] font-mono-tech text-white/50">Jam 12:00</span>
                     </div>
 
                     <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <div class="flex items-center gap-1 mb-1">
-                            <span class="text-[9px] font-mono-tech font-bold text-[#BF5AF2]">LOW</span>
-                            <span id="mixerLowDelta" class="text-[8px] font-mono-tech text-white/40"></span>
-                        </div>
+                        <span class="text-[9px] font-mono-tech font-bold text-[#BF5AF2] mb-1">LOW</span>
                         <div class="mixer-knob-dial" id="knobLowDial" style="--knob-color: #BF5AF2;"><div class="mixer-knob-pointer"></div></div>
                         <span id="mixerLowVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
                         <span id="mixerLowClock" class="text-[8px] font-mono-tech text-white/50">Jam 12:00</span>
                     </div>
 
                     <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <div class="flex items-center gap-1 mb-1">
-                            <span id="mixerAuxLabel" class="text-[9px] font-mono-tech font-bold text-[#64D2FF]">AUX</span>
-                            <span id="mixerAuxDelta" class="text-[8px] font-mono-tech text-white/40"></span>
-                        </div>
+                        <span id="mixerAuxLabel" class="text-[9px] font-mono-tech font-bold text-[#64D2FF] mb-1">AUX</span>
                         <div class="mixer-knob-dial" id="knobAuxDial" style="--knob-color: #64D2FF;"><div class="mixer-knob-pointer"></div></div>
-                        <span id="mixerAuxVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">45%</span>
-                        <span id="mixerAuxClock" class="text-[8px] font-mono-tech text-white/50">Jam 11:30</span>
+                        <span id="mixerAuxVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">35%</span>
+                        <span id="mixerAuxClock" class="text-[8px] font-mono-tech text-white/50">Jam 10:39</span>
                     </div>
 
                     <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <div class="flex items-center gap-1 mb-1">
-                            <span class="text-[9px] font-mono-tech font-bold text-[#FF9F0A]">REPEAT</span>
-                            <span id="mixerRepeatDelta" class="text-[8px] font-mono-tech text-white/40"></span>
-                        </div>
+                        <span class="text-[9px] font-mono-tech font-bold text-[#FF9F0A] mb-1">REPEAT</span>
                         <div class="mixer-knob-dial" id="knobRepeatDial" style="--knob-color: #FF9F0A;"><div class="mixer-knob-pointer"></div></div>
-                        <span id="mixerRepeatVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">30%</span>
-                        <span id="mixerRepeatClock" class="text-[8px] font-mono-tech text-white/50">Jam 10:00</span>
+                        <span id="mixerRepeatVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">25%</span>
+                        <span id="mixerRepeatClock" class="text-[8px] font-mono-tech text-white/50">Jam 09:45</span>
                     </div>
 
                     <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <div class="flex items-center gap-1 mb-1">
-                            <span class="text-[9px] font-mono-tech font-bold text-[#FF375F]">FX</span>
-                            <span id="mixerFxDelta" class="text-[8px] font-mono-tech text-white/40"></span>
-                        </div>
+                        <span class="text-[9px] font-mono-tech font-bold text-[#FF375F] mb-1">FX</span>
                         <div class="mixer-knob-dial" id="knobFxDial" style="--knob-color: #FF375F;"><div class="mixer-knob-pointer"></div></div>
-                        <span id="mixerFxVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">50%</span>
-                        <span id="mixerFxClock" class="text-[8px] font-mono-tech text-white/50">Jam 12:00</span>
+                        <span id="mixerFxVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">49%</span>
+                        <span id="mixerFxClock" class="text-[8px] font-mono-tech text-white/50">Jam 11:55</span>
                     </div>
 
                     <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <div class="flex items-center gap-1 mb-1">
-                            <span class="text-[9px] font-mono-tech font-bold text-white">VOLUME</span>
-                            <span id="mixerVolDelta" class="text-[8px] font-mono-tech text-white/40"></span>
-                        </div>
+                        <span class="text-[9px] font-mono-tech font-bold text-white mb-1">VOLUME</span>
                         <div class="mixer-knob-dial" id="knobVolDial" style="--knob-color: #FFFFFF;"><div class="mixer-knob-pointer"></div></div>
-                        <span id="mixerVolVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0 dB</span>
+                        <span id="mixerVolVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
                         <span id="mixerVolClock" class="text-[8px] font-mono-tech text-white/50">Fader 75%</span>
                     </div>
                 </div>
@@ -1048,7 +1079,7 @@
                 <div class="pt-2.5 border-t border-white/10 space-y-2">
                     <div class="flex items-center justify-between">
                         <div>
-                            <span class="text-[12px] font-bold text-white block">Head-Tracked 3D Spatial</span>
+                            <span class="text-[12px] font-bold text-white block">Dynamic Head-Tracking 3D</span>
                             <span class="text-[10px] text-white/50">Panggung 3D mengikuti gerakan kepala (Gyroscope)</span>
                         </div>
                         <label class="native-switch">
@@ -1059,7 +1090,7 @@
                     <div class="flex items-center justify-between gap-2">
                         <span id="headYawBadge" class="font-mono-tech text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-[#5AC8FA] border border-white/15">Yaw: 0°</span>
                         <button type="button" onclick="recenterHeadTracking()" class="glass-pill spring-tap px-3 py-1 rounded-full text-[10px] font-bold text-white cursor-pointer">
-                            <i class="fa-solid fa-crosshairs mr-1 text-[#5AC8FA]"></i>Re-Center
+                            <i class="fa-solid fa-crosshairs mr-1 text-[#5AC8FA]"></i>Recenter
                         </button>
                     </div>
                 </div>
@@ -1471,8 +1502,8 @@ const FREQ_LABELS = [
 ];
 
 function openNativeYoutubePlayer() {
-    document.getElementById('ytQuickPlayPauseBtn')?.classList.remove('hidden');
-    document.getElementById('ytQuickStopBtn')?.classList.remove('hidden');
+    const dot = document.getElementById('ytActiveDot');
+    if (dot) dot.classList.remove('hidden');
     if (window.AndroidDSP && typeof window.AndroidDSP.openNativeYoutube === 'function') {
         window.AndroidDSP.openNativeYoutube();
     } else {
@@ -1481,23 +1512,90 @@ function openNativeYoutubePlayer() {
     }
 }
 
-function controlYoutubePlayPause() {
+function youtubeQuickPlayPause() {
     if (window.AndroidDSP && typeof window.AndroidDSP.youtubePlayPause === 'function') {
         window.AndroidDSP.youtubePlayPause();
+    } else {
+        showToast('Kontrol YouTube aktif di APK Android');
     }
 }
 
-function controlYoutubeStop() {
+function youtubeQuickStop() {
     if (window.AndroidDSP && typeof window.AndroidDSP.youtubeStop === 'function') {
         window.AndroidDSP.youtubeStop();
-        showToast('YouTube Dihentikan');
+    } else {
+        showToast('Kontrol YouTube aktif di APK Android');
     }
 }
 
 window.onYtControlState = function(isPlaying) {
     const icon = document.getElementById('ytQuickPlayPauseIcon');
-    if (icon) icon.className = isPlaying ? 'fa-solid fa-pause text-[10px]' : 'fa-solid fa-play text-[10px] ml-0.5';
-    showToast(isPlaying ? 'YouTube: Lanjut Putar' : 'YouTube: Dijeda');
+    if (icon) icon.className = isPlaying ? 'fa-solid fa-pause text-[10px]' : 'fa-solid fa-play text-[10px]';
+};
+
+const BUILTIN_PRESETS = [
+    { name: "Flat (Reference)", tag: "MASTERING", badge: "STUDIO REF", desc: "Respon linear 0.0 dB akurat untuk monitoring referensi", gains: new Array(31).fill(0), clarity: 0, bass: 0, width: 100, ampDrive: 0.0, tubeWarmth: 0, compThresh: -12.0, compRatio: 1.5, compMakeup: 0.0 },
+    { name: "Harman Target 2024", tag: "MASTERING", badge: "HARMAN PRO", desc: "Kurva akustik standar industri dengan sub-bass hangat & vokal jernih", gains: [4.5, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, 0, -0.5, -0.5, 0, 0, 0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0], clarity: 25, bass: 20, width: 105, ampDrive: 1.0, tubeWarmth: 22, compThresh: -14.0, compRatio: 2.0, compMakeup: 0.5 },
+    { name: "Abbey Road Analog Master", tag: "MASTERING", badge: "TAPE WARM", desc: "Saturasi hangat konsol analog klasik dengan high-end halus", gains: [2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 1.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.0, 0], clarity: 30, bass: 25, width: 112, ampDrive: 1.5, tubeWarmth: 42, compThresh: -15.0, compRatio: 2.0, compMakeup: 0.5 },
+    { name: "Baxandall Air & Sub Master", tag: "MASTERING", badge: "HI-FI AIR", desc: "Kemiringan halus frekuensi rendah & udara ultra-tinggi 16kHz", gains: [3.5, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.0, 4.5], clarity: 40, bass: 20, width: 115, ampDrive: 1.0, tubeWarmth: 20, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
+    { name: "Loudness Streaming (-14 LUFS)", tag: "MASTERING", badge: "STREAMING", desc: "Optimasi kontur V-curve seimbang untuk pemutaran volume rendah-sedang", gains: [5.0, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.0, -1.5, -1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 3.0, 3.0, 3.5, 3.5, 4.0, 4.0, 4.5, 4.0, 3.5, 3.0, 2.5], clarity: 35, bass: 30, width: 110, ampDrive: 1.5, tubeWarmth: 28, compThresh: -15.0, compRatio: 2.0, compMakeup: 1.0 },
+    { name: "SSL Bus Glue & Punch", tag: "MIXING", badge: "MIX BUS", desc: "Menyatukan kick, snare, dan vokal dengan artikulasi mid-punch", gains: [1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.0, 0, -1.0, -1.5, -1.5, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.5, 2.5, 3.0, 3.0, 2.5, 2.0, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5], clarity: 32, bass: 25, width: 108, ampDrive: 1.5, tubeWarmth: 32, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
+    { name: "Studio Vocal Presence", tag: "MIXING", badge: "VOCAL PRO", desc: "Mempertegas kejernihan suara penyanyi & mengurangi frekuensi mendem", gains: [-3.0, -2.5, -2.0, -1.0, 0, 0, 0, -0.5, -1.5, -2.0, -2.5, -2.0, -1.0, 0, 1.0, 2.0, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5], clarity: 55, bass: 10, width: 115, ampDrive: 1.0, tubeWarmth: 25, compThresh: -14.0, compRatio: 2.0, compMakeup: 1.0 },
+    { name: "De-Mud & Boxiness Cut", tag: "MIXING", badge: "CLEAN MIX", desc: "Membersihkan penumpukan frekuensi 200-400Hz agar instrumen terpisah jelas", gains: [1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 0, -1.5, -3.0, -4.0, -4.5, -4.0, -3.0, -1.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0], clarity: 38, bass: 15, width: 112, ampDrive: 1.0, tubeWarmth: 18, compThresh: -14.0, compRatio: 2.0, compMakeup: 0.5 },
+    { name: "Acoustic, Jazz & Orchestra", tag: "GENRE", badge: "AUDIOPHILE", desc: "Ruang panggung luas alami untuk petikan gitar, piano, dan instrumen akustik", gains: [1.5, 2.0, 2.0, 1.5, 1.0, 0.5, 0, 0, -0.5, -0.5, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5], clarity: 42, bass: 10, width: 125, ampDrive: 1.0, tubeWarmth: 30, compThresh: -13.0, compRatio: 1.5, compMakeup: 0.5 },
+    { name: "Dangdut Koplo & Kendang", tag: "GENRE", badge: "KOPLO LIVE", desc: "Ketukan kendang dut empuk di 63-100Hz dengan vokal & suling bening", gains: [3.5, 4.5, 5.5, 6.5, 6.0, 5.0, 3.5, 1.5, -1.0, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 45, bass: 65, width: 118, ampDrive: 2.0, tubeWarmth: 40, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
+    { name: "Modern Pop & Top 40", tag: "GENRE", badge: "RADIO HIT", desc: "Keseimbangan vokal depan, bass bulat, dan kilau simbal modern", gains: [3.0, 3.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 38, bass: 35, width: 115, ampDrive: 1.5, tubeWarmth: 25, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
+    { name: "Rock & Metal Arena", tag: "GENRE", badge: "HEAVY RIFF", desc: "Distorsi gitar elektrik padat, hentakan snare tajam, dan bass bertenaga", gains: [3.5, 4.0, 4.5, 4.0, 3.0, 2.0, 1.0, 0, -1.5, -2.5, -3.0, -2.5, -1.0, 0.5, 1.5, 2.5, 3.5, 4.0, 4.0, 3.5, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 44, bass: 45, width: 120, ampDrive: 2.0, tubeWarmth: 48, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
+    { name: "R&B & Neo Soul", tag: "GENRE", badge: "SILKY BASS", desc: "Sub-bass lembut melingkar dengan vokal R&B intim dan halus", gains: [5.0, 5.5, 5.0, 4.0, 3.0, 2.0, 1.0, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.5, 2.0, 2.5, 2.5, 3.0, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 32, bass: 55, width: 116, ampDrive: 1.5, tubeWarmth: 42, compThresh: -15.0, compRatio: 2.0, compMakeup: 1.0 },
+    { name: "Hip-Hop & 808 Trap", tag: "GENRE", badge: "808 BOOM", desc: "Dentuman 808 sub-bass panjang dengan hi-hat trap super renyah", gains: [6.5, 7.5, 7.0, 6.0, 4.5, 3.0, 1.5, 0, -1.5, -2.5, -2.5, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 5.5, 5.0, 4.5, 4.0, 3.0], clarity: 50, bass: 82, width: 120, ampDrive: 2.0, tubeWarmth: 38, compThresh: -16.0, compRatio: 3.0, compMakeup: 1.5 },
+    { name: "Lo-Fi Chill & Study", tag: "GENRE", badge: "VINYL COZY", desc: "Nuansa hangat piringan hitam vintage dengan high-end lembut tidak menusuk", gains: [2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0.5, 1.0, 1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0, -2.5, -3.0, -3.5, -4.0, -4.5, -5.0, -5.5, -6.0, -6.5, -7.0, -7.5, -8.0], clarity: 10, bass: 30, width: 112, ampDrive: 1.5, tubeWarmth: 55, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
+    { name: "K-Pop & Dance Idol", tag: "GENRE", badge: "CRISP POP", desc: "Produksi stereo lebar, vokal grup berkilau, dan synth bass presisi", gains: [4.5, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.5, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 48, bass: 45, width: 125, ampDrive: 1.5, tubeWarmth: 25, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
+    { name: "Reggae & Dub Sound", tag: "GENRE", badge: "DUB SUB", desc: "Bassline reggae bulat berat dengan ketukan ritem gitar skank jernih", gains: [6.0, 6.5, 6.5, 5.5, 4.5, 3.5, 2.0, 0.5, -1.0, -1.5, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.0, 2.5, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0], clarity: 30, bass: 75, width: 118, ampDrive: 2.0, tubeWarmth: 45, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
+    { name: "EDM Festival & Club Master", tag: "LIVE_BASS", badge: "CLUB PA", desc: "Dentuman sub-bass solid dan kilau synth tajam untuk musik elektronik", gains: [6.0, 6.5, 6.0, 5.5, 4.5, 3.5, 2.0, 0.5, -1.0, -2.0, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 4.5, 5.0, 5.0, 5.5, 5.0, 4.5, 4.0, 3.5], clarity: 48, bass: 65, width: 122, ampDrive: 2.0, tubeWarmth: 35, compThresh: -16.0, compRatio: 3.0, compMakeup: 1.5 },
+    { name: "Bas Jedug (Horeg Punch Pro)", tag: "LIVE_BASS", badge: "KICK PUNCH", desc: "Fokus tendangan kick 50-80Hz bertenaga tanpa membuat speaker pecah", gains: [4.5, 5.5, 6.5, 7.5, 8.0, 7.5, 6.0, 4.0, 1.5, -1.0, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 35, bass: 80, width: 115, ampDrive: 2.5, tubeWarmth: 45, compThresh: -17.0, compRatio: 3.0, compMakeup: 1.5 },
+    { name: "Bas Gler (Deep Sub 35Hz)", tag: "LIVE_BASS", badge: "SUB GLER", desc: "Getaran sub-bass dalam 25-45Hz lembut dan panjang dengan vokal tetap bening", gains: [7.5, 8.5, 9.0, 8.0, 6.5, 4.5, 2.5, 0.5, -1.0, -2.0, -2.0, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 40, bass: 90, width: 118, ampDrive: 2.5, tubeWarmth: 50, compThresh: -17.0, compRatio: 3.0, compMakeup: 1.5 },
+    { name: "AirPods & IEM Audiophile", tag: "DEVICE", badge: "EARPHONE", desc: "Kompensasi ruang akustik in-ear dengan panggung 3D luas & sub-bass rapi", gains: [4.0, 4.0, 3.5, 3.0, 2.0, 1.0, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 38, bass: 35, width: 128, ampDrive: 1.5, tubeWarmth: 32, compThresh: -15.0, compRatio: 2.0, compMakeup: 1.0 },
+    { name: "Car Audio & Subwoofer", tag: "DEVICE", badge: "CAR DSP", desc: "Mengatasi kebisingan kabin mobil dan resonansi pintu dengan bass terfokus", gains: [5.0, 5.5, 5.0, 4.0, 2.5, 1.0, -1.0, -2.5, -3.5, -3.0, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5], clarity: 45, bass: 55, width: 120, ampDrive: 2.0, tubeWarmth: 38, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
+    { name: "Cinema & Dolby Surround", tag: "DEVICE", badge: "MOVIE 3D", desc: "Dialog film super jelas di frekuensi tengah dengan efek ledakan sinematik", gains: [6.5, 7.0, 6.0, 4.5, 3.0, 1.5, 0, -1.0, -1.5, -1.0, 0, 0.5, 1.5, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 4.0, 3.5, 3.0, 2.5], clarity: 46, bass: 70, width: 138, ampDrive: 1.5, tubeWarmth: 35, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
+    { name: "Gaming Footsteps & FPS", tag: "DEVICE", badge: "PRO GAMER", desc: "Memangkas ledakan berlebih & menonjolkan arah langkah kaki musuh (2k-8kHz)", gains: [-4.0, -3.5, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, 0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.5, 5.5, 6.0, 6.5, 6.5, 6.0, 5.5, 5.0, 4.5, 4.0, 3.0, 2.0, 1.0, 0], clarity: 68, bass: 0, width: 135, ampDrive: 1.5, tubeWarmth: 15, compThresh: -16.0, compRatio: 3.0, compMakeup: 1.5 },
+    { name: "Auto-EQ: Sony WH-1000XM5", tag: "DEVICE", badge: "AUTO-EQ", desc: "Koreksi mid-bass berlebih & membuka kejernihan vokal/udara khas XM5", gains: [-1.5, -1.0, -0.5, -0.5, -1.0, -1.5, -2.0, -2.5, -3.0, -2.5, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5], clarity: 32, bass: 10, width: 112, ampDrive: 0.5, tubeWarmth: 15, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
+    { name: "Auto-EQ: Galaxy Buds2 Pro", tag: "DEVICE", badge: "AUTO-EQ", desc: "Menghaluskan puncak 8kHz & menyeimbangkan vokal agar natural", gains: [1.0, 1.0, 0.5, 0.5, 0, -0.5, -0.5, -0.5, 0, 0, 0, 0.5, 0.5, 0.5, 1.0, 1.0, 1.0, 0.5, 0, -0.5, -0.5, 0, 0.5, 0, -1.0, -2.0, -2.5, -1.5, 0, 0.5, 1.0], clarity: 15, bass: 12, width: 110, ampDrive: 0.5, tubeWarmth: 18, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
+    { name: "Auto-EQ: Moondrop Chu II", tag: "DEVICE", badge: "AUTO-EQ", desc: "Menambah body low-mid & meredam sibilance halus pada IEM metal", gains: [1.5, 1.5, 1.0, 0.5, 0, 0, 0, 0, 0.5, 1.0, 1.0, 0.5, 0, 0, 0, 0, 0, -0.5, -1.0, -1.5, -1.5, -1.0, -0.5, -1.0, -1.5, -2.0, -1.5, -0.5, 0.5, 1.0, 1.0], clarity: 18, bass: 20, width: 115, ampDrive: 0.5, tubeWarmth: 22, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
+    { name: "Auto-EQ: KZ ZSN Pro X", tag: "DEVICE", badge: "AUTO-EQ", desc: "Menjinakkan treble tajam V-shape KZ & menghangatkan vokal tengah", gains: [1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 1.0, 0, -1.0, -2.0, -2.5, -3.0, -3.5, -4.0, -3.5, -3.0, -2.0, -1.0, -0.5, 0], clarity: 5, bass: 10, width: 108, ampDrive: 0.5, tubeWarmth: 25, compThresh: -14.0, compRatio: 2.0, compMakeup: 0.5 },
+    { name: "Auto-EQ: JBL Tune / Live", tag: "DEVICE", badge: "AUTO-EQ", desc: "Merapikan bass berlebih & mengangkat kejernihan instrumen akustik", gains: [-1.0, -1.0, -1.5, -2.0, -2.0, -2.0, -1.5, -1.5, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 1.5, 1.5, 2.0, 2.0, 2.0, 2.5, 2.5, 2.0, 1.5, 1.5, 2.0, 2.0, 2.0, 1.5, 1.0, 0.5], clarity: 28, bass: 8, width: 114, ampDrive: 0.5, tubeWarmth: 18, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 }
+];
+
+const state = {
+    dspEnabled: true,
+    limiterEnabled: true,
+    ampEnabled: false,
+    compEnabled: false,
+    isPlaying: false,
+    sourceMode: 'asset_ref',
+    gains: new Array(31).fill(0),
+    masterEqGain: 0,
+    ampDriveDb: 0.0,
+    tubeWarmth: 25,
+    compThresholdDb: -14.0,
+    compRatio: 2.0,
+    compMakeupDb: 0.0,
+    clarity: 20,
+    bassBoost: 15,
+    stereoWidth: 100,
+    masterVolume: 0.85,
+    activePreset: "Flat (Reference)",
+    presetFilter: "ALL",
+    mixerChannelMode: "MUSIC",
+    vocalStyle: "POP",
+    micHpfEnabled: true,
+    isBatchUpdating: false,
+    themeKey: localStorage.getItem('fras_dsp_theme') || 'ocean',
+    dynamicColorEnabled: localStorage.getItem('fras_dsp_dynamic_color') === 'true',
+    customPrimary: localStorage.getItem('fras_custom_primary') || '#0A84FF',
+    customSecondary: localStorage.getItem('fras_custom_secondary') || '#5AC8FA',
+    customWallpaper: localStorage.getItem('fras_custom_wallpaper') || '',
+    wallpaperDim: parseInt(localStorage.getItem('fras_wallpaper_dim') || '68', 10),
+    customPresets: JSON.parse(localStorage.getItem('aura_dsp_custom_presets') || '[]')
 };
 
 const APP_THEMES = {
@@ -1576,82 +1674,13 @@ window.onUpdateDownloadProgress = function(percent) {
     if (pct >= 100) { updateCheckState = 'READY'; if (btn) { btn.disabled = false; btn.textContent = 'Pasang'; btn.className = 'spring-tap px-3.5 py-1.5 rounded-full text-[10px] font-bold bg-[#0A84FF] text-white shrink-0 cursor-pointer'; } }
 };
 
-const state = {
-    dspEnabled: true,
-    limiterEnabled: true,
-    isPlaying: false,
-    isBatchUpdating: false,
-    sourceMode: 'asset_ref',
-    masterVolume: 0.92,
-    masterEqGain: 0,
-    gains: new Array(31).fill(0),
-    clarity: 20,
-    bassBoost: 15,
-    stereoWidth: 100,
-    ampEnabled: false,
-    ampDriveDb: 0,
-    tubeWarmth: 25,
-    compEnabled: false,
-    compThresholdDb: -14,
-    compRatio: 2.0,
-    compMakeupDb: 0,
-    activePreset: 'Flat (Reference)',
-    presetFilter: 'ALL',
-    customPresets: (() => {
-        try { return JSON.parse(localStorage.getItem('aura_dsp_custom_presets') || '[]'); }
-        catch (_) { return []; }
-    })(),
-    themeKey: localStorage.getItem('fras_dsp_theme') || 'ocean',
-    dynamicColorEnabled: localStorage.getItem('fras_dsp_dynamic_color') === 'true',
-    customPrimary: '#0A84FF',
-    customSecondary: '#5AC8FA',
-    customWallpaper: localStorage.getItem('fras_custom_wallpaper') || '',
-    wallpaperDim: 68,
-    mixerChannelMode: 'MUSIC',
-    vocalStyle: 'POP',
-    micHpfEnabled: true,
-    externalPlaybackActive: false
-};
-
-const BUILTIN_PRESETS = [
-    { name: "Flat (Reference)", tag: "MASTERING", badge: "STUDIO REF", desc: "Respon linear 0.0 dB akurat untuk monitoring referensi", gains: new Array(31).fill(0), clarity: 0, bass: 0, width: 100, ampDrive: 0.0, tubeWarmth: 0, compThresh: -12.0, compRatio: 1.5, compMakeup: 0.0 },
-    { name: "Harman Target 2024", tag: "MASTERING", badge: "HARMAN PRO", desc: "Kurva akustik standar industri dengan sub-bass hangat & vokal jernih", gains: [4.5, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, 0, -0.5, -0.5, 0, 0, 0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0], clarity: 25, bass: 20, width: 105, ampDrive: 1.0, tubeWarmth: 22, compThresh: -14.0, compRatio: 2.0, compMakeup: 0.5 },
-    { name: "Abbey Road Analog Master", tag: "MASTERING", badge: "TAPE WARM", desc: "Saturasi hangat konsol analog klasik dengan high-end halus", gains: [2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 1.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.0, 0], clarity: 30, bass: 25, width: 112, ampDrive: 1.5, tubeWarmth: 42, compThresh: -15.0, compRatio: 2.0, compMakeup: 0.5 },
-    { name: "Baxandall Air & Sub Master", tag: "MASTERING", badge: "HI-FI AIR", desc: "Kemiringan halus frekuensi rendah & udara ultra-tinggi 16kHz", gains: [3.5, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.0, 4.5], clarity: 40, bass: 20, width: 115, ampDrive: 1.0, tubeWarmth: 20, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
-    { name: "Loudness Streaming (-14 LUFS)", tag: "MASTERING", badge: "STREAMING", desc: "Optimasi kontur V-curve seimbang untuk pemutaran volume rendah-sedang", gains: [5.0, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.0, -1.5, -1.5, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 3.0, 3.0, 3.5, 3.5, 4.0, 4.0, 4.5, 4.0, 3.5, 3.0, 2.5], clarity: 35, bass: 30, width: 110, ampDrive: 1.5, tubeWarmth: 28, compThresh: -15.0, compRatio: 2.0, compMakeup: 1.0 },
-    { name: "SSL Bus Glue & Punch", tag: "MIXING", badge: "MIX BUS", desc: "Menyatukan kick, snare, dan vokal dengan artikulasi mid-punch", gains: [1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.0, 0, -1.0, -1.5, -1.5, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.5, 2.5, 3.0, 3.0, 2.5, 2.0, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5], clarity: 32, bass: 25, width: 108, ampDrive: 1.5, tubeWarmth: 32, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
-    { name: "Studio Vocal Presence", tag: "MIXING", badge: "VOCAL PRO", desc: "Mempertegas kejernihan suara penyanyi & mengurangi frekuensi mendem", gains: [-3.0, -2.5, -2.0, -1.0, 0, 0, 0, -0.5, -1.5, -2.0, -2.5, -2.0, -1.0, 0, 1.0, 2.0, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5], clarity: 55, bass: 10, width: 115, ampDrive: 1.0, tubeWarmth: 25, compThresh: -14.0, compRatio: 2.0, compMakeup: 1.0 },
-    { name: "De-Mud & Boxiness Cut", tag: "MIXING", badge: "CLEAN MIX", desc: "Membersihkan penumpukan frekuensi 200-400Hz agar instrumen terpisah jelas", gains: [1.0, 1.5, 2.0, 2.0, 1.5, 1.0, 0, -1.5, -3.0, -4.0, -4.5, -4.0, -3.0, -1.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0], clarity: 38, bass: 15, width: 112, ampDrive: 1.0, tubeWarmth: 18, compThresh: -14.0, compRatio: 2.0, compMakeup: 0.5 },
-    { name: "Acoustic, Jazz & Orchestra", tag: "GENRE", badge: "AUDIOPHILE", desc: "Ruang panggung luas alami untuk petikan gitar, piano, dan instrumen akustik", gains: [1.5, 2.0, 2.0, 1.5, 1.0, 0.5, 0, 0, -0.5, -0.5, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 2.0, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5], clarity: 42, bass: 10, width: 125, ampDrive: 1.0, tubeWarmth: 30, compThresh: -13.0, compRatio: 1.5, compMakeup: 0.5 },
-    { name: "Dangdut Koplo & Kendang", tag: "GENRE", badge: "KOPLO LIVE", desc: "Ketukan kendang dut empuk di 63-100Hz dengan vokal & suling bening", gains: [3.5, 4.5, 5.5, 6.5, 6.0, 5.0, 3.5, 1.5, -1.0, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 45, bass: 65, width: 118, ampDrive: 2.0, tubeWarmth: 40, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
-    { name: "Modern Pop & Top 40", tag: "GENRE", badge: "RADIO HIT", desc: "Keseimbangan vokal depan, bass bulat, dan kilau simbal modern", gains: [3.0, 3.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 38, bass: 35, width: 115, ampDrive: 1.5, tubeWarmth: 25, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
-    { name: "Rock & Metal Arena", tag: "GENRE", badge: "HEAVY RIFF", desc: "Distorsi gitar elektrik padat, hentakan snare tajam, dan bass bertenaga", gains: [3.5, 4.0, 4.5, 4.0, 3.0, 2.0, 1.0, 0, -1.5, -2.5, -3.0, -2.5, -1.0, 0.5, 1.5, 2.5, 3.5, 4.0, 4.0, 3.5, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 44, bass: 45, width: 120, ampDrive: 2.0, tubeWarmth: 48, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
-    { name: "R&B & Neo Soul", tag: "GENRE", badge: "SILKY BASS", desc: "Sub-bass lembut melingkar dengan vokal R&B intim dan halus", gains: [5.0, 5.5, 5.0, 4.0, 3.0, 2.0, 1.0, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.5, 2.0, 2.5, 2.5, 3.0, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5], clarity: 32, bass: 55, width: 116, ampDrive: 1.5, tubeWarmth: 42, compThresh: -15.0, compRatio: 2.0, compMakeup: 1.0 },
-    { name: "Hip-Hop & 808 Trap", tag: "GENRE", badge: "808 BOOM", desc: "Dentuman 808 sub-bass panjang dengan hi-hat trap super renyah", gains: [6.5, 7.5, 7.0, 6.0, 4.5, 3.0, 1.5, 0, -1.5, -2.5, -2.5, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 5.5, 5.0, 4.5, 4.0, 3.0], clarity: 50, bass: 82, width: 120, ampDrive: 2.0, tubeWarmth: 38, compThresh: -16.0, compRatio: 3.0, compMakeup: 1.5 },
-    { name: "Lo-Fi Chill & Study", tag: "GENRE", badge: "VINYL COZY", desc: "Nuansa hangat piringan hitam vintage dengan high-end lembut tidak menusuk", gains: [2.5, 3.0, 3.5, 3.5, 3.0, 2.5, 2.0, 1.5, 1.0, 0.5, 0.5, 1.0, 1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0, -2.5, -3.0, -3.5, -4.0, -4.5, -5.0, -5.5, -6.0, -6.5, -7.0, -7.5, -8.0], clarity: 10, bass: 30, width: 112, ampDrive: 1.5, tubeWarmth: 55, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
-    { name: "K-Pop & Dance Idol", tag: "GENRE", badge: "CRISP POP", desc: "Produksi stereo lebar, vokal grup berkilau, dan synth bass presisi", gains: [4.5, 4.5, 4.0, 3.5, 2.5, 1.5, 0.5, -0.5, -1.5, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 48, bass: 45, width: 125, ampDrive: 1.5, tubeWarmth: 25, compThresh: -15.0, compRatio: 2.5, compMakeup: 1.0 },
-    { name: "Reggae & Dub Sound", tag: "GENRE", badge: "DUB SUB", desc: "Bassline reggae bulat berat dengan ketukan ritem gitar skank jernih", gains: [6.0, 6.5, 6.5, 5.5, 4.5, 3.5, 2.0, 0.5, -1.0, -1.5, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 2.0, 2.5, 3.0, 3.0, 2.5, 2.5, 3.0, 3.0, 2.5, 2.0, 1.5, 1.0], clarity: 30, bass: 75, width: 118, ampDrive: 2.0, tubeWarmth: 45, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
-    { name: "EDM Festival & Club Master", tag: "LIVE_BASS", badge: "CLUB PA", desc: "Dentuman sub-bass solid dan kilau synth tajam untuk musik elektronik", gains: [6.0, 6.5, 6.0, 5.5, 4.5, 3.5, 2.0, 0.5, -1.0, -2.0, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 4.5, 5.0, 5.0, 5.5, 5.0, 4.5, 4.0, 3.5], clarity: 48, bass: 65, width: 122, ampDrive: 2.0, tubeWarmth: 35, compThresh: -16.0, compRatio: 3.0, compMakeup: 1.5 },
-    { name: "Bas Jedug (Horeg Punch Pro)", tag: "LIVE_BASS", badge: "KICK PUNCH", desc: "Fokus tendangan kick 50-80Hz bertenaga tanpa membuat speaker pecah", gains: [4.5, 5.5, 6.5, 7.5, 8.0, 7.5, 6.0, 4.0, 1.5, -1.0, -2.5, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 35, bass: 80, width: 115, ampDrive: 2.5, tubeWarmth: 45, compThresh: -17.0, compRatio: 3.0, compMakeup: 1.5 },
-    { name: "Bas Gler (Deep Sub 35Hz)", tag: "LIVE_BASS", badge: "SUB GLER", desc: "Getaran sub-bass dalam 25-45Hz lembut dan panjang dengan vokal tetap bening", gains: [7.5, 8.5, 9.0, 8.0, 6.5, 4.5, 2.5, 0.5, -1.0, -2.0, -2.0, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 40, bass: 90, width: 118, ampDrive: 2.5, tubeWarmth: 50, compThresh: -17.0, compRatio: 3.0, compMakeup: 1.5 },
-    { name: "AirPods & IEM Audiophile", tag: "DEVICE", badge: "EARPHONE", desc: "Kompensasi ruang akustik in-ear dengan panggung 3D luas & sub-bass rapi", gains: [4.0, 4.0, 3.5, 3.0, 2.0, 1.0, 0, -0.5, -1.0, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.0, 2.5, 3.0, 3.5, 4.0, 3.5, 3.0, 2.5, 2.0], clarity: 38, bass: 35, width: 128, ampDrive: 1.5, tubeWarmth: 32, compThresh: -15.0, compRatio: 2.0, compMakeup: 1.0 },
-    { name: "Car Audio & Subwoofer", tag: "DEVICE", badge: "CAR DSP", desc: "Mengatasi kebisingan kabin mobil dan resonansi pintu dengan bass terfokus", gains: [5.0, 5.5, 5.0, 4.0, 2.5, 1.0, -1.0, -2.5, -3.5, -3.0, -2.0, -1.0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 3.5, 3.0, 3.0, 3.5, 4.0, 4.5, 4.5, 4.0, 3.5, 3.0, 2.5], clarity: 45, bass: 55, width: 120, ampDrive: 2.0, tubeWarmth: 38, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
-    { name: "Cinema & Dolby Surround", tag: "DEVICE", badge: "MOVIE 3D", desc: "Dialog film super jelas di frekuensi tengah dengan efek ledakan sinematik", gains: [6.5, 7.0, 6.0, 4.5, 3.0, 1.5, 0, -1.0, -1.5, -1.0, 0, 0.5, 1.5, 2.5, 3.0, 3.5, 4.0, 4.0, 3.5, 3.0, 2.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 4.0, 3.5, 3.0, 2.5], clarity: 46, bass: 70, width: 138, ampDrive: 1.5, tubeWarmth: 35, compThresh: -16.0, compRatio: 2.5, compMakeup: 1.5 },
-    { name: "Gaming Footsteps & FPS", tag: "DEVICE", badge: "PRO GAMER", desc: "Memangkas ledakan berlebih & menonjolkan arah langkah kaki musuh (2k-8kHz)", gains: [-4.0, -3.5, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, 0, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.5, 5.5, 6.0, 6.5, 6.5, 6.0, 5.5, 5.0, 4.5, 4.0, 3.0, 2.0, 1.0, 0], clarity: 68, bass: 0, width: 135, ampDrive: 1.5, tubeWarmth: 15, compThresh: -16.0, compRatio: 3.0, compMakeup: 1.5 },
-    { name: "Auto-EQ: Sony WH-1000XM5", tag: "DEVICE", badge: "AUTO-EQ", desc: "Koreksi mid-bass berlebih & membuka kejernihan vokal/udara khas XM5", gains: [-1.5, -1.0, -0.5, -0.5, -1.0, -1.5, -2.0, -2.5, -3.0, -2.5, -1.5, -0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.0, 1.5, 1.5, 2.0, 2.5, 3.0, 3.0, 2.5, 2.0, 2.5, 3.0, 2.5, 2.0, 1.5], clarity: 32, bass: 10, width: 112, ampDrive: 0.5, tubeWarmth: 15, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
-    { name: "Auto-EQ: Galaxy Buds2 Pro", tag: "DEVICE", badge: "AUTO-EQ", desc: "Menghaluskan puncak 8kHz & menyeimbangkan vokal agar natural", gains: [1.0, 1.0, 0.5, 0.5, 0, -0.5, -0.5, -0.5, 0, 0, 0, 0.5, 0.5, 0.5, 1.0, 1.0, 1.0, 0.5, 0, -0.5, -0.5, 0, 0.5, 0, -1.0, -2.0, -2.5, -1.5, 0, 0.5, 1.0], clarity: 15, bass: 12, width: 110, ampDrive: 0.5, tubeWarmth: 18, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
-    { name: "Auto-EQ: Moondrop Chu II", tag: "DEVICE", badge: "AUTO-EQ", desc: "Menambah body low-mid & meredam sibilance halus pada IEM metal", gains: [1.5, 1.5, 1.0, 0.5, 0, 0, 0, 0, 0.5, 1.0, 1.0, 0.5, 0, 0, 0, 0, 0, -0.5, -1.0, -1.5, -1.5, -1.0, -0.5, -1.0, -1.5, -2.0, -1.5, -0.5, 0.5, 1.0, 1.0], clarity: 18, bass: 20, width: 115, ampDrive: 0.5, tubeWarmth: 22, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 },
-    { name: "Auto-EQ: KZ ZSN Pro X", tag: "DEVICE", badge: "AUTO-EQ", desc: "Menjinakkan treble tajam V-shape KZ & menghangatkan vokal tengah", gains: [1.0, 0.5, 0, -0.5, -1.0, -1.5, -2.0, -2.0, -1.5, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 1.0, 0, -1.0, -2.0, -2.5, -3.0, -3.5, -4.0, -3.5, -3.0, -2.0, -1.0, -0.5, 0], clarity: 5, bass: 10, width: 108, ampDrive: 0.5, tubeWarmth: 25, compThresh: -14.0, compRatio: 2.0, compMakeup: 0.5 },
-    { name: "Auto-EQ: JBL Tune / Live", tag: "DEVICE", badge: "AUTO-EQ", desc: "Merapikan bass berlebih & mengangkat kejernihan instrumen akustik", gains: [-1.0, -1.0, -1.5, -2.0, -2.0, -2.0, -1.5, -1.5, -1.0, -0.5, 0, 0.5, 0.5, 1.0, 1.5, 1.5, 1.5, 2.0, 2.0, 2.0, 2.5, 2.5, 2.0, 1.5, 1.5, 2.0, 2.0, 2.0, 1.5, 1.0, 0.5], clarity: 28, bass: 8, width: 114, ampDrive: 0.5, tubeWarmth: 18, compThresh: -14.0, compRatio: 1.5, compMakeup: 0.5 }
-];
-
 let activeThemeColors = APP_THEMES[state.themeKey] || APP_THEMES.ocean;
 let audioCtx = null, sourceGainNode = null, ampDriveNode = null, tubeShaperNode = null, masterEqPreampNode = null;
 let eqFilters = [], bassEnhancerFilter = null, clarityShelfFilter = null, stereoSplitter = null, stereoMerger = null;
 let midGainNode = null, sideGainNode = null, punchCompressorNode = null, compMakeupNode = null, limiterNode = null;
 let masterOutputGain = null, analyserNode = null, wetDspGain = null, dryBypassGain = null;
 let webStereoPanner = null, webAirFilter = null, webBassFilter = null;
-let fileAudioEl = null, fileMediaSource = null, synthLoopTimer = null, synthLoopStartTime = 0, timeTimer = null;
+let fileAudioEl = null, fileMediaSource = null, timeTimer = null;
 
 const nativeFftBins = new Float32Array(64);
 const smoothedRtaBins = new Float32Array(64);
@@ -1667,11 +1696,6 @@ window.updateNativeRta = function(fftArray) {
     if (!Array.isArray(fftArray)) return;
     for (let i = 0; i < Math.min(64, fftArray.length); i++) nativeFftBins[i] = fftArray[i];
     lastNativeFftTime = performance.now();
-};
-
-state.externalPlaybackActive = false;
-window.onExternalPlaybackState = function(isPlaying) {
-    state.externalPlaybackActive = !!isPlaying;
 };
 
 window.onNativeEngineStatus = function(isLoaded) {
@@ -1791,54 +1815,24 @@ function updateStereoMatrixNodes(widthPercent) {
     sideGainNode.gain.setTargetAtTime(widthPercent / 100, audioCtx ? audioCtx.currentTime : 0, 0.02);
 }
 
-function triggerReferenceSynthBeat(step) {
-    if (!audioCtx || !sourceGainNode || state.sourceMode !== 'synth' || !state.isPlaying) return;
-    const now = audioCtx.currentTime;
-    if (step % 4 === 0) {
-        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-        osc.type = 'sine'; osc.frequency.setValueAtTime(110, now); osc.frequency.exponentialRampToValueAtTime(36, now + 0.18);
-        g.gain.setValueAtTime(0.58, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-        osc.connect(g); g.connect(sourceGainNode); osc.start(now); osc.stop(now + 0.38);
-    }
-}
-
-function startReferenceSynthLoop() {
-    stopReferenceSynthLoop();
-    let step = 0; synthLoopStartTime = performance.now();
-    triggerReferenceSynthBeat(step++);
-    synthLoopTimer = setInterval(() => { if (state.isPlaying && state.sourceMode === 'synth') triggerReferenceSynthBeat((step++) % 16); }, 190);
-}
-function stopReferenceSynthLoop() { if (synthLoopTimer) { clearInterval(synthLoopTimer); synthLoopTimer = null; } }
-
 function switchToReferenceLoop() {
     initAudioEngine();
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    stopReferenceSynthLoop();
     if (!fileAudioEl) {
-        fileAudioEl = new Audio();
-        fileAudioEl.crossOrigin = 'anonymous';
-        fileMediaSource = audioCtx.createMediaElementSource(fileAudioEl);
-        fileMediaSource.connect(sourceGainNode);
-        fileAudioEl.addEventListener('ended', () => {
-            if (state.sourceMode === 'asset_ref') {
-                fileAudioEl.currentTime = 0;
-                fileAudioEl.play();
-            } else {
-                pauseAudio();
-            }
-        });
+        fileAudioEl = new Audio(); fileAudioEl.crossOrigin = 'anonymous';
+        fileMediaSource = audioCtx.createMediaElementSource(fileAudioEl); fileMediaSource.connect(sourceGainNode);
+        fileAudioEl.addEventListener('ended', () => { if (state.sourceMode === 'asset_ref') { fileAudioEl.currentTime = 0; fileAudioEl.play(); } else pauseAudio(); });
     }
     fileAudioEl.src = 'https://fras31eq.studio.app/audio.mp3';
-    state.sourceMode = 'asset_ref';
-    state.isPlaying = true;
-    const icon = document.getElementById('playPauseIcon');
-    if (icon) icon.className = 'fa-solid fa-pause text-xs';
+    state.sourceMode = 'asset_ref'; state.isPlaying = true;
+    const icon = document.getElementById('playPauseIcon'); if (icon) icon.className = 'fa-solid fa-pause text-xs';
     fileAudioEl.play().then(() => {
         startPlaybackProgressTimer();
-        showToast('Memutar: assets/audio.mp3');
+        showToast('Memutar: audio.mp3 (Assets)');
     }).catch(() => {
-        showToast('Pastikan file audio.mp3 ada di folder app/src/main/assets/');
-        pauseAudio();
+        state.isPlaying = false;
+        if (icon) icon.className = 'fa-solid fa-play text-xs ml-0.5';
+        showToast('Gagal memuat assets/audio.mp3');
     });
 }
 
@@ -1846,34 +1840,37 @@ function startPlaybackProgressTimer() {
     clearInterval(timeTimer);
     timeTimer = setInterval(() => {
         const seekSlider = document.getElementById('seekSlider'), trackTime = document.getElementById('trackTime');
-        if ((state.sourceMode === 'file' || state.sourceMode === 'asset_ref') && fileAudioEl && !isNaN(fileAudioEl.duration)) {
-            if (seekSlider) seekSlider.value = (fileAudioEl.currentTime / (fileAudioEl.duration || 1)) * 100;
+        if (fileAudioEl && !isNaN(fileAudioEl.duration) && fileAudioEl.duration > 0) {
+            if (seekSlider) seekSlider.value = (fileAudioEl.currentTime / fileAudioEl.duration) * 100;
             if (trackTime) trackTime.textContent = formatTime(fileAudioEl.currentTime);
-        } else if (state.sourceMode === 'synth') {
-            const elapsedSec = (performance.now() - synthLoopStartTime) / 1000;
-            if (seekSlider) seekSlider.value = ((elapsedSec % 16) / 16) * 100;
-            if (trackTime) trackTime.textContent = formatTime(elapsedSec);
         }
     }, 250);
 }
 
 function togglePlayAudio() { initAudioEngine(); if (state.isPlaying) pauseAudio(); else playAudio(); }
 function playAudio() {
-    initAudioEngine(); state.isPlaying = true;
+    initAudioEngine();
+    if (!fileAudioEl || !fileAudioEl.src) {
+        switchToReferenceLoop();
+        return;
+    }
+    state.isPlaying = true;
     const icon = document.getElementById('playPauseIcon'); if (icon) icon.className = 'fa-solid fa-pause text-xs';
-    if ((state.sourceMode === 'file' || state.sourceMode === 'asset_ref') && fileAudioEl) {
-        stopReferenceSynthLoop(); fileAudioEl.play().catch(() => { state.sourceMode = 'synth'; startReferenceSynthLoop(); });
-    } else { switchToReferenceLoop(); return; }
-    startPlaybackProgressTimer();
+    fileAudioEl.play().then(() => startPlaybackProgressTimer()).catch(() => {
+        state.isPlaying = false;
+        if (icon) icon.className = 'fa-solid fa-play text-xs ml-0.5';
+    });
 }
 function pauseAudio() {
-    state.isPlaying = false; const icon = document.getElementById('playPauseIcon'); if (icon) icon.className = 'fa-solid fa-play text-xs ml-0.5';
-    clearInterval(timeTimer); stopReferenceSynthLoop(); if (fileAudioEl) fileAudioEl.pause();
+    state.isPlaying = false;
+    const icon = document.getElementById('playPauseIcon'); if (icon) icon.className = 'fa-solid fa-play text-xs ml-0.5';
+    clearInterval(timeTimer);
+    if (fileAudioEl) fileAudioEl.pause();
 }
 
 function handleFileUpload(event) {
     const file = event.target.files[0]; if (!file) return;
-    stopReferenceSynthLoop(); initAudioEngine();
+    initAudioEngine();
     if (!fileAudioEl) {
         fileAudioEl = new Audio(); fileAudioEl.crossOrigin = 'anonymous';
         fileMediaSource = audioCtx.createMediaElementSource(fileAudioEl); fileMediaSource.connect(sourceGainNode);
@@ -1887,7 +1884,7 @@ function setupSeekSlider() {
     const seekSlider = document.getElementById('seekSlider'); if (!seekSlider) return;
     seekSlider.addEventListener('input', (e) => {
         const pct = parseFloat(e.target.value) || 0;
-        if ((state.sourceMode === 'file' || state.sourceMode === 'asset_ref') && fileAudioEl && !isNaN(fileAudioEl.duration)) {
+        if (fileAudioEl && !isNaN(fileAudioEl.duration) && fileAudioEl.duration > 0) {
             fileAudioEl.currentTime = (pct / 100) * fileAudioEl.duration;
         }
     });
@@ -1955,195 +1952,94 @@ function setBandGain(index, gainDb, showLiveReadout = false) {
         if (clamped >= 0) { fill.style.top = `${pct}%`; fill.style.height = `${50 - pct}%`; fill.style.background = `linear-gradient(180deg, ${activeThemeColors.secondary}, ${activeThemeColors.primary})`; }
         else { fill.style.top = '50%'; fill.style.height = `${pct - 50}%`; fill.style.background = 'linear-gradient(180deg, #FF375F, #FF9F0A)'; }
     }
-    if (val) {
-        val.textContent = clamped === 0 ? '0' : (clamped > 0 ? `+${clamped}` : `${clamped}`);
+    if (val) { val.textContent = clamped > 0 ? `+${clamped}` : `${clamped}`; val.style.color = clamped > 0 ? activeThemeColors.secondary : (clamped < 0 ? '#FF375F' : 'rgba(255,255,255,0.5)'); }
+    if (showLiveReadout) { const r = document.getElementById('liveBandReadout'); if (r) { r.textContent = `${FREQ_LABELS[index]}Hz: ${clamped >= 0 ? '+' : ''}${clamped.toFixed(1)} dB`; r.style.opacity = '1'; } }
+}
+
+function setupMasterEqFader() {
+    const track = document.getElementById('masterEqTrack'); if (!track) return;
+    let isDragging = false, lastTap = 0;
+    const update = (y) => { const r = track.getBoundingClientRect(); setMasterEqGain(Math.round((((1 - Math.max(0, Math.min(r.height, y - r.top)) / r.height) * 24) - 12) * 2) / 2); };
+    track.addEventListener('pointerdown', (e) => { const now = Date.now(); if (now - lastTap < 280) { setMasterEqGain(0); lastTap = 0; return; } lastTap = now; isDragging = true; track.setPointerCapture(e.pointerId); update(e.clientY); });
+    track.addEventListener('pointermove', (e) => { if (isDragging) update(e.clientY); });
+    track.addEventListener('pointerup', () => isDragging = false); track.addEventListener('pointercancel', () => isDragging = false);
+}
+
+function stepMasterEq(delta) { setMasterEqGain(state.masterEqGain + delta); }
+function setMasterEqGain(gainDb) {
+    const clamped = Math.max(-12, Math.min(12, Math.round(gainDb * 2) / 2));
+    state.masterEqGain = clamped; applyCompensatedPreamp();
+    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); }
+    const pct = ((12 - clamped) / 24) * 100;
+    const thumb = document.getElementById('masterEqThumb'), fill = document.getElementById('masterEqFill'), val = document.getElementById('masterEqVal');
+    if (thumb) thumb.style.top = `${pct}%`;
+    if (fill) {
+        if (clamped >= 0) { fill.style.top = `${pct}%`; fill.style.height = `${50 - pct}%`; fill.style.background = 'linear-gradient(180deg, #FFD60A, #FF9F0A)'; }
+        else { fill.style.top = '50%'; fill.style.height = `${pct - 50}%`; fill.style.background = 'linear-gradient(180deg, #FF375F, #FF9F0A)'; }
     }
-    if (showLiveReadout) {
-        const r = document.getElementById('liveBandReadout');
-        if (r) {
-            r.textContent = `${FREQ_LABELS[index]}Hz: ${clamped >= 0 ? '+' : ''}${clamped.toFixed(1)} dB`;
-            r.style.opacity = '1';
-        }
-    }
+    if (val) val.textContent = clamped > 0 ? `+${clamped}dB` : `${clamped}dB`;
+}
+
+function setupEqSideArrows() {
+    const c = document.getElementById('eqBandsContainer'), l = document.getElementById('eqSideArrowLeft'), r = document.getElementById('eqSideArrowRight');
+    if (!c || !l || !r) return;
+    l.addEventListener('click', () => c.scrollBy({ left: -140, behavior: 'smooth' }));
+    r.addEventListener('click', () => c.scrollBy({ left: 140, behavior: 'smooth' }));
+}
+
+function toggleAmpEnabled(enabled) {
+    initAudioEngine(); state.ampEnabled = enabled;
+    const w = document.getElementById('ampControlsWrapper'); if (w) { w.classList.toggle('opacity-50', !enabled); w.classList.toggle('pointer-events-none', !enabled); }
+    if (ampDriveNode && audioCtx) ampDriveNode.gain.setTargetAtTime(enabled ? Math.pow(10, state.ampDriveDb / 20) : 1.0, audioCtx.currentTime, 0.02);
+    if (tubeShaperNode) tubeShaperNode.curve = makeTubeSaturationCurve(enabled ? state.tubeWarmth : 0);
+    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); showToast(enabled ? 'Tube Amplifier: ON' : 'Tube Amplifier: OFF'); }
+}
+
+function toggleCompEnabled(enabled) {
+    initAudioEngine(); state.compEnabled = enabled;
+    const w = document.getElementById('compControlsWrapper'); if (w) { w.classList.toggle('opacity-50', !enabled); w.classList.toggle('pointer-events-none', !enabled); }
+    if (punchCompressorNode && audioCtx) { punchCompressorNode.threshold.setTargetAtTime(enabled ? state.compThresholdDb : 0, audioCtx.currentTime, 0.025); punchCompressorNode.ratio.setTargetAtTime(enabled ? state.compRatio : 1, audioCtx.currentTime, 0.025); }
+    if (compMakeupNode && audioCtx) compMakeupNode.gain.setTargetAtTime(enabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0, audioCtx.currentTime, 0.025);
+    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); showToast(enabled ? 'Mastering Compressor: ON' : 'Mastering Compressor: OFF'); }
 }
 
 function updateAmpDrive(val) {
     state.ampDriveDb = parseFloat(val) || 0;
-    const el = document.getElementById('ampDriveVal');
-    if (el) el.textContent = `+${state.ampDriveDb.toFixed(1)} dB`;
-    const slider = document.getElementById('ampDriveSlider');
-    if (slider && parseFloat(slider.value) !== state.ampDriveDb) slider.value = state.ampDriveDb;
-    if (ampDriveNode && audioCtx) {
-        ampDriveNode.gain.setTargetAtTime(state.ampEnabled ? Math.pow(10, state.ampDriveDb / 20) : 1.0, audioCtx.currentTime, 0.02);
-    }
+    const el = document.getElementById('ampDriveVal'); if (el) el.textContent = `+${state.ampDriveDb.toFixed(1)} dB`;
+    const slider = document.getElementById('ampDriveSlider'); if (slider) slider.value = state.ampDriveDb;
+    if (ampDriveNode && audioCtx) ampDriveNode.gain.setTargetAtTime(state.ampEnabled ? Math.pow(10, state.ampDriveDb / 20) : 1.0, audioCtx.currentTime, 0.02);
     if (!state.isBatchUpdating) syncNativeAndroidDsp();
 }
 
 function updateTubeWarmth(val) {
     state.tubeWarmth = parseInt(val, 10) || 0;
-    const el = document.getElementById('tubeWarmthVal');
-    if (el) el.textContent = `${state.tubeWarmth}%`;
-    const slider = document.getElementById('tubeWarmthSlider');
-    if (slider && parseInt(slider.value, 10) !== state.tubeWarmth) slider.value = state.tubeWarmth;
+    const el = document.getElementById('tubeWarmthVal'); if (el) el.textContent = `${state.tubeWarmth}%`;
+    const slider = document.getElementById('tubeWarmthSlider'); if (slider) slider.value = state.tubeWarmth;
     if (tubeShaperNode) tubeShaperNode.curve = makeTubeSaturationCurve(state.ampEnabled ? state.tubeWarmth : 0);
     if (!state.isBatchUpdating) syncNativeAndroidDsp();
 }
 
 function updateCompThreshold(val) {
     state.compThresholdDb = parseFloat(val) || -14;
-    const el = document.getElementById('compThreshVal');
-    if (el) el.textContent = `${state.compThresholdDb.toFixed(1)} dB`;
-    const slider = document.getElementById('compThreshSlider');
-    if (slider && parseFloat(slider.value) !== state.compThresholdDb) slider.value = state.compThresholdDb;
-    if (punchCompressorNode && audioCtx) {
-        punchCompressorNode.threshold.setTargetAtTime(state.compEnabled ? state.compThresholdDb : 0, audioCtx.currentTime, 0.025);
-    }
+    const el = document.getElementById('compThreshVal'); if (el) el.textContent = `${state.compThresholdDb.toFixed(1)} dB`;
+    const slider = document.getElementById('compThreshSlider'); if (slider) slider.value = state.compThresholdDb;
+    if (punchCompressorNode && audioCtx) punchCompressorNode.threshold.setTargetAtTime(state.compEnabled ? state.compThresholdDb : 0, audioCtx.currentTime, 0.025);
     if (!state.isBatchUpdating) syncNativeAndroidDsp();
 }
 
 function updateCompRatio(val) {
     state.compRatio = parseFloat(val) || 2;
-    const el = document.getElementById('compRatioVal');
-    if (el) el.textContent = `${state.compRatio.toFixed(1)} : 1`;
-    const slider = document.getElementById('compRatioSlider');
-    if (slider && parseFloat(slider.value) !== state.compRatio) slider.value = state.compRatio;
-    if (punchCompressorNode && audioCtx) {
-        punchCompressorNode.ratio.setTargetAtTime(state.compEnabled ? state.compRatio : 1, audioCtx.currentTime, 0.025);
-    }
+    const el = document.getElementById('compRatioVal'); if (el) el.textContent = `${state.compRatio.toFixed(1)} : 1`;
+    const slider = document.getElementById('compRatioSlider'); if (slider) slider.value = state.compRatio;
+    if (punchCompressorNode && audioCtx) punchCompressorNode.ratio.setTargetAtTime(state.compEnabled ? state.compRatio : 1, audioCtx.currentTime, 0.025);
     if (!state.isBatchUpdating) syncNativeAndroidDsp();
 }
 
 function updateCompMakeup(val) {
     state.compMakeupDb = parseFloat(val) || 0;
-    const el = document.getElementById('compMakeupVal');
-    if (el) el.textContent = `+${state.compMakeupDb.toFixed(1)} dB`;
-    const slider = document.getElementById('compMakeupSlider');
-    if (slider && parseFloat(slider.value) !== state.compMakeupDb) slider.value = state.compMakeupDb;
-    if (compMakeupNode && audioCtx) {
-        compMakeupNode.gain.setTargetAtTime(state.compEnabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0, audioCtx.currentTime, 0.025);
-    }
-    if (!state.isBatchUpdating) syncNativeAndroidDsp();
-}
-
-function setMasterEqGain(gainDb) {
-    const clamped = Math.max(-12, Math.min(12, Math.round(gainDb * 2) / 2));
-    state.masterEqGain = clamped;
-    applyCompensatedPreamp();
-    if (!state.isBatchUpdating) {
-        syncNativeAndroidDsp();
-        updatePhysicalMixerGuide();
-    }
-    const pct = ((12 - clamped) / 24) * 100;
-    const thumb = document.getElementById('masterEqThumb');
-    const fill = document.getElementById('masterEqFill');
-    const valEl = document.getElementById('masterEqVal');
-    if (thumb) thumb.style.top = `${pct}%`;
-    if (fill) {
-        if (clamped >= 0) {
-            fill.style.top = `${pct}%`;
-            fill.style.height = `${50 - pct}%`;
-            fill.style.background = 'linear-gradient(180deg, #FFD60A, #FF9F0A)';
-        } else {
-            fill.style.top = '50%';
-            fill.style.height = `${pct - 50}%`;
-            fill.style.background = 'linear-gradient(180deg, #FF375F, #FF9F0A)';
-        }
-    }
-    if (valEl) {
-        valEl.textContent = clamped === 0 ? '0dB' : `${clamped > 0 ? '+' : ''}${clamped}dB`;
-    }
-}
-
-function stepMasterEq(delta) {
-    triggerHaptic(5);
-    setMasterEqGain((state.masterEqGain || 0) + delta);
-}
-
-function setupMasterEqFader() {
-    const track = document.getElementById('masterEqTrack');
-    if (!track) return;
-    let isDragging = false;
-    let lastTap = 0;
-
-    const updateFromClientY = (clientY) => {
-        const rect = track.getBoundingClientRect();
-        const normalized = 1 - Math.max(0, Math.min(rect.height, clientY - rect.top)) / rect.height;
-        setMasterEqGain(Math.round(((normalized * 24) - 12) * 2) / 2);
-    };
-
-    track.addEventListener('pointerdown', (e) => {
-        const now = Date.now();
-        if (now - lastTap < 280) {
-            setMasterEqGain(0);
-            lastTap = 0;
-            return;
-        }
-        lastTap = now;
-        isDragging = true;
-        track.classList.add('active');
-        try { track.setPointerCapture(e.pointerId); } catch (_) {}
-        updateFromClientY(e.clientY);
-    });
-
-    track.addEventListener('pointermove', (e) => {
-        if (isDragging) updateFromClientY(e.clientY);
-    });
-
-    const stop = () => {
-        if (!isDragging) return;
-        isDragging = false;
-        track.classList.remove('active');
-    };
-    track.addEventListener('pointerup', stop);
-    track.addEventListener('pointercancel', stop);
-
-    setMasterEqGain(state.masterEqGain || 0);
-}
-
-function setupEqSideArrows() {
-    const container = document.getElementById('eqBandsContainer');
-    const leftBtn = document.getElementById('eqSideArrowLeft');
-    const rightBtn = document.getElementById('eqSideArrowRight');
-    if (!container) return;
-
-    leftBtn?.addEventListener('click', () => {
-        container.scrollBy({ left: -210, behavior: 'smooth' });
-    });
-    rightBtn?.addEventListener('click', () => {
-        container.scrollBy({ left: 210, behavior: 'smooth' });
-    });
-}
-
-function toggleAmpEnabled(enabled) {
-    state.ampEnabled = !!enabled;
-    const wrapper = document.getElementById('ampControlsWrapper');
-    if (wrapper) {
-        wrapper.classList.toggle('opacity-50', !state.ampEnabled);
-        wrapper.classList.toggle('pointer-events-none', !state.ampEnabled);
-    }
-    if (ampDriveNode && audioCtx) {
-        ampDriveNode.gain.setTargetAtTime(state.ampEnabled ? Math.pow(10, state.ampDriveDb / 20) : 1.0, audioCtx.currentTime, 0.02);
-    }
-    if (tubeShaperNode) {
-        tubeShaperNode.curve = makeTubeSaturationCurve(state.ampEnabled ? state.tubeWarmth : 0);
-    }
-    if (!state.isBatchUpdating) syncNativeAndroidDsp();
-}
-
-function toggleCompEnabled(enabled) {
-    state.compEnabled = !!enabled;
-    const wrapper = document.getElementById('compControlsWrapper');
-    if (wrapper) {
-        wrapper.classList.toggle('opacity-50', !state.compEnabled);
-        wrapper.classList.toggle('pointer-events-none', !state.compEnabled);
-    }
-    if (punchCompressorNode && audioCtx) {
-        punchCompressorNode.threshold.setTargetAtTime(state.compEnabled ? state.compThresholdDb : 0, audioCtx.currentTime, 0.025);
-        punchCompressorNode.ratio.setTargetAtTime(state.compEnabled ? state.compRatio : 1, audioCtx.currentTime, 0.025);
-    }
-    if (compMakeupNode && audioCtx) {
-        compMakeupNode.gain.setTargetAtTime(state.compEnabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0, audioCtx.currentTime, 0.025);
-    }
+    const el = document.getElementById('compMakeupVal'); if (el) el.textContent = `+${state.compMakeupDb.toFixed(1)} dB`;
+    const slider = document.getElementById('compMakeupSlider'); if (slider) slider.value = state.compMakeupDb;
+    if (compMakeupNode && audioCtx) compMakeupNode.gain.setTargetAtTime(state.compEnabled ? Math.pow(10, state.compMakeupDb / 20) : 1.0, audioCtx.currentTime, 0.025);
     if (!state.isBatchUpdating) syncNativeAndroidDsp();
 }
 
@@ -2167,9 +2063,31 @@ function resetAmpAndComp() {
     state.isBatchUpdating = false; syncNativeAndroidDsp(); showToast('Amp & Compressor OFF');
 }
 
-function updateClarity(val) { state.clarity = parseInt(val, 10) || 0; const el = document.getElementById('clarityVal'); if (el) el.textContent = `${state.clarity}%`; if (clarityShelfFilter && audioCtx) clarityShelfFilter.gain.setTargetAtTime((state.clarity / 100) * 4.5, audioCtx.currentTime, 0.02); applyCompensatedPreamp(); if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); } }
-function updateBassBoost(val) { state.bassBoost = parseInt(val, 10) || 0; const el = document.getElementById('bassBoostVal'); if (el) el.textContent = `${state.bassBoost}%`; if (bassEnhancerFilter && audioCtx) bassEnhancerFilter.gain.setTargetAtTime((state.bassBoost / 100) * 4.5, audioCtx.currentTime, 0.02); applyCompensatedPreamp(); if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); } }
-function updateStereoWidth(val) { state.stereoWidth = parseInt(val, 10) || 100; const el = document.getElementById('stereoWidthVal'); if (el) el.textContent = `${state.stereoWidth}%`; updateStereoMatrixNodes(state.stereoWidth); if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); } }
+function updateClarity(val) {
+    state.clarity = parseInt(val, 10) || 0;
+    const el = document.getElementById('clarityVal'); if (el) el.textContent = `${state.clarity}%`;
+    const slider = document.getElementById('claritySlider'); if (slider) slider.value = state.clarity;
+    if (clarityShelfFilter && audioCtx) clarityShelfFilter.gain.setTargetAtTime((state.clarity / 100) * 4.5, audioCtx.currentTime, 0.02);
+    applyCompensatedPreamp();
+    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); }
+}
+
+function updateBassBoost(val) {
+    state.bassBoost = parseInt(val, 10) || 0;
+    const el = document.getElementById('bassBoostVal'); if (el) el.textContent = `${state.bassBoost}%`;
+    const slider = document.getElementById('bassBoostSlider'); if (slider) slider.value = state.bassBoost;
+    if (bassEnhancerFilter && audioCtx) bassEnhancerFilter.gain.setTargetAtTime((state.bassBoost / 100) * 4.5, audioCtx.currentTime, 0.02);
+    applyCompensatedPreamp();
+    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); }
+}
+
+function updateStereoWidth(val) {
+    state.stereoWidth = parseInt(val, 10) || 100;
+    const el = document.getElementById('stereoWidthVal'); if (el) el.textContent = `${state.stereoWidth}%`;
+    const slider = document.getElementById('stereoWidthSlider'); if (slider) slider.value = state.stereoWidth;
+    updateStereoMatrixNodes(state.stereoWidth);
+    if (!state.isBatchUpdating) { syncNativeAndroidDsp(); updatePhysicalMixerGuide(); }
+}
 
 function toggleLimiter(enabled) {
     state.limiterEnabled = enabled;
@@ -2189,6 +2107,7 @@ function syncAudiophileSuite() {
     if (window.AndroidDSP && typeof window.AndroidDSP.syncAudiophileSuite === 'function') {
         try { window.AndroidDSP.syncAudiophileSuite(cfOn, cfPct/100, dseeOn, dseePct/100, fmOn, 0.70, (state.stereoWidth||100)/100); } catch (_) {}
     }
+    saveDspStateToLocal();
 }
 
 function toggleHeadTracking(enabled) {
@@ -2222,13 +2141,51 @@ function syncNativeAndroidDsp() {
 }
 
 const DSP_STATE_STORAGE_KEY = 'fras_31eq_last_state_v1';
-function saveDspStateToLocal() { try { localStorage.setItem(DSP_STATE_STORAGE_KEY, JSON.stringify({ gains: state.gains, masterEqGain: state.masterEqGain, clarity: state.clarity, bassBoost: state.bassBoost, stereoWidth: state.stereoWidth, activePreset: state.activePreset })); } catch (_) {} }
+function saveDspStateToLocal() {
+    try {
+        localStorage.setItem(DSP_STATE_STORAGE_KEY, JSON.stringify({
+            gains: state.gains,
+            masterEqGain: state.masterEqGain,
+            clarity: state.clarity,
+            bassBoost: state.bassBoost,
+            stereoWidth: state.stereoWidth,
+            limiterEnabled: state.limiterEnabled,
+            ampEnabled: state.ampEnabled,
+            ampDriveDb: state.ampDriveDb,
+            tubeWarmth: state.tubeWarmth,
+            compEnabled: state.compEnabled,
+            compThresholdDb: state.compThresholdDb,
+            compRatio: state.compRatio,
+            compMakeupDb: state.compMakeupDb,
+            activePreset: state.activePreset
+        }));
+    } catch (_) {}
+}
+
 function restoreDspStateFromLocal() {
     try {
         const saved = JSON.parse(localStorage.getItem(DSP_STATE_STORAGE_KEY) || 'null'); if (!saved) return;
         state.isBatchUpdating = true;
         if (Array.isArray(saved.gains)) saved.gains.forEach((g, i) => setBandGain(i, g, false));
         if (typeof saved.masterEqGain === 'number') setMasterEqGain(saved.masterEqGain);
+        if (typeof saved.clarity === 'number') updateClarity(saved.clarity);
+        if (typeof saved.bassBoost === 'number') updateBassBoost(saved.bassBoost);
+        if (typeof saved.stereoWidth === 'number') updateStereoWidth(saved.stereoWidth);
+        if (typeof saved.ampDriveDb === 'number') updateAmpDrive(saved.ampDriveDb);
+        if (typeof saved.tubeWarmth === 'number') updateTubeWarmth(saved.tubeWarmth);
+        if (typeof saved.compThresholdDb === 'number') updateCompThreshold(saved.compThresholdDb);
+        if (typeof saved.compRatio === 'number') updateCompRatio(saved.compRatio);
+        if (typeof saved.compMakeupDb === 'number') updateCompMakeup(saved.compMakeupDb);
+        if (typeof saved.ampEnabled === 'boolean') {
+            const at = document.getElementById('ampEnableToggle');
+            if (at) at.checked = saved.ampEnabled;
+            toggleAmpEnabled(saved.ampEnabled);
+        }
+        if (typeof saved.compEnabled === 'boolean') {
+            const ct = document.getElementById('compEnableToggle');
+            if (ct) ct.checked = saved.compEnabled;
+            toggleCompEnabled(saved.compEnabled);
+        }
         if (saved.activePreset) { state.activePreset = saved.activePreset; const b = document.getElementById('activePresetBadge'); if (b) b.textContent = saved.activePreset; }
         state.isBatchUpdating = false;
     } catch (_) { state.isBatchUpdating = false; }
@@ -2282,7 +2239,7 @@ function closeSavePresetModal() { document.getElementById('savePresetModal')?.cl
 function confirmSavePreset() {
     const name = (document.getElementById('newPresetNameInput')?.value || '').trim();
     if (!name) return showToast('Masukkan nama preset');
-    state.customPresets.unshift({ name, tag: 'CUSTOM', badge: 'CUSTOM', desc: 'Preset kustom tersimpan', gains: [...state.gains], clarity: state.clarity, bass: state.bassBoost, width: state.stereoWidth });
+    state.customPresets.unshift({ name, tag: 'CUSTOM', badge: 'CUSTOM', desc: 'Preset kustom tersimpan', gains: [...state.gains], clarity: state.clarity, bass: state.bassBoost, width: state.stereoWidth, ampDrive: state.ampDriveDb, tubeWarmth: state.tubeWarmth, compThresh: state.compThresholdDb, compRatio: state.compRatio, compMakeup: state.compMakeupDb });
     localStorage.setItem('aura_dsp_custom_presets', JSON.stringify(state.customPresets));
     closeSavePresetModal(); renderPresetsGrid(); showToast(`Preset "${name}" disimpan`);
 }
@@ -2321,161 +2278,95 @@ function applyPresetObject(preset) {
     if (typeof preset.clarity === 'number') updateClarity(preset.clarity);
     if (typeof preset.bass === 'number') updateBassBoost(preset.bass);
     if (typeof preset.width === 'number') updateStereoWidth(preset.width);
+    if (typeof preset.ampDrive === 'number') updateAmpDrive(preset.ampDrive);
+    if (typeof preset.tubeWarmth === 'number') updateTubeWarmth(preset.tubeWarmth);
+    if (typeof preset.compThresh === 'number') updateCompThreshold(preset.compThresh);
+    if (typeof preset.compRatio === 'number') updateCompRatio(preset.compRatio);
+    if (typeof preset.compMakeup === 'number') updateCompMakeup(preset.compMakeup);
     state.isBatchUpdating = false;
     renderPresetsGrid(); syncNativeAndroidDsp(); updatePhysicalMixerGuide(); showToast(`Preset: ${preset.name}`);
 }
 
 function setMixerChannelMode(mode) {
     state.mixerChannelMode = mode;
-    const isVocal = mode === 'VOCAL';
-    document.getElementById('vocalStyleSelector')?.classList.toggle('hidden', !isVocal);
-    const sub = document.getElementById('mixerModeSubtitle');
-    if (sub) sub.textContent = isVocal ? `Ch. Vokal (${state.vocalStyle})` : 'Ch. Musik';
-
-    const musicBtn = document.getElementById('mixerModeMusicBtn');
-    const vocalBtn = document.getElementById('mixerModeVocalBtn');
-    if (musicBtn && vocalBtn) {
-        if (isVocal) {
-            vocalBtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer';
-            musicBtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer';
-        } else {
-            musicBtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer';
-            vocalBtn.className = 'py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer';
-        }
+    document.getElementById('vocalStyleSelector')?.classList.toggle('hidden', mode !== 'VOCAL');
+    const sub = document.getElementById('mixerModeSubtitle'); if (sub) sub.textContent = mode === 'MUSIC' ? 'Ch. Musik' : 'Ch. Vokal';
+    const mBtn = document.getElementById('mixerModeMusicBtn'), vBtn = document.getElementById('mixerModeVocalBtn');
+    if (mBtn && vBtn) {
+        mBtn.className = mode === 'MUSIC' ? 'py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer' : 'py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer';
+        vBtn.className = mode === 'VOCAL' ? 'py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer' : 'py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer';
     }
     updatePhysicalMixerGuide();
 }
-
 function setVocalStyle(s) {
     state.vocalStyle = s;
-    document.querySelectorAll('.vocal-style-btn').forEach(btn => {
-        const active = btn.dataset.vstyle === s;
-        btn.className = active
-            ? 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-[#0A84FF] text-white whitespace-nowrap cursor-pointer'
-            : 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-semibold text-white/65 whitespace-nowrap cursor-pointer';
+    document.querySelectorAll('.vocal-style-btn').forEach(b => {
+        const active = b.dataset.vstyle === s;
+        b.className = active ? 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-[#0A84FF] text-white whitespace-nowrap cursor-pointer' : 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-semibold text-white/65 whitespace-nowrap cursor-pointer';
     });
-    const sub = document.getElementById('mixerModeSubtitle');
-    if (sub && state.mixerChannelMode === 'VOCAL') sub.textContent = `Ch. Vokal (${s})`;
     updatePhysicalMixerGuide();
 }
-
 function toggleMicHpf() {
     state.micHpfEnabled = !state.micHpfEnabled;
     const b = document.getElementById('micHpfToggleBtn');
-    if (b) {
-        b.textContent = state.micHpfEnabled ? 'HPF 80Hz: ON' : 'HPF 80Hz: OFF';
-        b.className = state.micHpfEnabled
-            ? 'px-2.5 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 whitespace-nowrap cursor-pointer'
-            : 'px-2.5 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-white/10 text-white/60 border border-white/15 whitespace-nowrap cursor-pointer';
-    }
+    if (b) b.textContent = state.micHpfEnabled ? 'HPF 80Hz: ON' : 'HPF 80Hz: OFF';
     updatePhysicalMixerGuide();
 }
 
-function degToClockLabel(deg) {
-    // Map -135 deg (Jam 07:30) .. 0 deg (Jam 12:00) .. +135 deg (Jam 04:30)
-    const hoursFloat = ((12 + (deg / 30)) % 12 + 12) % 12;
-    const h = Math.floor(hoursFloat) === 0 ? 12 : Math.floor(hoursFloat);
-    const m = Math.round((hoursFloat - Math.floor(hoursFloat)) * 60);
-    const mm = m >= 60 ? '00' : String(m).padStart(2, '0');
-    const hh = m >= 60 ? (h === 12 ? 1 : h + 1) : h;
-    return `Jam ${String(hh).padStart(2, '0')}:${mm}`;
+function rotateKnob(dialId, valId, clockId, normalized, valText, clockText) {
+    const dial = document.getElementById(dialId), valEl = document.getElementById(valId), clkEl = document.getElementById(clockId);
+    if (dial) dial.style.transform = `rotate(${Math.round((Math.max(0, Math.min(1, normalized)) * 270) - 135)}deg)`;
+    if (valEl) valEl.textContent = valText;
+    if (clkEl) clkEl.textContent = clockText;
 }
 
-function rotateMixerKnob(dialId, valId, clockId, norm01, textVal, customClock) {
-    const clamped = Math.max(0, Math.min(1, norm01));
-    const deg = -135 + clamped * 270;
-    const dial = document.getElementById(dialId);
-    if (dial) dial.style.transform = `rotate(${deg.toFixed(1)}deg)`;
-    const valEl = document.getElementById(valId);
-    if (valEl) valEl.textContent = textVal;
-    const clockEl = document.getElementById(clockId);
-    if (clockEl) clockEl.textContent = customClock || degToClockLabel(deg);
+function dbToClockLabel(db) {
+    const deg = ((db + 12) / 24) * 270 - 135;
+    const totalMin = Math.round(((deg + 135) / 270) * 600);
+    const hr = 7 + Math.floor(totalMin / 60);
+    const mn = totalMin % 60;
+    return `Jam ${String(hr).padStart(2, '0')}:${String(mn).padStart(2, '0')}`;
 }
 
-function avgBandRange(startIdx, endIdx) {
-    let sum = 0, cnt = 0;
-    for (let i = startIdx; i <= endIdx && i < state.gains.length; i++) {
-        sum += state.gains[i] || 0;
-        cnt++;
-    }
-    return cnt > 0 ? sum / cnt : 0;
-}
-
-const liveMixerEnergy = { low: 0, mid: 0, high: 0, active: false };
-let lastMixerAutoUpdate = 0;
-
-function updatePhysicalMixerGuide(fromLiveAudio = false) {
+function updatePhysicalMixerGuide() {
     const ref = document.getElementById('mixerPresetRefName');
     if (ref) ref.textContent = state.activePreset || 'Flat (Reference)';
 
-    const badge = document.getElementById('mixerTrackingBadge');
-    const isLive = fromLiveAudio && liveMixerEnergy.active;
-    if (badge) {
-        badge.textContent = isLive ? 'LIVE TRACKING' : 'PRESET REF';
-        badge.className = isLive
-            ? 'text-[9px] font-mono-tech font-bold px-2.5 py-1 rounded-full bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0'
-            : 'text-[9px] font-mono-tech font-bold px-2.5 py-1 rounded-full bg-white/10 text-[#FFD60A] border border-white/15 shrink-0';
-    }
+    const avg = (s, e) => { let t = 0; for (let i = s; i <= e; i++) t += state.gains[i]; return t / (e - s + 1); };
+    const musicLow = avg(0, 8), musicMid = avg(11, 20), musicHigh = avg(22, 30);
 
-    const lowAvg = avgBandRange(0, 7);    // 20Hz - 100Hz
-    const midAvg = avgBandRange(10, 19);  // 200Hz - 1.6kHz
-    const highAvg = avgBandRange(22, 30); // 3.15kHz - 20kHz
-
-    const liveLowShift = isLive ? (liveMixerEnergy.low - 0.35) * 8.0 : 0;
-    const liveMidShift = isLive ? (liveMixerEnergy.mid - 0.30) * 7.0 : 0;
-    const liveHighShift = isLive ? (liveMixerEnergy.high - 0.25) * 8.0 : 0;
-
-    let gainDb, highDb, midDb, lowDb, auxPct, repeatPct, fxPct, volDb;
-
-    if (state.mixerChannelMode === 'VOCAL') {
-        // Anti-Clash Carve: Kompensasi otomatis agar vokal tidak bertabrakan dengan channel musik
-        const hpfCut = state.micHpfEnabled ? -3.0 : -1.0;
-        const lowClashCut = -Math.max(0, lowAvg * 0.45);    // Jika bass musik tebal, LOW mic diturunkan
-        const midClashPocket = midAvg > 1.5 ? -midAvg * 0.35 : Math.abs(midAvg) * 0.45; // Isi ruang kosong mid musik
-        const highAirPocket = highAvg > 2.0 ? -highAvg * 0.25 : 2.2; // Hindari tabrakan simbal/treble
-
-        if (state.vocalStyle === 'DANGDUT') {
-            gainDb = Math.max(-12, Math.min(12, 3.0 + liveMidShift * 0.2));
-            highDb = Math.max(-12, Math.min(12, highAirPocket + 1.8 + (state.clarity / 100) * 1.2 + liveHighShift * 0.35));
-            midDb = Math.max(-12, Math.min(12, midClashPocket + 1.2 + liveMidShift * 0.35));
-            lowDb = Math.max(-12, Math.min(12, hpfCut + lowClashCut - 1.5 + liveLowShift * 0.2));
-            auxPct = 55; repeatPct = 42; fxPct = 65; volDb = 1.5;
-        } else if (state.vocalStyle === 'ROCK') {
-            gainDb = Math.max(-12, Math.min(12, 4.0 + liveMidShift * 0.2));
-            highDb = Math.max(-12, Math.min(12, highAirPocket + 2.2 + (state.clarity / 100) * 1.5 + liveHighShift * 0.35));
-            midDb = Math.max(-12, Math.min(12, midClashPocket + 2.0 + liveMidShift * 0.35));
-            lowDb = Math.max(-12, Math.min(12, hpfCut + lowClashCut - 2.0 + liveLowShift * 0.2));
-            auxPct = 40; repeatPct = 28; fxPct = 50; volDb = 2.0;
-        } else {
-            // POP default (Balance anti-masking)
-            gainDb = Math.max(-12, Math.min(12, 2.0 + liveMidShift * 0.2));
-            highDb = Math.max(-12, Math.min(12, highAirPocket + 1.4 + (state.clarity / 100) * 1.2 + liveHighShift * 0.35));
-            midDb = Math.max(-12, Math.min(12, midClashPocket + 0.8 + liveMidShift * 0.35));
-            lowDb = Math.max(-12, Math.min(12, hpfCut + lowClashCut - 1.0 + liveLowShift * 0.2));
-            auxPct = 48; repeatPct = 35; fxPct = 55; volDb = 1.0;
-        }
+    if (state.mixerChannelMode === 'MUSIC') {
+        const g = Math.max(-6, Math.min(6, state.masterEqGain * 0.5));
+        const auxPct = Math.round(Math.max(10, Math.min(90, 35 + (state.bassBoost * 0.25))));
+        const repPct = Math.round(Math.max(5, Math.min(80, 25)));
+        const fxPct = Math.round(Math.max(10, Math.min(95, 45 + (state.stereoWidth - 100) * 0.35)));
+        rotateKnob('knobGainDial', 'mixerGainVal', 'mixerGainClock', (g + 12) / 24, `${g >= 0 ? '+' : ''}${g.toFixed(1)} dB`, dbToClockLabel(g));
+        rotateKnob('knobHighDial', 'mixerHighVal', 'mixerHighClock', (musicHigh + 12) / 24, `${musicHigh >= 0 ? '+' : ''}${musicHigh.toFixed(1)} dB`, dbToClockLabel(musicHigh));
+        rotateKnob('knobMidDial', 'mixerMidVal', 'mixerMidClock', (musicMid + 12) / 24, `${musicMid >= 0 ? '+' : ''}${musicMid.toFixed(1)} dB`, dbToClockLabel(musicMid));
+        rotateKnob('knobLowDial', 'mixerLowVal', 'mixerLowClock', (musicLow + 12) / 24, `${musicLow >= 0 ? '+' : ''}${musicLow.toFixed(1)} dB`, dbToClockLabel(musicLow));
+        rotateKnob('knobAuxDial', 'mixerAuxVal', 'mixerAuxClock', auxPct / 100, `${auxPct}%`, dbToClockLabel((auxPct / 100) * 24 - 12));
+        rotateKnob('knobRepeatDial', 'mixerRepeatVal', 'mixerRepeatClock', repPct / 100, `${repPct}%`, dbToClockLabel((repPct / 100) * 24 - 12));
+        rotateKnob('knobFxDial', 'mixerFxVal', 'mixerFxClock', fxPct / 100, `${fxPct}%`, dbToClockLabel((fxPct / 100) * 24 - 12));
+        rotateKnob('knobVolDial', 'mixerVolVal', 'mixerVolClock', 0.5, '0.0 dB', 'Fader 75%');
     } else {
-        // MUSIC mode
-        gainDb = Math.max(-12, Math.min(12, state.masterEqGain + (state.ampEnabled ? state.ampDriveDb * 0.5 : 0) + (isLive ? (liveMixerEnergy.low - 0.3) * 3.0 : 0)));
-        highDb = Math.max(-12, Math.min(12, highAvg + (state.clarity / 100) * 2.5 + liveHighShift));
-        midDb = Math.max(-12, Math.min(12, midAvg + liveMidShift));
-        lowDb = Math.max(-12, Math.min(12, lowAvg + (state.bassBoost / 100) * 3.0 + liveLowShift));
-        auxPct = Math.max(0, Math.min(100, Math.round(35 + (state.stereoWidth - 100) * 0.45)));
-        repeatPct = Math.max(0, Math.min(100, Math.round(25 + (state.stereoWidth - 100) * 0.2)));
-        fxPct = Math.max(0, Math.min(100, Math.round(40 + state.clarity * 0.3 + state.bassBoost * 0.2 + (isLive ? liveMixerEnergy.high * 15 : 0))));
-        volDb = Math.max(-12, Math.min(12, state.masterEqGain + (state.compEnabled ? state.compMakeupDb * 0.5 : 0)));
+        // Mode Ch. Vokal (Mic) — Anti-Clash otomatis terhadap frekuensi Ch. Musik
+        const stylePreset = { POP: [2.0, 2.5, 3.0], DANGDUT: [3.5, 3.0, 4.0], ROCK: [4.5, 4.0, 2.5] }[state.vocalStyle] || [2.0, 2.5, 3.0];
+        const lowCut = (state.micHpfEnabled ? -4.5 : -2.0) - Math.max(0, musicLow * 0.45);
+        const midComp = (stylePreset[1] - (musicMid * 0.55));
+        const highComp = (stylePreset[2] - (musicHigh * 0.35));
+        const vGain = stylePreset[0];
+        const vAux = state.vocalStyle === 'DANGDUT' ? 58 : 42;
+        const vRep = state.vocalStyle === 'DANGDUT' ? 48 : 30;
+        const vFx = state.vocalStyle === 'ROCK' ? 35 : 55;
+        rotateKnob('knobGainDial', 'mixerGainVal', 'mixerGainClock', (vGain + 12) / 24, `+${vGain.toFixed(1)} dB`, dbToClockLabel(vGain));
+        rotateKnob('knobHighDial', 'mixerHighVal', 'mixerHighClock', (highComp + 12) / 24, `${highComp >= 0 ? '+' : ''}${highComp.toFixed(1)} dB`, dbToClockLabel(highComp));
+        rotateKnob('knobMidDial', 'mixerMidVal', 'mixerMidClock', (midComp + 12) / 24, `${midComp >= 0 ? '+' : ''}${midComp.toFixed(1)} dB`, dbToClockLabel(midComp));
+        rotateKnob('knobLowDial', 'mixerLowVal', 'mixerLowClock', (lowCut + 12) / 24, `${lowCut.toFixed(1)} dB`, dbToClockLabel(lowCut));
+        rotateKnob('knobAuxDial', 'mixerAuxVal', 'mixerAuxClock', vAux / 100, `${vAux}%`, dbToClockLabel((vAux / 100) * 24 - 12));
+        rotateKnob('knobRepeatDial', 'mixerRepeatVal', 'mixerRepeatClock', vRep / 100, `${vRep}%`, dbToClockLabel((vRep / 100) * 24 - 12));
+        rotateKnob('knobFxDial', 'mixerFxVal', 'mixerFxClock', vFx / 100, `${vFx}%`, dbToClockLabel((vFx / 100) * 24 - 12));
+        rotateKnob('knobVolDial', 'mixerVolVal', 'mixerVolClock', 0.56, '+1.0 dB', 'Fader 80%');
     }
-
-    const fmtDb = (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)} dB`;
-    rotateMixerKnob('knobGainDial', 'mixerGainVal', 'mixerGainClock', (gainDb + 12) / 24, fmtDb(gainDb));
-    rotateMixerKnob('knobHighDial', 'mixerHighVal', 'mixerHighClock', (highDb + 12) / 24, fmtDb(highDb));
-    rotateMixerKnob('knobMidDial', 'mixerMidVal', 'mixerMidClock', (midDb + 12) / 24, fmtDb(midDb));
-    rotateMixerKnob('knobLowDial', 'mixerLowVal', 'mixerLowClock', (lowDb + 12) / 24, fmtDb(lowDb));
-    rotateMixerKnob('knobAuxDial', 'mixerAuxVal', 'mixerAuxClock', auxPct / 100, `${auxPct}%`);
-    rotateMixerKnob('knobRepeatDial', 'mixerRepeatVal', 'mixerRepeatClock', repeatPct / 100, `${repeatPct}%`);
-    rotateMixerKnob('knobFxDial', 'mixerFxVal', 'mixerFxClock', fxPct / 100, `${fxPct}%`);
-    const faderPct = Math.max(0, Math.min(100, Math.round(75 + volDb * 2)));
-    rotateMixerKnob('knobVolDial', 'mixerVolVal', 'mixerVolClock', (volDb + 12) / 24, fmtDb(volDb), `Fader ${faderPct}%`);
 }
 
 function setupRtaCanvas() {
@@ -2511,29 +2402,19 @@ function setupRtaCanvas() {
 
             const now = performance.now();
             const hasNativeFft = (now - lastNativeFftTime) < 1200;
-            let hasNativeSignal = false;
-            if (hasNativeFft) {
-                for (let k = 0; k < 64; k++) {
-                    if (nativeFftBins[k] > 0.008) { hasNativeSignal = true; break; }
-                }
-            }
             let hasWebFft = false;
-            let hasWebSignal = false;
             if (analyserNode && state.isPlaying) {
                 analyserNode.getByteFrequencyData(webFftArray);
                 hasWebFft = true;
-                for (let k = 0; k < 64; k++) {
-                    if (webFftArray[logBinIndices[k]] > 2) { hasWebSignal = true; break; }
-                }
             }
 
             const barW = Math.max(1.5, (w - 63 * 2) / 64);
             ctx.fillStyle = cachedRtaGradient;
             for (let i = 0; i < 64; i++) {
                 let target = 0.02;
-                if (hasNativeSignal) {
+                if (hasNativeFft && nativeFftBins[i] > 0.001) {
                     target = Math.max(0.02, Math.min(1, nativeFftBins[i]));
-                } else if (hasWebFft && hasWebSignal) {
+                } else if (hasWebFft) {
                     target = Math.max(0.02, webFftArray[logBinIndices[i]] / 255);
                 }
                 const val = smoothedRtaBins[i] + (target - smoothedRtaBins[i]) * 0.24;
@@ -2542,17 +2423,13 @@ function setupRtaCanvas() {
                 ctx.fillRect(i * (barW + 2), h - bh - 4, barW, bh);
             }
 
-            if (now - lastMixerAutoUpdate > 120) {
-                lastMixerAutoUpdate = now;
-                let lowE = 0, midE = 0, highE = 0;
-                for (let i = 0; i < 16; i++) lowE += smoothedRtaBins[i];
-                for (let i = 16; i < 40; i++) midE += smoothedRtaBins[i];
-                for (let i = 40; i < 64; i++) highE += smoothedRtaBins[i];
-                liveMixerEnergy.low = lowE / 16;
-                liveMixerEnergy.mid = midE / 24;
-                liveMixerEnergy.high = highE / 24;
-                liveMixerEnergy.active = hasNativeSignal || (hasWebFft && hasWebSignal);
-                updatePhysicalMixerGuide(true);
+            // Update GR Meter Bar
+            if (punchCompressorNode && state.compEnabled) {
+                const gr = Math.min(0, punchCompressorNode.reduction || 0);
+                const grText = document.getElementById('compGrReadout');
+                const grBar = document.getElementById('compGrMeterBar');
+                if (grText) grText.textContent = `GR: ${gr.toFixed(1)}dB`;
+                if (grBar) grBar.style.width = `${Math.min(100, (Math.abs(gr) / 18) * 100)}%`;
             }
 
             ctx.beginPath();
@@ -2580,66 +2457,105 @@ function switchTab(tabKey, index) {
     const pill = document.getElementById('navActivePill'); if (pill) pill.style.transform = `translateX(${currentTabIndex * 100}%)`;
 }
 
-function setupNavPillDrag() {
+function setupDraggableBottomNav() {
     const grid = document.getElementById('bottomNavGrid');
     const pill = document.getElementById('navActivePill');
     if (!grid || !pill) return;
 
+    let isPointerDown = false;
     let isDragging = false;
-    let hasMoved = false;
     let startX = 0;
-    let dragStartTranslateX = 0;
-    let activeTabWidth = 0;
+    let lastIdx = 0;
 
-    const getPointerX = (e) => (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
+    const getIdxFromX = (clientX) => {
+        const rect = grid.getBoundingClientRect();
+        const rel = Math.max(0, Math.min(rect.width - 1, clientX - rect.left));
+        return Math.max(0, Math.min(3, Math.floor((rel / rect.width) * 4)));
+    };
 
     grid.addEventListener('pointerdown', (e) => {
-        const rect = grid.getBoundingClientRect();
-        activeTabWidth = rect.width / 4;
-        isDragging = true;
-        hasMoved = false;
-        startX = getPointerX(e);
-        dragStartTranslateX = currentTabIndex * activeTabWidth;
-        pill.style.transition = 'none';
-        try { grid.setPointerCapture(e.pointerId); } catch (_) {}
+        isPointerDown = true;
+        isDragging = false;
+        startX = e.clientX;
+        lastIdx = currentTabIndex;
     });
 
     grid.addEventListener('pointermove', (e) => {
-        if (!isDragging) return;
-        const dx = getPointerX(e) - startX;
-        if (Math.abs(dx) > 5) hasMoved = true;
-        const maxTx = activeTabWidth * 3;
-        const clampedX = Math.max(0, Math.min(maxTx, dragStartTranslateX + dx));
-        pill.style.transform = `translateX(${clampedX}px)`;
-
-        const hoveredIdx = Math.max(0, Math.min(3, Math.round(clampedX / activeTabWidth)));
-        if (hoveredIdx !== currentTabIndex) {
-            document.querySelectorAll('.nav-tab-btn').forEach((b, i) => b.classList.toggle('active', i === hoveredIdx));
+        if (!isPointerDown) return;
+        const dx = Math.abs(e.clientX - startX);
+        if (!isDragging && dx > 6) {
+            isDragging = true;
+            try { grid.setPointerCapture(e.pointerId); } catch (_) {}
+            pill.style.transition = 'none';
+        }
+        if (isDragging) {
+            const rect = grid.getBoundingClientRect();
+            const relPct = Math.max(0, Math.min(300, ((e.clientX - rect.left - rect.width / 8) / (rect.width / 4)) * 100));
+            pill.style.transform = `translateX(${relPct}%)`;
+            const hoverIdx = getIdxFromX(e.clientX);
+            if (hoverIdx !== lastIdx) {
+                lastIdx = hoverIdx;
+                triggerHaptic(5);
+            }
         }
     });
 
     const endDrag = (e) => {
-        if (!isDragging) return;
-        isDragging = false;
-        try { grid.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (!isPointerDown) return;
+        isPointerDown = false;
         pill.style.transition = '';
-
-        const rect = grid.getBoundingClientRect();
-        const tabWidth = rect.width / 4;
-        let targetIdx = currentTabIndex;
-        if (hasMoved) {
-            const dx = getPointerX(e) - startX;
-            const finalX = Math.max(0, Math.min(tabWidth * 3, dragStartTranslateX + dx));
-            targetIdx = Math.max(0, Math.min(3, Math.round(finalX / tabWidth)));
-        } else {
-            const relX = getPointerX(e) - rect.left;
-            targetIdx = Math.max(0, Math.min(3, Math.floor(relX / tabWidth)));
+        if (isDragging) {
+            isDragging = false;
+            try { grid.releasePointerCapture(e.pointerId); } catch (_) {}
+            if (e.type !== 'pointercancel') {
+                const finalIdx = getIdxFromX(e.clientX);
+                switchTab(TAB_ORDER[finalIdx], finalIdx);
+            }
         }
-        switchTab(TAB_ORDER[targetIdx], targetIdx);
     };
 
     grid.addEventListener('pointerup', endDrag);
     grid.addEventListener('pointercancel', endDrag);
+}
+
+function setupSideEdgeScrollers() {
+    const area = document.getElementById('mainScrollArea');
+    const leftEdge = document.getElementById('leftEdgeScroller');
+    const rightEdge = document.getElementById('rightEdgeScroller');
+    const leftThumb = document.getElementById('leftScrollerThumb');
+    const rightThumb = document.getElementById('rightScrollerThumb');
+    if (!area || !leftEdge || !rightEdge || !leftThumb || !rightThumb) return;
+
+    const syncThumbs = () => {
+        const maxScroll = Math.max(1, area.scrollHeight - area.clientHeight);
+        const ratio = Math.max(0, Math.min(1, area.scrollTop / maxScroll));
+        const thumbPct = Math.max(15, Math.min(60, (area.clientHeight / Math.max(1, area.scrollHeight)) * 100));
+        const topPct = ratio * (100 - thumbPct);
+        leftThumb.style.height = `${thumbPct}%`;
+        leftThumb.style.top = `${topPct}%`;
+        rightThumb.style.height = `${thumbPct}%`;
+        rightThumb.style.top = `${topPct}%`;
+    };
+
+    area.addEventListener('scroll', syncThumbs, { passive: true });
+    window.addEventListener('resize', syncThumbs);
+
+    const bindEdge = (el) => {
+        let dragging = false;
+        const scrollFromY = (clientY) => {
+            const rect = el.getBoundingClientRect();
+            const pct = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+            area.scrollTop = pct * Math.max(0, area.scrollHeight - area.clientHeight);
+        };
+        el.addEventListener('pointerdown', (e) => { dragging = true; el.setPointerCapture(e.pointerId); scrollFromY(e.clientY); });
+        el.addEventListener('pointermove', (e) => { if (dragging) scrollFromY(e.clientY); });
+        el.addEventListener('pointerup', () => dragging = false);
+        el.addEventListener('pointercancel', () => dragging = false);
+    };
+
+    bindEdge(leftEdge);
+    bindEdge(rightEdge);
+    setTimeout(syncThumbs, 120);
 }
 
 function toggleFabMenu() { document.getElementById('fabContainer')?.classList.toggle('open'); document.getElementById('fabMainBtn')?.classList.toggle('open'); }
@@ -2649,12 +2565,18 @@ function fabAction(action) {
     else if (action === 'saved_profiles') { switchTab('presets', 3); filterPresets('CUSTOM'); }
     else if (action === 'save') openSavePresetModal();
     else if (action === 'theme') openThemeModal();
+    else if (action === 'export') {
+        const json = JSON.stringify({ preset: state.activePreset, gains: state.gains, clarity: state.clarity, bass: state.bassBoost, width: state.stereoWidth });
+        navigator.clipboard?.writeText(json).catch(() => {});
+        showToast('DSP JSON disalin!');
+    }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
     updateLiveClock(); setInterval(updateLiveClock, 15000);
     syncCustomThemeObject(); renderCustomWallpaper(); applyAppTheme(state.themeKey, true);
-    build31BandUI(); setupMasterEqFader(); setupEqSideArrows(); setupSeekSlider(); setupNavPillDrag();
+    build31BandUI(); setupMasterEqFader(); setupEqSideArrows(); setupSeekSlider();
+    setupDraggableBottomNav(); setupSideEdgeScrollers();
     restoreDspStateFromLocal(); renderPresetsGrid(); setupRtaCanvas(); updatePhysicalMixerGuide();
     if (window.AndroidDSP) {
         if (typeof window.AndroidDSP.getAppVersion === 'function') window.setInstalledAppVersion(window.AndroidDSP.getAppVersion());
