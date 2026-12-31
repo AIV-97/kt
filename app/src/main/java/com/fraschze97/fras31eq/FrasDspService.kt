@@ -41,6 +41,10 @@ class FrasDspService : Service() {
         private const val CHANNEL_ID = "fras_31eq_dsp_channel"
         private const val NOTIFICATION_ID = 3101
         const val ACTION_TOGGLE_DSP = "com.fraschze97.fras31eq.ACTION_TOGGLE_DSP"
+        const val ACTION_YT_PLAY_PAUSE = "com.fraschze97.fras31eq.ACTION_YT_PLAY_PAUSE"
+        const val ACTION_YT_STOP = "com.fraschze97.fras31eq.ACTION_YT_STOP"
+        const val ACTION_YT_REMOTE_CMD = "com.fraschze97.fras31eq.ACTION_YT_REMOTE_CMD"
+        const val EXTRA_YT_CMD = "yt_cmd"
 
         @Volatile
         var isDspActiveGlobal: Boolean = true
@@ -112,6 +116,7 @@ class FrasDspService : Service() {
 
     private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
     private var audioDeviceCallback: AudioDeviceCallback? = null
+    private var isYoutubePlayingNotif: Boolean = false
 
     private val sessionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -272,30 +277,70 @@ class FrasDspService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_TOGGLE_DSP) {
-            dspEnabled = !dspEnabled
-            isDspActiveGlobal = dspEnabled
-            syncNativeSoParameters()
-            syncBroadcastParameters()
-            sessionEffectsMap.values.forEach { applyParametersToSession(it) }
-            updateNotificationContent()
+        when (intent?.action) {
+            ACTION_TOGGLE_DSP -> {
+                dspEnabled = !dspEnabled
+                isDspActiveGlobal = dspEnabled
+                syncNativeSoParameters()
+                syncBroadcastParameters()
+                sessionEffectsMap.values.forEach { applyParametersToSession(it) }
+                updateNotificationContent()
+            }
+            ACTION_YT_PLAY_PAUSE -> {
+                sendBroadcast(Intent(ACTION_YT_REMOTE_CMD).apply {
+                    setPackage(packageName)
+                    putExtra(EXTRA_YT_CMD, "PLAY_PAUSE")
+                })
+            }
+            ACTION_YT_STOP -> {
+                isYoutubePlayingNotif = false
+                updateNotificationContent()
+                sendBroadcast(Intent(ACTION_YT_REMOTE_CMD).apply {
+                    setPackage(packageName)
+                    putExtra(EXTRA_YT_CMD, "STOP")
+                })
+            }
         }
         return START_STICKY
     }
 
-    private fun buildNotification(): Notification {
-        val toggleIntent = Intent(this, FrasDspService::class.java).apply {
-            action = ACTION_TOGGLE_DSP
+    fun updateYoutubePlayingState(isPlaying: Boolean) {
+        if (isYoutubePlayingNotif != isPlaying) {
+            isYoutubePlayingNotif = isPlaying
+            updateNotificationContent()
         }
+    }
+
+    private fun buildNotification(): Notification {
         val pendingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         } else {
             PendingIntent.FLAG_UPDATE_CURRENT
         }
-        val togglePendingIntent = PendingIntent.getService(this, 0, toggleIntent, pendingFlags)
+
+        val togglePendingIntent = PendingIntent.getService(
+            this,
+            0,
+            Intent(this, FrasDspService::class.java).apply { action = ACTION_TOGGLE_DSP },
+            pendingFlags
+        )
+        val ytPlayPausePendingIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, FrasDspService::class.java).apply { action = ACTION_YT_PLAY_PAUSE },
+            pendingFlags
+        )
+        val ytStopPendingIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, FrasDspService::class.java).apply { action = ACTION_YT_STOP },
+            pendingFlags
+        )
 
         val statusLabel = if (dspEnabled) "DSP AKTIF • $activeDeviceProfile" else "DSP BYPASSED"
         val actionLabel = if (dspEnabled) "Matikan DSP" else "Aktifkan DSP"
+        val ytPlayLabel = if (isYoutubePlayingNotif) "Pause YT" else "Play YT"
+        val ytPlayIcon = if (isYoutubePlayingNotif) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Fras-31EQ Studio Pro")
@@ -303,6 +348,8 @@ class FrasDspService : Service() {
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setOngoing(true)
             .addAction(0, actionLabel, togglePendingIntent)
+            .addAction(ytPlayIcon, ytPlayLabel, ytPlayPausePendingIntent)
+            .addAction(android.R.drawable.ic_delete, "Stop YT", ytStopPendingIntent)
             .build()
     }
 
