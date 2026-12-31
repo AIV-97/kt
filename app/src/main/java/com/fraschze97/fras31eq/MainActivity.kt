@@ -408,7 +408,9 @@ class MainActivity : AppCompatActivity() {
                                 val headers = mapOf(
                                     "Accept-Ranges" to "bytes",
                                     "Content-Length" to chunkLength.toString(),
-                                    "Content-Range" to "bytes $start-$end/$totalLength"
+                                    "Content-Range" to "bytes $start-$end/$totalLength",
+                                    "Access-Control-Allow-Origin" to "*",
+                                    "Access-Control-Allow-Headers" to "Range"
                                 )
                                 WebResourceResponse(
                                     "audio/mpeg",
@@ -421,7 +423,9 @@ class MainActivity : AppCompatActivity() {
                             } else {
                                 val headers = mapOf(
                                     "Accept-Ranges" to "bytes",
-                                    "Content-Length" to totalLength.toString()
+                                    "Content-Length" to totalLength.toString(),
+                                    "Access-Control-Allow-Origin" to "*",
+                                    "Access-Control-Allow-Headers" to "Range"
                                 )
                                 WebResourceResponse(
                                     "audio/mpeg",
