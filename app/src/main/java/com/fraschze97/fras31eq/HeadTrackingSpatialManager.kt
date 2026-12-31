@@ -18,6 +18,7 @@ object HeadTrackingSpatialManager : SensorEventListener {
     private var rotationSensor: Sensor? = null
     private var isTrackingEnabled = false
     private var isListening = false
+    private var needsAutoCenter = true
 
     private var centerYawDeg = 0f
     private var lastRawYawDeg = 0f
@@ -41,6 +42,7 @@ object HeadTrackingSpatialManager : SensorEventListener {
         }
         val sensor = rotationSensor ?: return false
         isTrackingEnabled = true
+        needsAutoCenter = true
         if (!isListening) {
             isListening = sensorManager?.registerListener(
                 this,
@@ -48,13 +50,15 @@ object HeadTrackingSpatialManager : SensorEventListener {
                 SensorManager.SENSOR_DELAY_GAME
             ) == true
         }
-        recenter()
+        smoothedYawDeg = 0f
         HiResDacManager.updateHeadTracking(true, 0.0)
+        uiListener?.invoke(0f)
         return isListening
     }
 
     fun stopTracking() {
         isTrackingEnabled = false
+        needsAutoCenter = true
         if (isListening) {
             sensorManager?.unregisterListener(this)
             isListening = false
@@ -65,6 +69,7 @@ object HeadTrackingSpatialManager : SensorEventListener {
     }
 
     fun recenter() {
+        needsAutoCenter = false
         centerYawDeg = lastRawYawDeg
         smoothedYawDeg = 0f
         HiResDacManager.updateHeadTracking(isTrackingEnabled, 0.0)
@@ -80,6 +85,16 @@ object HeadTrackingSpatialManager : SensorEventListener {
         // orientationAngles[0] adalah Azimuth / Yaw dalam radian (-PI sampai PI)
         val rawYawDeg = (orientationAngles[0] * 180.0 / PI).toFloat()
         lastRawYawDeg = rawYawDeg
+
+        // Otomatis kalibrasi titik tengah (0°) pada pembacaan sensor pertama
+        if (needsAutoCenter) {
+            centerYawDeg = rawYawDeg
+            smoothedYawDeg = 0f
+            needsAutoCenter = false
+            HiResDacManager.updateHeadTracking(true, 0.0)
+            uiListener?.invoke(0f)
+            return
+        }
 
         // Hitung selisih sudut terhadap posisi tengah (wrap-around -180..180)
         var relativeYaw = rawYawDeg - centerYawDeg
