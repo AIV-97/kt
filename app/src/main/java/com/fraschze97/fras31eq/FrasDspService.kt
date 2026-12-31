@@ -69,13 +69,13 @@ class FrasDspService : Service() {
             try { dynamicsProcessing?.release() } catch (_: Exception) {}
             try { legacyEqualizer?.release() } catch (_: Exception) {}
             try { legacyBassBoost?.release() } catch (_: Exception) {}
-            try { spatialReverb?.release() } catch (_: Exception) {}
-        }
-    }
-
-    private val sessionEffectsMap = ConcurrentHashMap<Int, SessionEffects>()
+    private var sessionEffectsMap = ConcurrentHashMap<Int, SessionEffects>()
     private var audioVisualizer: Visualizer? = null
     private var rtaCallback: ((String) -> Unit)? = null
+    private var playbackStateCallback: ((Boolean) -> Unit)? = null
+    @Volatile
+    var isExternalPlaybackActive: Boolean = false
+        private set
 
     private var dspEnabled = true
     private var limiterEnabled = true
@@ -212,6 +212,11 @@ class FrasDspService : Service() {
         if (listener != null && audioVisualizer == null) {
             initGlobalVisualizer()
         }
+    }
+
+    fun setPlaybackStateListener(listener: ((Boolean) -> Unit)?) {
+        playbackStateCallback = listener
+        listener?.invoke(isExternalPlaybackActive)
     }
 
     fun initGlobalVisualizer() {
@@ -351,6 +356,11 @@ class FrasDspService : Service() {
             val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             playbackCallback = object : AudioManager.AudioPlaybackCallback() {
                 override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
+                    val activeNow = !configs.isNullOrEmpty()
+                    if (isExternalPlaybackActive != activeNow) {
+                        isExternalPlaybackActive = activeNow
+                        playbackStateCallback?.invoke(activeNow)
+                    }
                     attachEffectsToSession(0)
                     mainHandler.postDelayed({
                         if (audioVisualizer == null) {
