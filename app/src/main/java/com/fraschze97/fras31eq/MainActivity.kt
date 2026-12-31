@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
@@ -13,6 +14,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.IBinder
+import android.os.PowerManager
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -62,6 +64,18 @@ class MainActivity : AppCompatActivity() {
     private var dspService: FrasDspService? = null
     private var isServiceBound = false
     private var downloadedApkFile: File? = null
+    private var bgWakeLock: PowerManager.WakeLock? = null
+
+    /**
+     * Subclass WebView agar YouTube tetap memutar audio saat layar mati atau app di-minimize
+     */
+    private class BackgroundWebView(context: Context) : WebView(context) {
+        override fun onWindowVisibilityChanged(visibility: Int) {
+            if (visibility != View.GONE && visibility != View.INVISIBLE) {
+                super.onWindowVisibilityChanged(visibility)
+            }
+        }
+    }
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
@@ -138,12 +152,25 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Izinkan rotasi layar penuh (Portrait & Landscape)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+
         val darkBarStyle = SystemBarStyle.dark(Color.parseColor("#060811"))
         enableEdgeToEdge(
             statusBarStyle = darkBarStyle,
             navigationBarStyle = darkBarStyle
         )
         super.onCreate(savedInstanceState)
+
+        // Acquire Partial WakeLock agar pemutaran audio YouTube tidak berhenti saat layar mati
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            bgWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Fras31EQ::BackgroundAudioLock").apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        } catch (_: Exception) {
+        }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -254,7 +281,7 @@ class MainActivity : AppCompatActivity() {
             ytTopBar.addView(ytCloseBtn)
             youtubeOverlay.addView(ytTopBar)
 
-            youtubeWebView = WebView(this).apply {
+            youtubeWebView = BackgroundWebView(this).apply {
                 setBackgroundColor(Color.BLACK)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -292,6 +319,11 @@ class MainActivity : AppCompatActivity() {
                             (function(){
                                 if(window.__frasYtAdBlock) return;
                                 window.__frasYtAdBlock = true;
+                                try {
+                                    Object.defineProperty(document, 'hidden', { get: function(){ return false; } });
+                                    Object.defineProperty(document, 'visibilityState', { get: function(){ return 'visible'; } });
+                                    document.addEventListener('visibilitychange', function(e){ e.stopImmediatePropagation(); }, true);
+                                } catch(_) {}
                                 var style = document.createElement('style');
                                 style.textContent = 'ytm-promoted-sparkles-web-renderer,ytm-companion-ad-renderer,ytm-promoted-video-renderer,.ad-showing .video-ads,ytm-statement-banner-renderer{display:none!important;}';
                                 document.head && document.head.appendChild(style);
@@ -814,6 +846,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        try {
+            if (bgWakeLock?.isHeld == true) bgWakeLock?.release()
+        } catch (_: Exception) {
+        }
         HeadTrackingSpatialManager.stopTracking()
         if (isServiceBound) {
             dspService?.setRtaListener(null)
