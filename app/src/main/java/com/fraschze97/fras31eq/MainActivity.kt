@@ -2,9 +2,11 @@ package com.fraschze97.fras31eq
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.ServiceConnection
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -65,6 +67,16 @@ class MainActivity : AppCompatActivity() {
     private var isServiceBound = false
     private var downloadedApkFile: File? = null
     private var bgWakeLock: PowerManager.WakeLock? = null
+
+    private val ytRemoteCmdReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != FrasDspService.ACTION_YT_REMOTE_CMD) return
+            when (intent.getStringExtra(FrasDspService.EXTRA_YT_CMD)) {
+                "PLAY_PAUSE" -> executeYoutubePlayPause()
+                "STOP" -> executeYoutubeStop()
+            }
+        }
+    }
 
     /**
      * Subclass WebView agar YouTube tetap memutar audio saat layar mati atau app di-minimize
@@ -488,8 +500,44 @@ class MainActivity : AppCompatActivity() {
 
             requestAppPermissions()
             startAndBindDspServiceSafely()
+
+            val ytFilter = IntentFilter(FrasDspService.ACTION_YT_REMOTE_CMD)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(ytRemoteCmdReceiver, ytFilter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(ytRemoteCmdReceiver, ytFilter)
+            }
         } catch (e: Exception) {
             Toast.makeText(this, "Error init: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun executeYoutubePlayPause() {
+        runOnUiThread {
+            if (::youtubeWebView.isInitialized && isYoutubeLoaded) {
+                val js = "(function(){var v=document.querySelector('video');if(v){if(v.paused){v.play();return 'PLAY';}else{v.pause();return 'PAUSE';}}return 'NONE';})();"
+                youtubeWebView.evaluateJavascript(js) { res ->
+                    val state = res?.replace("\"", "") ?: "NONE"
+                    if (state == "PLAY" || state == "PAUSE") {
+                        val isPlaying = state == "PLAY"
+                        dspService?.updateYoutubePlayingState(isPlaying)
+                        webView.evaluateJavascript("if(window.onYtControlState){window.onYtControlState($isPlaying);}", null)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun executeYoutubeStop() {
+        runOnUiThread {
+            if (::youtubeWebView.isInitialized && isYoutubeLoaded) {
+                youtubeWebView.evaluateJavascript(
+                    "(function(){var v=document.querySelector('video');if(v){v.pause();v.currentTime=0;}})();",
+                    null
+                )
+                dspService?.updateYoutubePlayingState(false)
+                webView.evaluateJavascript("if(window.onYtControlState){window.onYtControlState(false);}", null)
+            }
         }
     }
 
@@ -572,15 +620,13 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun youtubePlayPause() {
-            runOnUiThread {
-                if (::youtubeWebView.isInitialized && isYoutubeLoaded) {
-                    val js = "(function(){var v=document.querySelector('video');if(v){if(v.paused){v.play();return 'PLAY';}else{v.pause();return 'PAUSE';}}return 'NONE';})();"
-                    youtubeWebView.evaluateJavascript(js) { res ->
-                        val state = res?.replace("\"", "") ?: "NONE"
-                        if (state == "PLAY" || state == "PAUSE") {
-                            val isPlaying = state == "PLAY"
-                            webView.evaluateJavascript("if(window.onYtControlState){window.onYtControlState($isPlaying);}", null)
-                        }
+            executeYoutubePlayPause()
+        }
+
+        @JavascriptInterface
+        fun youtubeStop() {
+            executeYoutubeStop()
+        }
                     }
                 }
             }
@@ -876,6 +922,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        try {
+            unregisterReceiver(ytRemoteCmdReceiver)
+        } catch (_: Exception) {
+        }
         try {
             if (bgWakeLock?.isHeld == true) bgWakeLock?.release()
         } catch (_: Exception) {
