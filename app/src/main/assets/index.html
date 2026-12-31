@@ -2284,59 +2284,99 @@ function applyPresetObject(preset) {
     if (typeof preset.compRatio === 'number') updateCompRatio(preset.compRatio);
     if (typeof preset.compMakeup === 'number') updateCompMakeup(preset.compMakeup);
     state.isBatchUpdating = false;
-    renderPresetsGrid(); syncNativeAndroidDsp(); updatePhysicalMixerGuide(); showToast(`Preset: ${preset.name}`);
+    syncNativeAndroidDsp();
+    renderPresetsGrid();
+    updatePhysicalMixerGuide();
+    showToast(`Preset: ${preset.name}`);
 }
 
 function setMixerChannelMode(mode) {
-    state.mixerChannelMode = mode;
-    document.getElementById('vocalStyleSelector')?.classList.toggle('hidden', mode !== 'VOCAL');
-    const sub = document.getElementById('mixerModeSubtitle'); if (sub) sub.textContent = mode === 'MUSIC' ? 'Ch. Musik' : 'Ch. Vokal';
-    const mBtn = document.getElementById('mixerModeMusicBtn'), vBtn = document.getElementById('mixerModeVocalBtn');
-    if (mBtn && vBtn) {
-        mBtn.className = mode === 'MUSIC' ? 'py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer' : 'py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer';
-        vBtn.className = mode === 'VOCAL' ? 'py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer' : 'py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer';
+    state.mixerChannelMode = mode === 'VOCAL' ? 'VOCAL' : 'MUSIC';
+    const isVocal = state.mixerChannelMode === 'VOCAL';
+    const musicBtn = document.getElementById('mixerModeMusicBtn');
+    const vocalBtn = document.getElementById('mixerModeVocalBtn');
+    const subtitle = document.getElementById('mixerModeSubtitle');
+    const vocalSelector = document.getElementById('vocalStyleSelector');
+    if (musicBtn) {
+        musicBtn.className = !isVocal
+            ? 'py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer'
+            : 'py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer';
     }
+    if (vocalBtn) {
+        vocalBtn.className = isVocal
+            ? 'py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer'
+            : 'py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer';
+    }
+    if (subtitle) subtitle.textContent = isVocal ? 'Ch. Vokal (Mic)' : 'Ch. Musik';
+    if (vocalSelector) vocalSelector.classList.toggle('hidden', !isVocal);
     updatePhysicalMixerGuide();
 }
-function setVocalStyle(s) {
-    state.vocalStyle = s;
-    document.querySelectorAll('.vocal-style-btn').forEach(b => {
-        const active = b.dataset.vstyle === s;
-        b.className = active ? 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-[#0A84FF] text-white whitespace-nowrap cursor-pointer' : 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-semibold text-white/65 whitespace-nowrap cursor-pointer';
+
+function setVocalStyle(style) {
+    state.vocalStyle = style || 'POP';
+    document.querySelectorAll('.vocal-style-btn').forEach(btn => {
+        const active = btn.dataset.vstyle === state.vocalStyle;
+        btn.className = active
+            ? 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-[#0A84FF] text-white whitespace-nowrap cursor-pointer'
+            : 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-semibold text-white/65 whitespace-nowrap cursor-pointer';
     });
     updatePhysicalMixerGuide();
 }
+
 function toggleMicHpf() {
     state.micHpfEnabled = !state.micHpfEnabled;
-    const b = document.getElementById('micHpfToggleBtn');
-    if (b) b.textContent = state.micHpfEnabled ? 'HPF 80Hz: ON' : 'HPF 80Hz: OFF';
+    const btn = document.getElementById('micHpfToggleBtn');
+    if (btn) {
+        btn.textContent = state.micHpfEnabled ? 'HPF 80Hz: ON' : 'HPF 80Hz: OFF';
+        btn.className = state.micHpfEnabled
+            ? 'px-2.5 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 whitespace-nowrap cursor-pointer'
+            : 'px-2.5 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-white/10 text-white/55 border border-white/15 whitespace-nowrap cursor-pointer';
+    }
     updatePhysicalMixerGuide();
 }
 
-function rotateKnob(dialId, valId, clockId, normalized, valText, clockText) {
-    const dial = document.getElementById(dialId), valEl = document.getElementById(valId), clkEl = document.getElementById(clockId);
-    if (dial) dial.style.transform = `rotate(${Math.round((Math.max(0, Math.min(1, normalized)) * 270) - 135)}deg)`;
-    if (valEl) valEl.textContent = valText;
-    if (clkEl) clkEl.textContent = clockText;
-}
-
 function dbToClockLabel(db) {
-    const deg = ((db + 12) / 24) * 270 - 135;
-    const totalMin = Math.round(((deg + 135) / 270) * 600);
-    const hr = 7 + Math.floor(totalMin / 60);
-    const mn = totalMin % 60;
-    return `Jam ${String(hr).padStart(2, '0')}:${String(mn).padStart(2, '0')}`;
+    const clamped = Math.max(-12, Math.min(12, Number(db) || 0));
+    const norm = (clamped + 12) / 24;
+    const totalMinutes = Math.round((7 * 60) + norm * (10 * 60));
+    const hours = Math.floor(totalMinutes / 60);
+    const mins = totalMinutes % 60;
+    return `Jam ${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
 }
 
-function updatePhysicalMixerGuide() {
+function rotateKnob(dialId, valId, clockId, normalized, valText, clockText) {
+    const norm = Math.max(0, Math.min(1, Number(normalized) || 0));
+    const angleDeg = -135 + norm * 270;
+    const dialEl = document.getElementById(dialId);
+    const valEl = document.getElementById(valId);
+    const clockEl = document.getElementById(clockId);
+    if (dialEl) dialEl.style.transform = `rotate(${angleDeg.toFixed(1)}deg)`;
+    if (valEl && valText !== undefined) valEl.textContent = valText;
+    if (clockEl && clockText !== undefined) clockEl.textContent = clockText;
+}
+
+function updatePhysicalMixerGuide(liveOffsets = null) {
     const ref = document.getElementById('mixerPresetRefName');
     if (ref) ref.textContent = state.activePreset || 'Flat (Reference)';
 
+    const badge = document.getElementById('mixerTrackingBadge');
+    if (badge) {
+        if (liveOffsets) {
+            badge.textContent = 'LIVE TRACK';
+            badge.className = 'text-[9px] font-mono-tech font-bold px-2.5 py-1 rounded-full bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0';
+        } else {
+            badge.textContent = 'PRESET REF';
+            badge.className = 'text-[9px] font-mono-tech font-bold px-2.5 py-1 rounded-full bg-white/10 text-[#FFD60A] border border-white/15 shrink-0';
+        }
+    }
+
     const avg = (s, e) => { let t = 0; for (let i = s; i <= e; i++) t += state.gains[i]; return t / (e - s + 1); };
-    const musicLow = avg(0, 8), musicMid = avg(11, 20), musicHigh = avg(22, 30);
+    const musicLow = Math.max(-12, Math.min(12, avg(0, 8) + (liveOffsets ? liveOffsets.low : 0)));
+    const musicMid = Math.max(-12, Math.min(12, avg(11, 20) + (liveOffsets ? liveOffsets.mid : 0)));
+    const musicHigh = Math.max(-12, Math.min(12, avg(22, 30) + (liveOffsets ? liveOffsets.high : 0)));
 
     if (state.mixerChannelMode === 'MUSIC') {
-        const g = Math.max(-6, Math.min(6, state.masterEqGain * 0.5));
+        const g = Math.max(-6, Math.min(6, state.masterEqGain * 0.5 + (liveOffsets ? liveOffsets.gain : 0)));
         const auxPct = Math.round(Math.max(10, Math.min(90, 35 + (state.bassBoost * 0.25))));
         const repPct = Math.round(Math.max(5, Math.min(80, 25)));
         const fxPct = Math.round(Math.max(10, Math.min(95, 45 + (state.stereoWidth - 100) * 0.35)));
@@ -2368,6 +2408,9 @@ function updatePhysicalMixerGuide() {
         rotateKnob('knobVolDial', 'mixerVolVal', 'mixerVolClock', 0.56, '+1.0 dB', 'Fader 80%');
     }
 }
+
+let lastMixerLiveUpdate = 0;
+let liveLowSmooth = 0, liveMidSmooth = 0, liveHighSmooth = 0, liveGainSmooth = 0;
 
 function setupRtaCanvas() {
     const canvas = document.getElementById('rtaCanvas'); if (!canvas) return;
@@ -2410,6 +2453,7 @@ function setupRtaCanvas() {
 
             const barW = Math.max(1.5, (w - 63 * 2) / 64);
             ctx.fillStyle = cachedRtaGradient;
+            let lowSum = 0, midSum = 0, highSum = 0;
             for (let i = 0; i < 64; i++) {
                 let target = 0.02;
                 if (hasNativeFft && nativeFftBins[i] > 0.001) {
@@ -2419,8 +2463,39 @@ function setupRtaCanvas() {
                 }
                 const val = smoothedRtaBins[i] + (target - smoothedRtaBins[i]) * 0.24;
                 smoothedRtaBins[i] = val;
+                if (i < 16) lowSum += val;
+                else if (i < 42) midSum += val;
+                else highSum += val;
                 const bh = val * (h - 14);
                 ctx.fillRect(i * (barW + 2), h - bh - 4, barW, bh);
+            }
+
+            // Update Physical Mixer Knobs dynamically from live audio FFT (throttled ~12fps)
+            if (now - lastMixerLiveUpdate > 85) {
+                lastMixerLiveUpdate = now;
+                const isLiveAudio = hasNativeFft || hasWebFft;
+                if (isLiveAudio) {
+                    const lowAvg = lowSum / 16;
+                    const midAvg = midSum / 26;
+                    const highAvg = highSum / 22;
+                    const targetLow = (lowAvg - 0.18) * 9.0;
+                    const targetMid = (midAvg - 0.14) * 7.5;
+                    const targetHigh = (highAvg - 0.10) * 8.0;
+                    const targetGain = ((lowAvg + midAvg + highAvg) / 3 - 0.14) * 6.0;
+                    liveLowSmooth += (targetLow - liveLowSmooth) * 0.25;
+                    liveMidSmooth += (targetMid - liveMidSmooth) * 0.25;
+                    liveHighSmooth += (targetHigh - liveHighSmooth) * 0.25;
+                    liveGainSmooth += (targetGain - liveGainSmooth) * 0.25;
+                    updatePhysicalMixerGuide({
+                        low: liveLowSmooth,
+                        mid: liveMidSmooth,
+                        high: liveHighSmooth,
+                        gain: liveGainSmooth
+                    });
+                } else if (Math.abs(liveLowSmooth) > 0.05 || Math.abs(liveMidSmooth) > 0.05 || Math.abs(liveHighSmooth) > 0.05) {
+                    liveLowSmooth = 0; liveMidSmooth = 0; liveHighSmooth = 0; liveGainSmooth = 0;
+                    updatePhysicalMixerGuide(null);
+                }
             }
 
             // Update GR Meter Bar
