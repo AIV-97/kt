@@ -570,6 +570,35 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun youtubePlayPause() {
+            runOnUiThread {
+                if (::youtubeWebView.isInitialized && isYoutubeLoaded) {
+                    val js = "(function(){var v=document.querySelector('video');if(v){if(v.paused){v.play();return 'PLAY';}else{v.pause();return 'PAUSE';}}return 'NONE';})();"
+                    youtubeWebView.evaluateJavascript(js) { res ->
+                        val state = res?.replace("\"", "") ?: "NONE"
+                        if (state == "PLAY" || state == "PAUSE") {
+                            val isPlaying = state == "PLAY"
+                            webView.evaluateJavascript("if(window.onYtControlState){window.onYtControlState($isPlaying);}", null)
+                        }
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun youtubeStop() {
+            runOnUiThread {
+                if (::youtubeWebView.isInitialized && isYoutubeLoaded) {
+                    youtubeWebView.evaluateJavascript(
+                        "(function(){var v=document.querySelector('video');if(v){v.pause();v.currentTime=0;}})();",
+                        null
+                    )
+                    webView.evaluateJavascript("if(window.onYtControlState){window.onYtControlState(false);}", null)
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun isNativeCxxLoaded(): Boolean {
             return dspService?.isNativeSoLoaded() == true
         }
