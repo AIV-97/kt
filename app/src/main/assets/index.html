@@ -466,14 +466,21 @@
                 border: none;
             }
             #rtaCanvas {
-                height: 175px;
+                height: 150px;
             }
             .floating-tab-bar {
+                width: calc(100% - 32px);
                 max-width: 520px;
-                left: 50%;
-                right: auto;
-                transform: translateX(-50%);
-                bottom: 8px;
+                left: 0;
+                right: 0;
+                margin-left: auto;
+                margin-right: auto;
+                transform: none;
+                bottom: 10px;
+            }
+            .fab-container {
+                bottom: 76px;
+                right: 20px;
             }
         }
     </style>
