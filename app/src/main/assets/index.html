@@ -1856,7 +1856,10 @@ function playAudio() {
     }
     state.isPlaying = true;
     const icon = document.getElementById('playPauseIcon'); if (icon) icon.className = 'fa-solid fa-pause text-xs';
-    fileAudioEl.play().then(() => startPlaybackProgressTimer()).catch(() => {
+    fileAudioEl.play().then(() => {
+        startPlaybackProgressTimer();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }).catch(() => {
         state.isPlaying = false;
         if (icon) icon.className = 'fa-solid fa-play text-xs ml-0.5';
     });
@@ -1929,8 +1932,8 @@ function attachFaderTouchHandlers(el, idx) {
 function computeUnityCompensatedMasterDb() {
     let pos = 0, peak = 0;
     for (let i = 0; i < 31; i++) if (state.gains[i] > 0) { pos += state.gains[i]; if (state.gains[i] > peak) peak = state.gains[i]; }
-    const fxLift = ((state.bassBoost / 100) * 1.6) + ((state.clarity / 100) * 1.2);
-    return Math.max(-12, Math.min(12, state.masterEqGain - Math.min(7.5, peak * 0.42 + (pos / 31) * 0.35 + fxLift)));
+    const fxLift = ((state.bassBoost / 100) * 0.6) + ((state.clarity / 100) * 0.4);
+    return Math.max(-12, Math.min(12, state.masterEqGain - Math.min(2.5, peak * 0.14 + (pos / 31) * 0.10 + fxLift)));
 }
 
 function applyCompensatedPreamp() {
