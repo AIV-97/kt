@@ -590,8 +590,8 @@ class FrasDspService : Service() {
                     }
                 }
                 val avgBoost = positiveSum / 31f
-                val fxHeadroom = ((bassBoostPercent / 100f) * 1.8f) + ((clarityPercent / 100f) * 1.4f)
-                val unityCompensationDb = -minOf(7.5f, (peakPositiveBand * 0.45f) + (avgBoost * 0.35f) + fxHeadroom)
+                val fxHeadroom = ((bassBoostPercent / 100f) * 0.6f) + ((clarityPercent / 100f) * 0.4f)
+                val unityCompensationDb = -minOf(1.5f, (peakPositiveBand * 0.12f) + (avgBoost * 0.08f) + fxHeadroom)
 
                 val preEq = DynamicsProcessing.Eq(true, dspEnabled, 31)
                 val warmthFactor = tubeWarmthPercent / 100f
@@ -636,9 +636,9 @@ class FrasDspService : Service() {
 
                 val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
                 val effectiveLimiterThreshold = when {
-                    compActive && limiterEnabled -> (compThresholdDb * 0.55f).coerceIn(-14.0f, -1.5f)
-                    compActive -> (compThresholdDb * 0.65f).coerceIn(-16.0f, -2.0f)
-                    limiterEnabled -> -0.8f
+                    compActive && limiterEnabled -> (compThresholdDb * 0.45f).coerceIn(-10.0f, -1.0f)
+                    compActive -> (compThresholdDb * 0.55f).coerceIn(-12.0f, -1.5f)
+                    limiterEnabled -> -0.5f
                     else -> 0.0f
                 }
                 val effectiveLimiterRatio = when {
@@ -665,7 +665,7 @@ class FrasDspService : Service() {
                 )
 
                 val effectivePreampDb = if (dspEnabled) {
-                    (masterEqDb + unityCompensationDb + (ampDriveDb * 0.55f)).coerceIn(-12f, 4f)
+                    (masterEqDb + unityCompensationDb + (ampDriveDb * 0.65f)).coerceIn(-12f, 6f)
                 } else {
                     0f
                 }
