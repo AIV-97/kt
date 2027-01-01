@@ -81,7 +81,6 @@ object HiResDacManager {
         var halDeviceName = "Internal SoC Hi-Fi DAC"
         var hasUsbOutput = false
         var hasBtOutput = false
-        var isLeAudio = false
         var bitPerfectReady = false
         var activeCodec = "PCM Lossless"
 
@@ -118,7 +117,7 @@ object HiResDacManager {
                 halDeviceName = btOut.productName?.toString()?.takeIf { it.isNotBlank() }
                     ?: "Bluetooth Wireless Audio"
 
-                isLeAudio = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                val isLeAudio = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     btOut.type == AudioDeviceInfo.TYPE_BLE_HEADSET
 
                 if (isLeAudio) {
@@ -245,11 +244,11 @@ object HiResDacManager {
 
     private fun resolveCodecTypeName(codecType: Int): String {
         return when (codecType) {
-            BluetoothCodecConfig.SOURCE_CODEC_TYPE_LDAC -> "LDAC 990kbps (Hi-Res)"
-            BluetoothCodecConfig.SOURCE_CODEC_TYPE_APTX_HD -> "aptX HD 24-Bit"
-            BluetoothCodecConfig.SOURCE_CODEC_TYPE_APTX -> "aptX"
-            BluetoothCodecConfig.SOURCE_CODEC_TYPE_AAC -> "AAC (Apple/Studio)"
-            BluetoothCodecConfig.SOURCE_CODEC_TYPE_SBC -> "SBC"
+            4 -> "LDAC 990kbps (Hi-Res)"
+            3 -> "aptX HD 24-Bit"
+            2 -> "aptX"
+            1 -> "AAC (Apple/Studio)"
+            0 -> "SBC"
             5 -> "aptX Adaptive / Lossless"
             6 -> "LHDC / LLAC Hi-Res"
             7 -> "LC3 (LE Audio)"
