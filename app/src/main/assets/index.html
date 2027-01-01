@@ -2903,7 +2903,7 @@ const vocalFxState = {
     rotary: 20,
     harmony: 30
 };
-
+let vfxAudioCtx = null;
 let vfxMicStream = null;
 let vfxMicSource = null;
 let vfxHpfNode = null;
@@ -3043,12 +3043,16 @@ async function toggleVocalFxEngine(enabled) {
     vocalFxState.enabled = !!enabled;
 
     if (!enabled) {
-        if (vfxMasterOutGain && audioCtx) {
-            vfxMasterOutGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+        if (vfxMasterOutGain && vfxAudioCtx) {
+            vfxMasterOutGain.gain.setTargetAtTime(0, vfxAudioCtx.currentTime, 0.02);
         }
         if (vfxMicStream) {
             vfxMicStream.getTracks().forEach(t => t.stop());
             vfxMicStream = null;
+        }
+        if (vfxAudioCtx && vfxAudioCtx.state !== 'closed') {
+            vfxAudioCtx.close().catch(() => {});
+            vfxAudioCtx = null;
         }
         if (wrapper) wrapper.classList.add('opacity-55', 'pointer-events-none');
         if (badge) {
@@ -3060,7 +3064,6 @@ async function toggleVocalFxEngine(enabled) {
         return;
     }
 
-    initAudioEngine();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         vocalFxState.enabled = false;
         if (toggle) toggle.checked = false;
@@ -3081,56 +3084,55 @@ async function toggleVocalFxEngine(enabled) {
             }
         });
 
-        // Pastikan WebAudio tetap di jalur output normal dan musik tidak di-ducking
-        if (audioCtx && audioCtx.state === 'suspended') {
-            await audioCtx.resume().catch(() => {});
-        }
-        if (masterOutputGain && audioCtx) {
-            masterOutputGain.gain.setTargetAtTime(state.masterVolume || 0.85, audioCtx.currentTime, 0.02);
+        // AudioContext terpisah khusus mikrofon agar musik (audioCtx / Android media stream) tidak tersentuh
+        const VfxAudioContextClass = window.AudioContext || window.webkitAudioContext;
+        vfxAudioCtx = new VfxAudioContextClass({ sampleRate: 48000 });
+        if (vfxAudioCtx.state === 'suspended') {
+            await vfxAudioCtx.resume().catch(() => {});
         }
 
-        vfxMicSource = audioCtx.createMediaStreamSource(vfxMicStream);
-        vfxHpfNode = audioCtx.createBiquadFilter();
+        vfxMicSource = vfxAudioCtx.createMediaStreamSource(vfxMicStream);
+        vfxHpfNode = vfxAudioCtx.createBiquadFilter();
         vfxHpfNode.type = 'highpass';
         vfxHpfNode.frequency.value = 85;
 
-        vfxPresenceFilter = audioCtx.createBiquadFilter();
+        vfxPresenceFilter = vfxAudioCtx.createBiquadFilter();
         vfxPresenceFilter.type = 'peaking';
         vfxPresenceFilter.frequency.value = 3200;
         vfxPresenceFilter.Q.value = 1.4;
 
-        vfxKrenyesFilter = audioCtx.createBiquadFilter();
+        vfxKrenyesFilter = vfxAudioCtx.createBiquadFilter();
         vfxKrenyesFilter.type = 'highshelf';
         vfxKrenyesFilter.frequency.value = 8200;
 
-        vfxHarmonicShaper = audioCtx.createWaveShaper();
+        vfxHarmonicShaper = vfxAudioCtx.createWaveShaper();
         vfxHarmonicShaper.oversample = '2x';
 
-        vfxRotaryDelay = audioCtx.createDelay(0.1);
+        vfxRotaryDelay = vfxAudioCtx.createDelay(0.1);
         vfxRotaryDelay.delayTime.value = 0.014;
-        vfxRotaryLfo = audioCtx.createOscillator();
+        vfxRotaryLfo = vfxAudioCtx.createOscillator();
         vfxRotaryLfo.type = 'sine';
         vfxRotaryLfo.frequency.value = 3.2;
-        vfxRotaryDepth = audioCtx.createGain();
+        vfxRotaryDepth = vfxAudioCtx.createGain();
         vfxRotaryLfo.connect(vfxRotaryDepth);
         vfxRotaryDepth.connect(vfxRotaryDelay.delayTime);
         vfxRotaryLfo.start();
 
-        vfxHarmonyDelayL = audioCtx.createDelay(0.1);
+        vfxHarmonyDelayL = vfxAudioCtx.createDelay(0.1);
         vfxHarmonyDelayL.delayTime.value = 0.018;
-        vfxHarmonyDelayR = audioCtx.createDelay(0.1);
+        vfxHarmonyDelayR = vfxAudioCtx.createDelay(0.1);
         vfxHarmonyDelayR.delayTime.value = 0.027;
-        vfxHarmonyGain = audioCtx.createGain();
+        vfxHarmonyGain = vfxAudioCtx.createGain();
 
-        vfxEchoDelay = audioCtx.createDelay(1.0);
-        vfxEchoFeedback = audioCtx.createGain();
-        vfxEchoDamp = audioCtx.createBiquadFilter();
+        vfxEchoDelay = vfxAudioCtx.createDelay(1.0);
+        vfxEchoFeedback = vfxAudioCtx.createGain();
+        vfxEchoDamp = vfxAudioCtx.createBiquadFilter();
         vfxEchoDamp.type = 'lowpass';
         vfxEchoDamp.frequency.value = 4200;
-        vfxEchoWetGain = audioCtx.createGain();
+        vfxEchoWetGain = vfxAudioCtx.createGain();
 
-        vfxDryThruGain = audioCtx.createGain();
-        vfxMasterOutGain = audioCtx.createGain();
+        vfxDryThruGain = vfxAudioCtx.createGain();
+        vfxMasterOutGain = vfxAudioCtx.createGain();
 
         vfxMicSource.connect(vfxHpfNode);
         vfxHpfNode.connect(vfxPresenceFilter);
@@ -3157,12 +3159,7 @@ async function toggleVocalFxEngine(enabled) {
         vfxRotaryDelay.connect(vfxDryThruGain);
         vfxDryThruGain.connect(vfxMasterOutGain);
 
-        vfxMasterOutGain.connect(limiterNode || audioCtx.destination);
-
-        // Jaga level musik utama tetap penuh (anti-ducking saat mic aktif)
-        if (masterOutputGain && audioCtx) {
-            masterOutputGain.gain.setTargetAtTime(state.masterVolume || 0.85, audioCtx.currentTime, 0.03);
-        }
+        vfxMasterOutGain.connect(vfxAudioCtx.destination);
 
         if (wrapper) wrapper.classList.remove('opacity-55', 'pointer-events-none');
         if (badge) {
@@ -3198,8 +3195,8 @@ function updateVocalFxParams() {
     setTxt('vfxRotaryVal', `${vocalFxState.rotary}%`);
     setTxt('vfxHarmonyVal', `${vocalFxState.harmony}%`);
 
-    if (!audioCtx || !vfxMasterOutGain) return;
-    const t = audioCtx.currentTime;
+    if (!vfxAudioCtx || !vfxMasterOutGain) return;
+    const t = vfxAudioCtx.currentTime;
 
     const effKrenyes = vocalFxState.krenyesOn ? vocalFxState.krenyes : 0;
     if (vfxPresenceFilter) vfxPresenceFilter.gain.setTargetAtTime((effKrenyes / 100) * 4.5, t, 0.02);

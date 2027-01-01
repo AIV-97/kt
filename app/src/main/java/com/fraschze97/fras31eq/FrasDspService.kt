@@ -133,12 +133,23 @@ class FrasDspService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        enforceMediaAudioMode()
         initNativeSoEngine()
         startForegroundNotification()
         registerAudioSessionObserver()
         registerAudioDeviceObserver()
         attachEffectsToSession(0)
         initGlobalVisualizer()
+    }
+
+    private fun enforceMediaAudioMode() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (am.mode != AudioManager.MODE_NORMAL) {
+                am.mode = AudioManager.MODE_NORMAL
+            }
+        } catch (_: Exception) {
+        }
     }
 
     private fun getOptimalHardwareSampleRate(): Int {
@@ -274,6 +285,7 @@ class FrasDspService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        enforceMediaAudioMode()
         when (intent?.action) {
             ACTION_TOGGLE_DSP -> {
                 dspEnabled = !dspEnabled
@@ -418,6 +430,7 @@ class FrasDspService : Service() {
             val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             playbackCallback = object : AudioManager.AudioPlaybackCallback() {
                 override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
+                    enforceMediaAudioMode()
                     val activeNow = !configs.isNullOrEmpty()
                     if (isExternalPlaybackActive != activeNow) {
                         isExternalPlaybackActive = activeNow
