@@ -139,6 +139,7 @@ class MainActivity : AppCompatActivity() {
 
         override fun onServiceDisconnected(name: ComponentName?) {
             dspService?.setRtaListener(null)
+            dspService?.setPlaybackStateListener(null)
             dspService = null
             isServiceBound = false
         }
@@ -179,14 +180,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         // Acquire Partial WakeLock agar pemutaran audio YouTube tidak berhenti saat layar mati
-        try {
-            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-            bgWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Fras31EQ::BackgroundAudioLock").apply {
-                setReferenceCounted(false)
-                acquire()
-            }
-        } catch (_: Exception) {
-        }
+        acquireBackgroundWakeLock()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -588,6 +582,48 @@ class MainActivity : AppCompatActivity() {
             startAndBindDspServiceSafely()
         } catch (e: Exception) {
             Toast.makeText(this, "Gagal memuat tampilan: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        acquireBackgroundWakeLock()
+        if (::webView.isInitialized) {
+            webView.onResume()
+        }
+        if (::youtubeWebView.isInitialized) {
+            youtubeWebView.onResume()
+        }
+        if (!isServiceBound) {
+            startAndBindDspServiceSafely()
+        } else {
+            dspService?.initGlobalVisualizer()
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // Jangan pause youtubeWebView agar audio tetap jalan di background
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript(
+                "if(typeof syncNativeAndroidDsp==='function'){syncNativeAndroidDsp();}",
+                null
+            )
+        }
+    }
+
+    private fun acquireBackgroundWakeLock() {
+        try {
+            if (bgWakeLock == null) {
+                val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                bgWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Fras31EQ::BackgroundAudioLock").apply {
+                    setReferenceCounted(false)
+                }
+            }
+            if (bgWakeLock?.isHeld == false) {
+                bgWakeLock?.acquire(4 * 60 * 60 * 1000L)
+            }
+        } catch (_: Exception) {
         }
     }
 
@@ -1008,6 +1044,7 @@ class MainActivity : AppCompatActivity() {
         HeadTrackingSpatialManager.stopTracking()
         if (isServiceBound) {
             dspService?.setRtaListener(null)
+            dspService?.setPlaybackStateListener(null)
             try {
                 unbindService(serviceConnection)
             } catch (_: Exception) {

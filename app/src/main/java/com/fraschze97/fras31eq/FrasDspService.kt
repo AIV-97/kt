@@ -285,7 +285,8 @@ class FrasDspService : Service() {
         playbackStateCallback = listener
         listener?.invoke(isExternalPlaybackActive)
     }
-    private fun initGlobalVisualizer() {
+
+    fun initGlobalVisualizer() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             return
         }
@@ -485,7 +486,8 @@ class FrasDspService : Service() {
                             val usage = cfg.audioAttributes.usage
                             if (usage == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION ||
                                 usage == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING ||
-                                usage == android.media.AudioAttributes.USAGE_CALL_ASSISTANT
+                                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                    usage == android.media.AudioAttributes.USAGE_CALL_ASSISTANT)
                             ) {
                                 hasVoiceUsage = true
                                 break
@@ -766,8 +768,12 @@ class FrasDspService : Service() {
                 }
 
                 // Terapkan gain per channel (0 = Left, 1 = Right) agar stereo L/R tetap terpisah penuh
-                dp.setInputGainByChannel(0, effectivePreampDb)
-                dp.setInputGainByChannel(1, effectivePreampDb)
+                try {
+                    dp.setInputGainByChannel(0, effectivePreampDb)
+                    dp.setInputGainByChannel(1, effectivePreampDb)
+                } catch (_: Throwable) {
+                    // Fallback jika API channel gain tidak tersedia pada SDK/OEM tertentu
+                }
                 dp.setPreEqByChannelIndex(0, preEq)
                 dp.setPreEqByChannelIndex(1, preEq)
                 dp.setLimiterByChannelIndex(0, limiter)
