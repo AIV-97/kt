@@ -1840,8 +1840,16 @@ let cachedRtaGradient = null, cachedRtaGradHeight = 0, cachedRtaThemeKey = '', l
 
 window.updateNativeRta = function(fftArray) {
     if (!Array.isArray(fftArray)) return;
-    for (let i = 0; i < Math.min(64, fftArray.length); i++) nativeFftBins[i] = fftArray[i];
-    lastNativeFftTime = performance.now();
+    let sum = 0;
+    const count = Math.min(64, fftArray.length);
+    for (let i = 0; i < count; i++) {
+        const v = Number(fftArray[i]) || 0;
+        nativeFftBins[i] = v;
+        sum += v;
+    }
+    if (sum > 0.15) {
+        lastNativeFftTime = performance.now();
+    }
 };
 
 window.onNativeEngineStatus = function(isLoaded) {
@@ -2478,7 +2486,13 @@ function setMixerChannelMode(mode) {
     }
     if (subtitle) subtitle.textContent = isVocal ? 'Ch. Vokal (Mic)' : 'Ch. Musik';
     if (vocalSelector) vocalSelector.classList.toggle('hidden', !isVocal);
+    liveLowSmooth = 0;
+    liveMidSmooth = 0;
+    liveHighSmooth = 0;
+    liveGainSmooth = 0;
+    lastMixerLiveUpdate = 0;
     updatePhysicalMixerGuide();
+    showToast(isVocal ? 'Mixer Fisik: Ch. Vokal (Mic)' : 'Mixer Fisik: Ch. Musik (Line)');
 }
 
 function setVocalStyle(style) {
@@ -2489,7 +2503,13 @@ function setVocalStyle(style) {
             ? 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-[#0A84FF] text-white whitespace-nowrap cursor-pointer'
             : 'vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-semibold text-white/65 whitespace-nowrap cursor-pointer';
     });
+    liveLowSmooth = 0;
+    liveMidSmooth = 0;
+    liveHighSmooth = 0;
+    liveGainSmooth = 0;
+    lastMixerLiveUpdate = 0;
     updatePhysicalMixerGuide();
+    showToast(`Gaya Mic: ${state.vocalStyle}`);
 }
 
 function toggleMicHpf() {
@@ -2502,6 +2522,7 @@ function toggleMicHpf() {
             : 'px-2.5 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-white/10 text-white/55 border border-white/15 whitespace-nowrap cursor-pointer';
     }
     updatePhysicalMixerGuide();
+    showToast(state.micHpfEnabled ? 'Mic HPF 80Hz: ON' : 'Mic HPF 80Hz: OFF');
 }
 
 function dbToClockLabel(db) {
@@ -2529,8 +2550,14 @@ function updatePhysicalMixerGuide(liveOffsets = null) {
     if (ref) ref.textContent = state.activePreset || 'Flat (Reference)';
 
     const badge = document.getElementById('mixerTrackingBadge');
+    const hasLiveOffsets = !!(liveOffsets && (
+        Math.abs(liveOffsets.low || 0) > 0.15 ||
+        Math.abs(liveOffsets.mid || 0) > 0.15 ||
+        Math.abs(liveOffsets.high || 0) > 0.15 ||
+        Math.abs(liveOffsets.gain || 0) > 0.15
+    ));
     if (badge) {
-        if (liveOffsets) {
+        if (hasLiveOffsets) {
             badge.textContent = 'LIVE TRACK';
             badge.className = 'text-[9px] font-mono-tech font-bold px-2.5 py-1 rounded-full bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0';
         } else {
@@ -2540,14 +2567,19 @@ function updatePhysicalMixerGuide(liveOffsets = null) {
     }
 
     const avg = (s, e) => { let t = 0; for (let i = s; i <= e; i++) t += state.gains[i]; return t / (e - s + 1); };
-    const musicLow = Math.max(-12, Math.min(12, avg(0, 8) + (liveOffsets ? liveOffsets.low : 0)));
-    const musicMid = Math.max(-12, Math.min(12, avg(11, 20) + (liveOffsets ? liveOffsets.mid : 0)));
-    const musicHigh = Math.max(-12, Math.min(12, avg(22, 30) + (liveOffsets ? liveOffsets.high : 0)));
+    const musicLow = Math.max(-12, Math.min(12, avg(0, 8) + (hasLiveOffsets ? liveOffsets.low : 0)));
+    const musicMid = Math.max(-12, Math.min(12, avg(11, 20) + (hasLiveOffsets ? liveOffsets.mid : 0)));
+    const musicHigh = Math.max(-12, Math.min(12, avg(22, 30) + (hasLiveOffsets ? liveOffsets.high : 0)));
+
+    const auxLabel = document.getElementById('mixerAuxLabel');
+    const gainLabel = document.getElementById('mixerGainLabel');
 
     if (state.mixerChannelMode === 'MUSIC') {
-        const g = Math.max(-6, Math.min(6, state.masterEqGain * 0.5 + (liveOffsets ? liveOffsets.gain : 0)));
+        if (gainLabel) gainLabel.textContent = 'GAIN';
+        if (auxLabel) auxLabel.textContent = 'AUX';
+        const g = Math.max(-12, Math.min(12, state.masterEqGain * 0.5 + (hasLiveOffsets ? liveOffsets.gain : 0)));
         const auxPct = Math.round(Math.max(10, Math.min(90, 35 + (state.bassBoost * 0.25))));
-        const repPct = Math.round(Math.max(5, Math.min(80, 25)));
+        const repPct = Math.round(Math.max(5, Math.min(80, 25 + (state.clarity * 0.15))));
         const fxPct = Math.round(Math.max(10, Math.min(95, 45 + (state.stereoWidth - 100) * 0.35)));
         rotateKnob('knobGainDial', 'mixerGainVal', 'mixerGainClock', (g + 12) / 24, `${g >= 0 ? '+' : ''}${g.toFixed(1)} dB`, dbToClockLabel(g));
         rotateKnob('knobHighDial', 'mixerHighVal', 'mixerHighClock', (musicHigh + 12) / 24, `${musicHigh >= 0 ? '+' : ''}${musicHigh.toFixed(1)} dB`, dbToClockLabel(musicHigh));
@@ -2559,18 +2591,20 @@ function updatePhysicalMixerGuide(liveOffsets = null) {
         rotateKnob('knobVolDial', 'mixerVolVal', 'mixerVolClock', 0.5, '0.0 dB', 'Fader 75%');
     } else {
         // Mode Ch. Vokal (Mic) — Anti-Clash otomatis terhadap frekuensi Ch. Musik
+        if (gainLabel) gainLabel.textContent = 'MIC GAIN';
+        if (auxLabel) auxLabel.textContent = 'SEND';
         const stylePreset = { POP: [2.0, 2.5, 3.0], DANGDUT: [3.5, 3.0, 4.0], ROCK: [4.5, 4.0, 2.5] }[state.vocalStyle] || [2.0, 2.5, 3.0];
-        const lowCut = (state.micHpfEnabled ? -4.5 : -2.0) - Math.max(0, musicLow * 0.45);
-        const midComp = (stylePreset[1] - (musicMid * 0.55));
-        const highComp = (stylePreset[2] - (musicHigh * 0.35));
+        const lowCut = Math.max(-12, Math.min(12, (state.micHpfEnabled ? -4.5 : -2.0) - Math.max(0, musicLow * 0.45)));
+        const midComp = Math.max(-12, Math.min(12, stylePreset[1] - (musicMid * 0.55)));
+        const highComp = Math.max(-12, Math.min(12, stylePreset[2] - (musicHigh * 0.35)));
         const vGain = stylePreset[0];
-        const vAux = state.vocalStyle === 'DANGDUT' ? 58 : 42;
-        const vRep = state.vocalStyle === 'DANGDUT' ? 48 : 30;
+        const vAux = state.vocalStyle === 'DANGDUT' ? 58 : (state.vocalStyle === 'ROCK' ? 32 : 42);
+        const vRep = state.vocalStyle === 'DANGDUT' ? 48 : (state.vocalStyle === 'ROCK' ? 20 : 30);
         const vFx = state.vocalStyle === 'ROCK' ? 35 : 55;
         rotateKnob('knobGainDial', 'mixerGainVal', 'mixerGainClock', (vGain + 12) / 24, `+${vGain.toFixed(1)} dB`, dbToClockLabel(vGain));
         rotateKnob('knobHighDial', 'mixerHighVal', 'mixerHighClock', (highComp + 12) / 24, `${highComp >= 0 ? '+' : ''}${highComp.toFixed(1)} dB`, dbToClockLabel(highComp));
         rotateKnob('knobMidDial', 'mixerMidVal', 'mixerMidClock', (midComp + 12) / 24, `${midComp >= 0 ? '+' : ''}${midComp.toFixed(1)} dB`, dbToClockLabel(midComp));
-        rotateKnob('knobLowDial', 'mixerLowVal', 'mixerLowClock', (lowCut + 12) / 24, `${lowCut.toFixed(1)} dB`, dbToClockLabel(lowCut));
+        rotateKnob('knobLowDial', 'mixerLowVal', 'mixerLowClock', (lowCut + 12) / 24, `${lowCut >= 0 ? '+' : ''}${lowCut.toFixed(1)} dB`, dbToClockLabel(lowCut));
         rotateKnob('knobAuxDial', 'mixerAuxVal', 'mixerAuxClock', vAux / 100, `${vAux}%`, dbToClockLabel((vAux / 100) * 24 - 12));
         rotateKnob('knobRepeatDial', 'mixerRepeatVal', 'mixerRepeatClock', vRep / 100, `${vRep}%`, dbToClockLabel((vRep / 100) * 24 - 12));
         rotateKnob('knobFxDial', 'mixerFxVal', 'mixerFxClock', vFx / 100, `${vFx}%`, dbToClockLabel((vFx / 100) * 24 - 12));
@@ -2598,11 +2632,15 @@ function setupRtaCanvas() {
 
     const draw = () => {
         const now = performance.now();
-        const hasNativeFft = (now - lastNativeFftTime) < 1200;
+        const hasNativeFft = (now - lastNativeFftTime) < 1600;
         let hasWebFft = false;
-        if (analyserNode && state.isPlaying) {
+        let webEnergySum = 0;
+        if (analyserNode && (state.isPlaying || (audioCtx && audioCtx.state === 'running'))) {
             analyserNode.getByteFrequencyData(webFftArray);
-            hasWebFft = true;
+            for (let i = 0; i < 64; i++) {
+                webEnergySum += webFftArray[logBinIndices[i]];
+            }
+            hasWebFft = webEnergySum > 90;
         }
 
         // Hitung & update GR Meter Bar di luar cek ukuran canvas agar tetap aktif di tab Amp & Comp
@@ -2655,39 +2693,42 @@ function setupRtaCanvas() {
 
             const barW = Math.max(1.5, (w - 63 * 2) / 64);
             ctx.fillStyle = cachedRtaGradient;
-            let lowSum = 0, midSum = 0, highSum = 0;
+            let lowSum = 0, midSum = 0, highSum = 0, rawLow = 0, rawMid = 0, rawHigh = 0;
             for (let i = 0; i < 64; i++) {
                 let target = 0.02;
+                let rawBin = 0;
                 if (hasNativeFft && nativeFftBins[i] > 0.001) {
-                    target = Math.max(0.02, Math.min(1, nativeFftBins[i]));
+                    rawBin = Math.max(0, Math.min(1, nativeFftBins[i]));
+                    target = Math.max(0.02, rawBin);
                 } else if (hasWebFft) {
-                    target = Math.max(0.02, webFftArray[logBinIndices[i]] / 255);
+                    rawBin = webFftArray[logBinIndices[i]] / 255;
+                    target = Math.max(0.02, rawBin);
                 }
                 const val = smoothedRtaBins[i] + (target - smoothedRtaBins[i]) * 0.24;
                 smoothedRtaBins[i] = val;
-                if (i < 16) lowSum += val;
-                else if (i < 42) midSum += val;
-                else highSum += val;
+                if (i < 16) { lowSum += val; rawLow += rawBin; }
+                else if (i < 42) { midSum += val; rawMid += rawBin; }
+                else { highSum += val; rawHigh += rawBin; }
                 const bh = val * (h - 14);
                 ctx.fillRect(i * (barW + 2), h - bh - 4, barW, bh);
             }
 
-            // Update Physical Mixer Knobs dynamically from live audio FFT (throttled ~12fps)
-            if (now - lastMixerLiveUpdate > 85) {
+            // Update Physical Mixer Knobs dynamically from live audio FFT (throttled ~15fps)
+            if (now - lastMixerLiveUpdate > 65) {
                 lastMixerLiveUpdate = now;
                 const isLiveAudio = hasNativeFft || hasWebFft;
                 if (isLiveAudio) {
-                    const lowAvg = lowSum / 16;
-                    const midAvg = midSum / 26;
-                    const highAvg = highSum / 22;
-                    const targetLow = (lowAvg - 0.18) * 9.0;
-                    const targetMid = (midAvg - 0.14) * 7.5;
-                    const targetHigh = (highAvg - 0.10) * 8.0;
-                    const targetGain = ((lowAvg + midAvg + highAvg) / 3 - 0.14) * 6.0;
-                    liveLowSmooth += (targetLow - liveLowSmooth) * 0.25;
-                    liveMidSmooth += (targetMid - liveMidSmooth) * 0.25;
-                    liveHighSmooth += (targetHigh - liveHighSmooth) * 0.25;
-                    liveGainSmooth += (targetGain - liveGainSmooth) * 0.25;
+                    const lowAvg = rawLow / 16;
+                    const midAvg = rawMid / 26;
+                    const highAvg = rawHigh / 22;
+                    const targetLow = (lowAvg - 0.14) * 14.0;
+                    const targetMid = (midAvg - 0.10) * 12.0;
+                    const targetHigh = (highAvg - 0.07) * 13.0;
+                    const targetGain = ((lowAvg + midAvg + highAvg) / 3 - 0.10) * 10.0;
+                    liveLowSmooth += (targetLow - liveLowSmooth) * 0.36;
+                    liveMidSmooth += (targetMid - liveMidSmooth) * 0.36;
+                    liveHighSmooth += (targetHigh - liveHighSmooth) * 0.36;
+                    liveGainSmooth += (targetGain - liveGainSmooth) * 0.36;
                     updatePhysicalMixerGuide({
                         low: liveLowSmooth,
                         mid: liveMidSmooth,
@@ -3032,9 +3073,21 @@ async function toggleVocalFxEngine(enabled) {
             audio: {
                 echoCancellation: false,
                 noiseSuppression: false,
-                autoGainControl: false
+                autoGainControl: false,
+                googEchoCancellation: false,
+                googAutoGainControl: false,
+                googNoiseSuppression: false,
+                googHighpassFilter: false
             }
         });
+
+        // Pastikan WebAudio tetap di jalur output normal dan musik tidak di-ducking
+        if (audioCtx && audioCtx.state === 'suspended') {
+            await audioCtx.resume().catch(() => {});
+        }
+        if (masterOutputGain && audioCtx) {
+            masterOutputGain.gain.setTargetAtTime(state.masterVolume || 0.85, audioCtx.currentTime, 0.02);
+        }
 
         vfxMicSource = audioCtx.createMediaStreamSource(vfxMicStream);
         vfxHpfNode = audioCtx.createBiquadFilter();
@@ -3105,6 +3158,11 @@ async function toggleVocalFxEngine(enabled) {
         vfxDryThruGain.connect(vfxMasterOutGain);
 
         vfxMasterOutGain.connect(limiterNode || audioCtx.destination);
+
+        // Jaga level musik utama tetap penuh (anti-ducking saat mic aktif)
+        if (masterOutputGain && audioCtx) {
+            masterOutputGain.gain.setTargetAtTime(state.masterVolume || 0.85, audioCtx.currentTime, 0.03);
+        }
 
         if (wrapper) wrapper.classList.remove('opacity-55', 'pointer-events-none');
         if (badge) {
