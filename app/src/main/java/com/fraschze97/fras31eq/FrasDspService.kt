@@ -116,6 +116,8 @@ class FrasDspService : Service() {
     private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
     private var audioDeviceCallback: AudioDeviceCallback? = null
     private var isYoutubePlayingNotif: Boolean = false
+    private var lastAudioMode: Int = AudioManager.MODE_NORMAL
+    private var wasScoOrHfpActive: Boolean = false
 
     private val sessionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -133,7 +135,7 @@ class FrasDspService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        enforceMediaAudioMode()
+        enforceMediaAudioMode(forceReset = true)
         initNativeSoEngine()
         startForegroundNotification()
         registerAudioSessionObserver()
@@ -142,11 +144,57 @@ class FrasDspService : Service() {
         initGlobalVisualizer()
     }
 
-    private fun enforceMediaAudioMode() {
+    /**
+     * Memaksa jalur audio kembali ke MODE_NORMAL (media) dan mematikan Bluetooth SCO/HFP
+     * agar tidak jatuh ke profil Hands-Free (8kHz/16kHz narrowband seperti suara telepon).
+     */
+    private fun enforceMediaAudioMode(forceReset: Boolean = false) {
         try {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            if (am.mode != AudioManager.MODE_NORMAL) {
-                am.mode = AudioManager.MODE_NORMAL
+            val currentMode = am.mode
+            val isCallOrCommMode = currentMode == AudioManager.MODE_IN_CALL ||
+                currentMode == AudioManager.MODE_IN_COMMUNICATION ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && currentMode == AudioManager.MODE_CALL_SCREENING)
+
+            val scoActive = try {
+                @Suppress("DEPRECATION")
+                am.isBluetoothScoOn || am.isBluetoothScoAvailableOffCall
+            } catch (_: Exception) {
+                false
+            }
+
+            if (am.isSpeakerphoneOn && isCallOrCommMode) {
+                @Suppress("DEPRECATION")
+                am.isSpeakerphoneOn = false
+            }
+
+            if (forceReset || isCallOrCommMode || currentMode != AudioManager.MODE_NORMAL) {
+                try {
+                    am.mode = AudioManager.MODE_NORMAL
+                } catch (_: Exception) {
+                }
+            }
+
+            if (scoActive || forceReset) {
+                try {
+                    @Suppress("DEPRECATION")
+                    am.stopBluetoothSco()
+                    @Suppress("DEPRECATION")
+                    am.isBluetoothScoOn = false
+                } catch (_: Exception) {
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    try {
+                        am.clearCommunicationDevice()
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+
+            if (lastAudioMode != am.mode || wasScoOrHfpActive != scoActive) {
+                lastAudioMode = am.mode
+                wasScoOrHfpActive = scoActive
+                detectAndUpdateActiveDevice(am)
             }
         } catch (_: Exception) {
         }
@@ -237,8 +285,7 @@ class FrasDspService : Service() {
         playbackStateCallback = listener
         listener?.invoke(isExternalPlaybackActive)
     }
-
-    fun initGlobalVisualizer() {
+    private fun initGlobalVisualizer() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             return
         }
@@ -252,7 +299,8 @@ class FrasDspService : Service() {
             val captureRange = Visualizer.getCaptureSizeRange()
             vis.captureSize = captureRange[1].coerceAtMost(1024)
             vis.scalingMode = Visualizer.SCALING_MODE_NORMALIZED
-            vis.measurementMode = Visualizer.MEASUREMENT_MODE_NONE
+            // Gunakan PEAK agar tidak memicu measurement voice/AEC pada sebagian driver HAL
+            vis.measurementMode = Visualizer.MEASUREMENT_MODE_PEAK_RMS
             vis.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
                 override fun onWaveFormDataCapture(visualizer: Visualizer?, waveform: ByteArray?, samplingRate: Int) {}
 
@@ -277,7 +325,7 @@ class FrasDspService : Service() {
                     sb.append(']')
                     cb(sb.toString())
                 }
-            }, Visualizer.getMaxCaptureRate(), false, true)
+            }, (Visualizer.getMaxCaptureRate() * 3) / 4, false, true)
             vis.enabled = true
             audioVisualizer = vis
         } catch (_: Exception) {
@@ -285,7 +333,7 @@ class FrasDspService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        enforceMediaAudioMode()
+        enforceMediaAudioMode(forceReset = true)
         when (intent?.action) {
             ACTION_TOGGLE_DSP -> {
                 dspEnabled = !dspEnabled
@@ -430,7 +478,21 @@ class FrasDspService : Service() {
             val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             playbackCallback = object : AudioManager.AudioPlaybackCallback() {
                 override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
-                    enforceMediaAudioMode()
+                    // Deteksi jika ada stream audio yang memakai USAGE_VOICE_COMMUNICATION / CALL
+                    var hasVoiceUsage = false
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && configs != null) {
+                        for (cfg in configs) {
+                            val usage = cfg.audioAttributes.usage
+                            if (usage == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION ||
+                                usage == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING ||
+                                usage == android.media.AudioAttributes.USAGE_CALL_ASSISTANT
+                            ) {
+                                hasVoiceUsage = true
+                                break
+                            }
+                        }
+                    }
+                    enforceMediaAudioMode(forceReset = hasVoiceUsage)
                     val activeNow = !configs.isNullOrEmpty()
                     if (isExternalPlaybackActive != activeNow) {
                         isExternalPlaybackActive = activeNow
@@ -453,10 +515,12 @@ class FrasDspService : Service() {
             val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             audioDeviceCallback = object : AudioDeviceCallback() {
                 override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+                    enforceMediaAudioMode(forceReset = true)
                     detectAndUpdateActiveDevice(audioManager)
                 }
 
                 override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+                    enforceMediaAudioMode(forceReset = true)
                     detectAndUpdateActiveDevice(audioManager)
                 }
             }
@@ -468,11 +532,22 @@ class FrasDspService : Service() {
     private fun detectAndUpdateActiveDevice(audioManager: AudioManager) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
         val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        val hasScoHeadset = outputs.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+        val hasBleHeadset = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            outputs.any {
+                it.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                    it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER ||
+                    it.type == AudioDeviceInfo.TYPE_BLE_BROADCAST
+            }
         activeDeviceProfile = when {
             outputs.any { it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_DEVICE } -> "USB_DAC"
-            outputs.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET } -> "BLUETOOTH"
+            outputs.any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP } || hasBleHeadset -> "BLUETOOTH_A2DP"
+            hasScoHeadset -> "BT_SCO_BLOCKED"
             outputs.any { it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES } -> "WIRED"
             else -> "SPEAKER"
+        }
+        if (hasScoHeadset) {
+            enforceMediaAudioMode(forceReset = true)
         }
         try {
             HiResDacManager.inspectConnectedDac(this)
@@ -547,13 +622,18 @@ class FrasDspService : Service() {
     }
 
     private fun attachEffectsToSession(sessionId: Int) {
+        // Hindari menempelkan effect ke session 0 bila session media spesifik sudah aktif di beberapa OEM
+        if (sessionId < 0) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && sessionId != 0 && sessionEffectsMap.containsKey(0)) {
             return
         }
         if (sessionEffectsMap.containsKey(sessionId)) return
 
+        // Pada beberapa firmware Bluetooth A2DP/LE Audio, DynamicsProcessing di session 0 bisa di-detach saat switch codec;
+        // fallback otomatis ke Equalizer + BassBoost + PresetReverb tetap menjaga EQ & bass aktif.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
+                // Gunakan VARIANT_FAVOR_FREQUENCY_RESOLUTION + MBC/Limiter aman agar tidak memicu bandpass/telephone filtering
                 val config = DynamicsProcessing.Config.Builder(
                     DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
                     2,
@@ -566,7 +646,7 @@ class FrasDspService : Service() {
                     true
                 ).build()
 
-                val dp = DynamicsProcessing(0, sessionId, config)
+                val dp = DynamicsProcessing(Int.MAX_VALUE, sessionId, config)
                 val effects = SessionEffects(dynamicsProcessing = dp)
                 sessionEffectsMap[sessionId] = effects
                 applyParametersToSession(effects)
@@ -576,9 +656,9 @@ class FrasDspService : Service() {
         }
 
         try {
-            val eq = Equalizer(0, sessionId)
-            val bass = BassBoost(0, sessionId)
-            val reverb = PresetReverb(0, sessionId)
+            val eq = Equalizer(Int.MAX_VALUE, sessionId)
+            val bass = BassBoost(Int.MAX_VALUE, sessionId)
+            val reverb = PresetReverb(Int.MAX_VALUE, sessionId)
             val effects = SessionEffects(
                 legacyEqualizer = eq,
                 legacyBassBoost = bass,
@@ -594,6 +674,7 @@ class FrasDspService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && effects.dynamicsProcessing != null) {
             val dp = effects.dynamicsProcessing
             try {
+                // Pertahankan headroom 31-band tanpa menekan volume master secara berlebihan
                 var peakPositiveBand = 0f
                 var positiveSum = 0f
                 for (g in bandGains) {
@@ -603,29 +684,30 @@ class FrasDspService : Service() {
                     }
                 }
                 val avgBoost = positiveSum / 31f
-                val fxHeadroom = ((bassBoostPercent / 100f) * 0.6f) + ((clarityPercent / 100f) * 0.4f)
-                val unityCompensationDb = -minOf(1.5f, (peakPositiveBand * 0.12f) + (avgBoost * 0.08f) + fxHeadroom)
+                val fxHeadroom = ((bassBoostPercent / 100f) * 0.25f) + ((clarityPercent / 100f) * 0.15f)
+                val unityCompensationDb = -minOf(0.8f, (peakPositiveBand * 0.04f) + (avgBoost * 0.03f) + fxHeadroom)
 
                 val preEq = DynamicsProcessing.Eq(true, dspEnabled, 31)
                 val warmthFactor = tubeWarmthPercent / 100f
-                val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 2.2f else 0f
-                val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 4.0f else 0f
-                val fmBassDb = if (dspEnabled && loudnessEnabled) 2.6f else 0f
-                val fmAirDb = if (dspEnabled && loudnessEnabled) 1.5f else 0f
-                val spatialPresence = if (dspEnabled) ((stereoWidthPercent - 100) / 50f) * 1.8f else 0f
+                // Kurangi kontur tengah crossfeed agar separasi L/R tidak runtuh menjadi mono
+                val cfContourDb = if (dspEnabled && crossfeedEnabled) crossfeedStrength * 0.4f else 0f
+                val dseeAirDb = if (dspEnabled && dseeEnabled) dseeStrength * 3.2f else 0f
+                val fmBassDb = if (dspEnabled && loudnessEnabled) 2.2f else 0f
+                val fmAirDb = if (dspEnabled && loudnessEnabled) 1.4f else 0f
+                val spatialPresence = if (dspEnabled) ((stereoWidthPercent - 100) / 50f) * 1.6f else 0f
 
                 for (i in 0 until 31) {
                     val freq = ISO_FREQUENCIES[i]
                     val subPunch = when {
                         freq in 31.5f..63f -> (bassBoostPercent / 100f) * 5.0f
                         freq == 80f -> (bassBoostPercent / 100f) * 2.8f
-                        freq in 200f..315f -> -(bassBoostPercent / 100f) * 1.2f
+                        freq in 200f..315f -> -(bassBoostPercent / 100f) * 1.0f
                         else -> 0f
                     }
                     val tubeTone = when {
                         freq in 63f..160f -> warmthFactor * 2.4f
-                        freq in 250f..400f -> -warmthFactor * 0.9f
-                        freq in 2500f..4000f -> -warmthFactor * 0.7f
+                        freq in 250f..400f -> -warmthFactor * 0.6f
+                        freq in 2500f..4000f -> -warmthFactor * 0.4f
                         freq in 10000f..16000f -> warmthFactor * 2.2f
                         else -> 0f
                     }
@@ -637,7 +719,7 @@ class FrasDspService : Service() {
                     val suiteTone = when {
                         freq <= 80f -> fmBassDb
                         freq in 315f..1250f -> cfContourDb
-                        freq in 4000f..6300f -> -cfContourDb * 0.3f
+                        freq in 4000f..6300f -> -cfContourDb * 0.2f
                         freq in 8000f..10000f -> dseeAirDb * 0.6f + spatialPresence * 0.6f
                         freq >= 12500f -> dseeAirDb + fmAirDb + spatialPresence * 0.8f
                         else -> 0f
@@ -649,43 +731,47 @@ class FrasDspService : Service() {
 
                 val compActive = dspEnabled && compRatio > 1.05f && compThresholdDb < -1.0f
                 val effectiveLimiterThreshold = when {
-                    compActive && limiterEnabled -> (compThresholdDb * 0.45f).coerceIn(-10.0f, -1.0f)
-                    compActive -> (compThresholdDb * 0.55f).coerceIn(-12.0f, -1.5f)
-                    limiterEnabled -> -0.5f
+                    compActive && limiterEnabled -> (compThresholdDb * 0.25f).coerceIn(-4.0f, -0.5f)
+                    compActive -> (compThresholdDb * 0.35f).coerceIn(-6.0f, -1.0f)
+                    limiterEnabled -> -0.3f
                     else -> 0.0f
                 }
                 val effectiveLimiterRatio = when {
-                    limiterEnabled && compActive -> (3.0f + compRatio * 1.4f).coerceIn(3.5f, 10.0f)
-                    compActive -> compRatio.coerceIn(1.8f, 5.0f)
-                    limiterEnabled -> 10.0f
+                    limiterEnabled && compActive -> (2.0f + compRatio * 0.7f).coerceIn(2.5f, 6.0f)
+                    compActive -> compRatio.coerceIn(1.5f, 3.5f)
+                    limiterEnabled -> 6.0f
                     else -> 1.0f
                 }
                 val effectivePostGain = if (compActive) {
-                    (compMakeupDb * 0.95f).coerceIn(0f, 4.0f)
+                    (compMakeupDb * 1.1f).coerceIn(0f, 5.5f)
                 } else {
-                    0.0f
+                    1.0f
                 }
 
                 val limiter = DynamicsProcessing.Limiter(
                     true,
                     limiterEnabled || compActive,
                     0,
-                    2.5f,
-                    110.0f,
+                    2.0f,
+                    90.0f,
                     effectiveLimiterRatio,
                     effectiveLimiterThreshold,
                     effectivePostGain
                 )
 
                 val effectivePreampDb = if (dspEnabled) {
-                    (masterEqDb + unityCompensationDb + (ampDriveDb * 0.65f)).coerceIn(-12f, 6f)
+                    (masterEqDb + unityCompensationDb + (ampDriveDb * 0.85f) + 1.5f).coerceIn(-6f, 9f)
                 } else {
                     0f
                 }
 
-                dp.setInputGainAllChannelsTo(effectivePreampDb)
-                dp.setPreEqAllChannelsTo(preEq)
-                dp.setLimiterAllChannelsTo(limiter)
+                // Terapkan gain per channel (0 = Left, 1 = Right) agar stereo L/R tetap terpisah penuh
+                dp.setInputGainByChannel(0, effectivePreampDb)
+                dp.setInputGainByChannel(1, effectivePreampDb)
+                dp.setPreEqByChannelIndex(0, preEq)
+                dp.setPreEqByChannelIndex(1, preEq)
+                dp.setLimiterByChannelIndex(0, limiter)
+                dp.setLimiterByChannelIndex(1, limiter)
                 dp.enabled = true
                 return
             } catch (_: Exception) {
