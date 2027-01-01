@@ -485,9 +485,7 @@ class FrasDspService : Service() {
                         for (cfg in configs) {
                             val usage = cfg.audioAttributes.usage
                             if (usage == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION ||
-                                usage == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING ||
-                                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                    usage == android.media.AudioAttributes.USAGE_CALL_ASSISTANT)
+                                usage == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING
                             ) {
                                 hasVoiceUsage = true
                                 break
@@ -768,11 +766,11 @@ class FrasDspService : Service() {
                 }
 
                 // Terapkan gain per channel (0 = Left, 1 = Right) agar stereo L/R tetap terpisah penuh
+                // Terapkan gain per channel (0 = Left, 1 = Right) via InputGain bila tersedia di SDK/OEM
                 try {
-                    dp.setInputGainByChannel(0, effectivePreampDb)
-                    dp.setInputGainByChannel(1, effectivePreampDb)
+                    dp.setInputGainAllChannelsTo(effectivePreampDb)
                 } catch (_: Throwable) {
-                    // Fallback jika API channel gain tidak tersedia pada SDK/OEM tertentu
+                    // Fallback jika API input gain tidak tersedia pada SDK/OEM tertentu
                 }
                 dp.setPreEqByChannelIndex(0, preEq)
                 dp.setPreEqByChannelIndex(1, preEq)
