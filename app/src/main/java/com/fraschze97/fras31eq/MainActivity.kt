@@ -311,6 +311,20 @@ class MainActivity : AppCompatActivity() {
                     0,
                     1f
                 )
+                addJavascriptInterface(object {
+                    @JavascriptInterface
+                    fun onYtPlaybackState(isPlaying: Boolean) {
+                        runOnUiThread {
+                            dspService?.updateYoutubePlayingState(isPlaying)
+                            if (::webView.isInitialized) {
+                                webView.evaluateJavascript(
+                                    "if(window.onYtControlState){window.onYtControlState($isPlaying);}",
+                                    null
+                                )
+                            }
+                        }
+                    }
+                }, "AndroidYT")
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.mediaPlaybackRequiresUserGesture = false
@@ -355,6 +369,20 @@ class MainActivity : AppCompatActivity() {
                                     var adOverlay = document.querySelector('.ad-showing video');
                                     if(adOverlay && isFinite(adOverlay.duration) && adOverlay.duration > 0){
                                         adOverlay.currentTime = adOverlay.duration;
+                                    }
+                                    var v = document.querySelector('video');
+                                    if(v && !v.__frasStateHooked){
+                                        v.__frasStateHooked = true;
+                                        var report = function(){
+                                            if(window.AndroidYT && window.AndroidYT.onYtPlaybackState){
+                                                window.AndroidYT.onYtPlaybackState(!v.paused && !v.ended);
+                                            }
+                                        };
+                                        v.addEventListener('play', report);
+                                        v.addEventListener('playing', report);
+                                        v.addEventListener('pause', report);
+                                        v.addEventListener('ended', report);
+                                        report();
                                     }
                                 }, 400);
                             })();

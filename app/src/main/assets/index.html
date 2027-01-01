@@ -373,7 +373,7 @@
         .eq-track-wrapper {
             position: relative;
             width: 34px;
-            height: 170px;
+            height: 120px;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -673,8 +673,8 @@
             </div>
 
             <!-- 31-Band ISO Graphic EQ Card -->
-            <div class="liquid-glass rounded-[28px] p-3.5 relative overflow-hidden">
-                <div class="flex items-center justify-between px-1 mb-2.5">
+            <div class="liquid-glass rounded-[28px] p-3 relative overflow-hidden">
+                <div class="flex items-center justify-between px-1 mb-1.5">
                     <div class="flex items-center gap-2">
                         <i class="fa-solid fa-sliders text-[#5AC8FA] text-xs"></i>
                         <h2 class="text-[13px] font-bold text-white">31-Band ISO Graphic EQ</h2>
@@ -684,150 +684,195 @@
 
                 <div class="flex items-center gap-1.5">
                     <!-- Left Scroll Arrow -->
-                    <button type="button" id="eqSideArrowLeft" aria-label="Geser EQ Kiri" class="w-7 h-28 rounded-full glass-pill spring-tap flex items-center justify-center text-white/85 shrink-0 cursor-pointer">
+                    <button type="button" id="eqSideArrowLeft" aria-label="Geser EQ Kiri" class="w-7 h-20 rounded-full glass-pill spring-tap flex items-center justify-center text-white/85 shrink-0 cursor-pointer">
                         <i class="fa-solid fa-chevron-left text-[10px]"></i>
                     </button>
 
                     <!-- Master Preamp Fader -->
-                    <div class="flex flex-col items-center justify-between py-1 pr-2 mr-1 border-r border-white/12 shrink-0 select-none">
+                    <div class="flex flex-col items-center justify-between py-0.5 pr-2 mr-1 border-r border-white/12 shrink-0 select-none">
                         <span id="masterEqVal" class="text-[9px] font-mono-tech font-bold text-[#FFD60A]">0dB</span>
-                        <button type="button" onclick="stepMasterEq(1)" aria-label="Naikkan Master EQ" class="w-6 h-5 rounded-full glass-pill spring-tap flex items-center justify-center text-white mt-0.5">
-                            <i class="fa-solid fa-plus text-[8px]"></i>
+                        <button type="button" onclick="stepMasterEq(1)" aria-label="Naikkan Master EQ" class="w-6 h-4 rounded-full glass-pill spring-tap flex items-center justify-center text-white mt-0.5">
+                            <i class="fa-solid fa-plus text-[7px]"></i>
                         </button>
-                        <div class="eq-track-wrapper my-0.5" id="masterEqTrack" style="height: 120px; width: 28px;" title="Master Preamp (Tap 2x = 0dB)">
+                        <div class="eq-track-wrapper my-0.5" id="masterEqTrack" style="height: 82px; width: 28px;" title="Master Preamp (Tap 2x = 0dB)">
                             <div class="eq-track-rail">
                                 <div id="masterEqFill" class="eq-track-fill" style="top: 50%; height: 0%; background: linear-gradient(180deg, #FFD60A, #FF9F0A);"></div>
                             </div>
                             <div class="eq-zero-tick"></div>
                             <div id="masterEqThumb" class="eq-thumb-cap" style="top: 50%; width: 22px; height: 13px;"></div>
                         </div>
-                        <button type="button" onclick="stepMasterEq(-1)" aria-label="Turunkan Master EQ" class="w-6 h-5 rounded-full glass-pill spring-tap flex items-center justify-center text-white mb-0.5">
-                            <i class="fa-solid fa-minus text-[8px]"></i>
+                        <button type="button" onclick="stepMasterEq(-1)" aria-label="Turunkan Master EQ" class="w-6 h-4 rounded-full glass-pill spring-tap flex items-center justify-center text-white mb-0.5">
+                            <i class="fa-solid fa-minus text-[7px]"></i>
                         </button>
                         <span class="text-[8px] font-mono-tech font-bold text-[#FFD60A]">PRE</span>
                     </div>
 
                     <!-- dB Scale + 31-Band Faders -->
                     <div class="flex-1 min-w-0 flex items-stretch relative">
-                        <div class="flex flex-col justify-between py-5 pr-1.5 text-[9px] font-mono-tech font-semibold text-white/45 select-none shrink-0 border-r border-white/10">
+                        <div class="flex flex-col justify-between py-4 pr-1.5 text-[9px] font-mono-tech font-semibold text-white/45 select-none shrink-0 border-r border-white/10">
                             <span class="text-[#5AC8FA]">+12</span>
                             <span>+6</span>
                             <span class="text-white">0dB</span>
                             <span>-6</span>
                             <span class="text-[#FF375F]">-12</span>
                         </div>
-                        <div id="eqBandsContainer" class="flex-1 flex items-center overflow-x-auto no-scrollbar pl-1.5 py-1">
+                        <div id="eqBandsContainer" class="flex-1 flex items-center overflow-x-auto no-scrollbar pl-1.5 py-0.5">
                             <!-- Injected via JS -->
                         </div>
                     </div>
 
                     <!-- Right Scroll Arrow -->
-                    <button type="button" id="eqSideArrowRight" aria-label="Geser EQ Kanan" class="w-7 h-28 rounded-full glass-pill spring-tap flex items-center justify-center text-white/85 shrink-0 cursor-pointer">
+                    <button type="button" id="eqSideArrowRight" aria-label="Geser EQ Kanan" class="w-7 h-20 rounded-full glass-pill spring-tap flex items-center justify-center text-white/85 shrink-0 cursor-pointer">
                         <i class="fa-solid fa-chevron-right text-[10px]"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- Physical Analog Mixer Guide Card -->
-            <div class="liquid-glass rounded-[28px] p-3.5 space-y-3" id="physicalMixerPanel">
+            <!-- Live Vocal FX Rack (AUX Send / Mic Input Effector) -->
+            <div class="liquid-glass rounded-[28px] p-3.5 space-y-3" id="liveVocalFxPanel">
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-8 h-8 rounded-2xl bg-[#FF9F0A]/20 border border-[#FF9F0A]/40 flex items-center justify-center text-[#FF9F0A] shrink-0">
-                            <i class="fa-solid fa-sliders text-xs"></i>
+                        <div class="w-8 h-8 rounded-2xl bg-[#FF375F]/20 border border-[#FF375F]/40 flex items-center justify-center text-[#FF375F] shrink-0">
+                            <i class="fa-solid fa-microphone-lines text-xs"></i>
                         </div>
                         <div class="min-w-0">
-                            <h3 class="text-[13px] font-bold text-white leading-tight truncate">Rekomendasi Mixer Fisik</h3>
-                            <p class="text-[10px] text-white/55 truncate">
-                                <span id="mixerModeSubtitle">Ch. Musik</span> • <span id="mixerPresetRefName" class="text-[#5AC8FA] font-semibold">Flat (Reference)</span>
-                            </p>
+                            <h3 class="text-[13px] font-bold text-white leading-tight truncate">Live Vocal FX (AUX Send)</h3>
+                            <p id="vocalFxStatusSub" class="text-[10px] text-white/55 truncate">Input Mic/USB • Delay, Harmonic, Rotary & Krenyes</p>
                         </div>
                     </div>
-                    <span id="mixerTrackingBadge" class="text-[9px] font-mono-tech font-bold px-2.5 py-1 rounded-full bg-white/10 text-[#FFD60A] border border-white/15 shrink-0">PRESET REF</span>
-                </div>
-
-                <!-- Segmented Control -->
-                <div class="grid grid-cols-2 gap-1 bg-black/45 p-1 rounded-2xl border border-white/10">
-                    <button type="button" id="mixerModeMusicBtn" onclick="setMixerChannelMode('MUSIC')" class="py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer">
-                        <i class="fa-solid fa-music text-[10px] text-[#5AC8FA]"></i> Ch. Musik (Line)
-                    </button>
-                    <button type="button" id="mixerModeVocalBtn" onclick="setMixerChannelMode('VOCAL')" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer">
-                        <i class="fa-solid fa-microphone-lines text-[10px]"></i> Ch. Vokal (Mic)
-                    </button>
-                </div>
-
-                <!-- Vocal Style Pills -->
-                <div id="vocalStyleSelector" class="hidden flex items-center justify-between gap-1.5 bg-white/5 border border-white/12 rounded-2xl px-2.5 py-1.5">
-                    <span class="text-[9px] font-mono-tech font-bold text-white/70 shrink-0">MIC:</span>
-                    <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                        <button type="button" onclick="setVocalStyle('POP')" data-vstyle="POP" class="vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-[#0A84FF] text-white whitespace-nowrap cursor-pointer">POP</button>
-                        <button type="button" onclick="setVocalStyle('DANGDUT')" data-vstyle="DANGDUT" class="vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-semibold text-white/65 whitespace-nowrap cursor-pointer">DANGDUT</button>
-                        <button type="button" onclick="setVocalStyle('ROCK')" data-vstyle="ROCK" class="vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-semibold text-white/65 whitespace-nowrap cursor-pointer">ROCK</button>
-                        <button type="button" id="micHpfToggleBtn" onclick="toggleMicHpf()" class="px-2.5 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 whitespace-nowrap cursor-pointer">HPF 80Hz: ON</button>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span id="vocalFxBadge" class="text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-full bg-white/10 text-white/55 border border-white/15">STANDBY</span>
+                        <label class="native-switch" title="Aktif/Nonaktifkan Live Vocal FX">
+                            <input type="checkbox" id="vocalFxEnableToggle" onchange="toggleVocalFxEngine(this.checked)">
+                            <span class="native-switch-slider"></span>
+                        </label>
                     </div>
                 </div>
 
-                <!-- 8 Rotary Knobs Grid -->
-                <div class="grid grid-cols-4 gap-2" id="physicalMixerGrid">
-                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <span id="mixerGainLabel" class="text-[9px] font-mono-tech font-bold text-[#FFD60A] mb-1">GAIN</span>
-                        <div class="mixer-knob-dial" id="knobGainDial" style="--knob-color: #FFD60A;"><div class="mixer-knob-pointer"></div></div>
-                        <span id="mixerGainVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
-                        <span id="mixerGainClock" class="text-[8px] font-mono-tech text-white/50">Jam 12:00</span>
+                <!-- Vocal FX Quick Scene Pills -->
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <button type="button" onclick="applyVocalFxPreset('CLEAN')" data-vfxp="CLEAN" class="vfx-preset-btn glass-pill spring-tap px-2.5 py-1 rounded-full text-[10px] font-bold text-[#5AC8FA] border-white/35 whitespace-nowrap cursor-pointer">Studio Clean</button>
+                    <button type="button" onclick="applyVocalFxPreset('KRENYES')" data-vfxp="KRENYES" class="vfx-preset-btn glass-pill spring-tap px-2.5 py-1 rounded-full text-[10px] font-semibold text-white/70 whitespace-nowrap cursor-pointer">Vocal Krenyes</button>
+                    <button type="button" onclick="applyVocalFxPreset('DANGDUT')" data-vfxp="DANGDUT" class="vfx-preset-btn glass-pill spring-tap px-2.5 py-1 rounded-full text-[10px] font-semibold text-white/70 whitespace-nowrap cursor-pointer">Echo Dangdut</button>
+                    <button type="button" onclick="applyVocalFxPreset('HARMONIC')" data-vfxp="HARMONIC" class="vfx-preset-btn glass-pill spring-tap px-2.5 py-1 rounded-full text-[10px] font-semibold text-white/70 whitespace-nowrap cursor-pointer">Warm Harmonic</button>
+                    <button type="button" onclick="applyVocalFxPreset('ROTARY')" data-vfxp="ROTARY" class="vfx-preset-btn glass-pill spring-tap px-2.5 py-1 rounded-full text-[10px] font-semibold text-white/70 whitespace-nowrap cursor-pointer">Rotary Stage</button>
+                </div>
+
+                <!-- Vocal FX Controls Wrapper -->
+                <div id="vocalFxControlsWrapper" class="space-y-2.5 opacity-55 pointer-events-none transition-opacity">
+                    <!-- Row 1: Dry/Wet Mix -->
+                    <div class="bg-black/35 border border-white/10 rounded-2xl p-2.5 space-y-1">
+                        <div class="flex justify-between text-[10px]">
+                            <span class="font-semibold text-white/80">Wet FX Out</span>
+                            <span id="vfxWetMixVal" class="font-mono-tech font-bold text-[#30D158]">85%</span>
+                        </div>
+                        <input type="range" id="vfxWetMixSlider" min="0" max="100" value="85" class="glass-slider h-1.5" oninput="updateVocalFxParams()">
                     </div>
 
-                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <span class="text-[9px] font-mono-tech font-bold text-[#5AC8FA] mb-1">HIGH</span>
-                        <div class="mixer-knob-dial" id="knobHighDial" style="--knob-color: #5AC8FA;"><div class="mixer-knob-pointer"></div></div>
-                        <span id="mixerHighVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
-                        <span id="mixerHighClock" class="text-[8px] font-mono-tech text-white/50">Jam 12:00</span>
+                    <!-- Row 2: Vocal Krenyes & Harmonic Warmth -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="bg-black/35 border border-white/10 rounded-2xl p-2.5 space-y-1">
+                            <div class="flex justify-between items-center text-[10px] gap-1">
+                                <div class="flex items-center gap-1 min-w-0">
+                                    <button type="button" id="vfxKrenyesToggleBtn" onclick="toggleVocalSubFx('krenyes')" class="px-1.5 py-0.5 rounded-md text-[8px] font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0 cursor-pointer">ON</button>
+                                    <span class="font-semibold text-white/80 truncate">Vocal Krenyes</span>
+                                </div>
+                                <span id="vfxKrenyesVal" class="font-mono-tech font-bold text-[#5AC8FA] shrink-0">45%</span>
+                            </div>
+                            <input type="range" id="vfxKrenyesSlider" min="0" max="100" value="45" class="glass-slider h-1.5" oninput="updateVocalFxParams()">
+                        </div>
+                        <div class="bg-black/35 border border-white/10 rounded-2xl p-2.5 space-y-1">
+                            <div class="flex justify-between items-center text-[10px] gap-1">
+                                <div class="flex items-center gap-1 min-w-0">
+                                    <button type="button" id="vfxHarmonicToggleBtn" onclick="toggleVocalSubFx('harmonic')" class="px-1.5 py-0.5 rounded-md text-[8px] font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0 cursor-pointer">ON</button>
+                                    <span class="font-semibold text-white/80 truncate">Harmonic Tube</span>
+                                </div>
+                                <span id="vfxHarmonicVal" class="font-mono-tech font-bold text-[#FF9F0A] shrink-0">35%</span>
+                            </div>
+                            <input type="range" id="vfxHarmonicSlider" min="0" max="100" value="35" class="glass-slider h-1.5" oninput="updateVocalFxParams()">
+                        </div>
                     </div>
 
-                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <span class="text-[9px] font-mono-tech font-bold text-[#30D158] mb-1">MID</span>
-                        <div class="mixer-knob-dial" id="knobMidDial" style="--knob-color: #30D158;"><div class="mixer-knob-pointer"></div></div>
-                        <span id="mixerMidVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
-                        <span id="mixerMidClock" class="text-[8px] font-mono-tech text-white/50">Jam 12:00</span>
+                    <!-- Row 3: Delay Time & Repeat Feedback -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="bg-black/35 border border-white/10 rounded-2xl p-2.5 space-y-1">
+                            <div class="flex justify-between items-center text-[10px] gap-1">
+                                <div class="flex items-center gap-1 min-w-0">
+                                    <button type="button" id="vfxDelayToggleBtn" onclick="toggleVocalSubFx('delay')" class="px-1.5 py-0.5 rounded-md text-[8px] font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0 cursor-pointer">ON</button>
+                                    <span class="font-semibold text-white/80 truncate">Delay Time</span>
+                                </div>
+                                <span id="vfxDelayTimeVal" class="font-mono-tech font-bold text-[#BF5AF2] shrink-0">240 ms</span>
+                            </div>
+                            <input type="range" id="vfxDelayTimeSlider" min="60" max="600" step="10" value="240" class="glass-slider h-1.5" oninput="updateVocalFxParams()">
+                        </div>
+                        <div class="bg-black/35 border border-white/10 rounded-2xl p-2.5 space-y-1">
+                            <div class="flex justify-between items-center text-[10px] gap-1">
+                                <span class="font-semibold text-white/80 truncate">Delay Repeat</span>
+                                <span id="vfxDelayFbVal" class="font-mono-tech font-bold text-[#BF5AF2] shrink-0">32%</span>
+                            </div>
+                            <input type="range" id="vfxDelayFbSlider" min="0" max="75" value="32" class="glass-slider h-1.5" oninput="updateVocalFxParams()">
+                        </div>
                     </div>
 
-                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <span class="text-[9px] font-mono-tech font-bold text-[#BF5AF2] mb-1">LOW</span>
-                        <div class="mixer-knob-dial" id="knobLowDial" style="--knob-color: #BF5AF2;"><div class="mixer-knob-pointer"></div></div>
-                        <span id="mixerLowVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
-                        <span id="mixerLowClock" class="text-[8px] font-mono-tech text-white/50">Jam 12:00</span>
+                    <!-- Row 3B: Auto BPM Tempo Sync & Note Division (TC-Helicon Style) -->
+                    <div class="bg-black/40 border border-white/12 rounded-2xl p-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <i class="fa-solid fa-metronome text-[#FFD60A] text-[10px]"></i>
+                                <span class="text-[10px] font-bold text-white">Tempo Sync (BPM)</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span id="vfxBpmVal" class="font-mono-tech text-[11px] font-bold text-[#FFD60A]">120 BPM</span>
+                                <button type="button" onclick="tapVocalTempo()" class="glass-pill spring-tap px-2.5 py-0.5 rounded-full text-[9px] font-bold text-[#30D158] border-[#30D158]/40 cursor-pointer">
+                                    TAP
+                                </button>
+                            </div>
+                        </div>
+                        <input type="range" id="vfxBpmSlider" min="60" max="180" step="1" value="120" class="glass-slider h-1.5" oninput="applyVocalBpmSync()">
+                        <div class="grid grid-cols-4 gap-1">
+                            <button type="button" onclick="setVocalNoteDiv('1/4')" data-ndiv="1/4" class="vfx-ndiv-btn py-1 rounded-lg text-[9px] font-mono-tech font-semibold bg-white/8 text-white/65 cursor-pointer">1/4</button>
+                            <button type="button" onclick="setVocalNoteDiv('1/8')" data-ndiv="1/8" class="vfx-ndiv-btn py-1 rounded-lg text-[9px] font-mono-tech font-bold bg-[#0A84FF] text-white cursor-pointer">1/8</button>
+                            <button type="button" onclick="setVocalNoteDiv('1/8D')" data-ndiv="1/8D" class="vfx-ndiv-btn py-1 rounded-lg text-[9px] font-mono-tech font-semibold bg-white/8 text-white/65 cursor-pointer">1/8.</button>
+                            <button type="button" onclick="setVocalNoteDiv('1/16')" data-ndiv="1/16" class="vfx-ndiv-btn py-1 rounded-lg text-[9px] font-mono-tech font-semibold bg-white/8 text-white/65 cursor-pointer">1/16</button>
+                        </div>
                     </div>
 
-                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <span id="mixerAuxLabel" class="text-[9px] font-mono-tech font-bold text-[#64D2FF] mb-1">AUX</span>
-                        <div class="mixer-knob-dial" id="knobAuxDial" style="--knob-color: #64D2FF;"><div class="mixer-knob-pointer"></div></div>
-                        <span id="mixerAuxVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">35%</span>
-                        <span id="mixerAuxClock" class="text-[8px] font-mono-tech text-white/50">Jam 10:39</span>
+                    <!-- Row 4: Modulation (Chorus / Flanger / Rotary) -->
+                    <div class="bg-black/35 border border-white/10 rounded-2xl p-2.5 space-y-1">
+                        <div class="flex justify-between text-[10px] items-center gap-1">
+                            <div class="flex items-center gap-1 min-w-0">
+                                <button type="button" id="vfxModToggleBtn" onclick="toggleVocalSubFx('mod')" class="px-1.5 py-0.5 rounded-md text-[8px] font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0 cursor-pointer">ON</button>
+                                <button type="button" id="vfxModModeBtn" onclick="cycleVocalModMode()" class="font-bold text-[#64D2FF] underline decoration-dotted truncate cursor-pointer">Chorus</button>
+                            </div>
+                            <span id="vfxRotaryVal" class="font-mono-tech font-bold text-[#64D2FF] shrink-0">20%</span>
+                        </div>
+                        <input type="range" id="vfxRotarySlider" min="0" max="100" value="20" class="glass-slider h-1.5" oninput="updateVocalFxParams()">
                     </div>
 
-                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <span class="text-[9px] font-mono-tech font-bold text-[#FF9F0A] mb-1">REPEAT</span>
-                        <div class="mixer-knob-dial" id="knobRepeatDial" style="--knob-color: #FF9F0A;"><div class="mixer-knob-pointer"></div></div>
-                        <span id="mixerRepeatVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">25%</span>
-                        <span id="mixerRepeatClock" class="text-[8px] font-mono-tech text-white/50">Jam 09:45</span>
+                    <!-- Row 5: TC-Helicon Style Harmony Doubler -->
+                    <div class="bg-black/35 border border-white/10 rounded-2xl p-2.5 space-y-1">
+                        <div class="flex justify-between items-center text-[10px] gap-1">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <button type="button" id="vfxHarmonyToggleBtn" onclick="toggleVocalSubFx('harmony')" class="px-1.5 py-0.5 rounded-md text-[8px] font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0 cursor-pointer">ON</button>
+                                <span class="font-semibold text-white/80 truncate"><i class="fa-solid fa-users text-[#BF5AF2] mr-1"></i>TC-Helicon Harmony / Doubler</span>
+                            </div>
+                            <span id="vfxHarmonyVal" class="font-mono-tech font-bold text-[#BF5AF2] shrink-0">30%</span>
+                        </div>
+                        <input type="range" id="vfxHarmonySlider" min="0" max="100" value="30" class="glass-slider h-1.5" oninput="updateVocalFxParams()">
                     </div>
 
-                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <span class="text-[9px] font-mono-tech font-bold text-[#FF375F] mb-1">FX</span>
-                        <div class="mixer-knob-dial" id="knobFxDial" style="--knob-color: #FF375F;"><div class="mixer-knob-pointer"></div></div>
-                        <span id="mixerFxVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">49%</span>
-                        <span id="mixerFxClock" class="text-[8px] font-mono-tech text-white/50">Jam 11:55</span>
-                    </div>
-
-                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
-                        <span class="text-[9px] font-mono-tech font-bold text-white mb-1">VOLUME</span>
-                        <div class="mixer-knob-dial" id="knobVolDial" style="--knob-color: #FFFFFF;"><div class="mixer-knob-pointer"></div></div>
-                        <span id="mixerVolVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
-                        <span id="mixerVolClock" class="text-[8px] font-mono-tech text-white/50">Fader 75%</span>
+                    <!-- Footer Tip: Send-Return Anti-Feedback Mode -->
+                    <div class="flex items-center justify-between pt-1 px-0.5 text-[10px]">
+                        <span class="text-white/55"><i class="fa-solid fa-shield-halved text-[#30D158] mr-1"></i>HPF 85Hz Anti-Feedback aktif</span>
+                        <button type="button" id="vfxSendOnlyBtn" onclick="toggleVocalSendOnlyMode()" class="px-2.5 py-0.5 rounded-full font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 cursor-pointer">
+                            AUX LOOP: 100% WET
+                        </button>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- TAB 2: PRO MASTERING TUBE AMPLIFIER & PUNCH COMPRESSOR -->
+        <!-- TAB 2: PRO MASTERING TUBE AMPLIFIER, PUNCH COMPRESSOR & PHYSICAL MIXER GUIDE -->
         <section id="tab-amp" class="tab-panel hidden space-y-3">
             <!-- Class-A Vacuum Tube Amplifier Card -->
             <div class="liquid-glass rounded-[28px] p-4 space-y-3.5">
@@ -939,6 +984,104 @@
                             <span id="compMakeupVal" class="font-mono-tech text-[12px] font-bold text-[#30D158]">+0.0 dB</span>
                         </div>
                         <input type="range" id="compMakeupSlider" min="0" max="4" step="0.5" value="0" class="glass-slider" oninput="updateCompMakeup(this.value)">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Physical Analog Mixer Guide Card (Moved to Amp & Comp Tab) -->
+            <div class="liquid-glass rounded-[28px] p-3.5 space-y-3" id="physicalMixerPanel">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-2xl bg-[#FF9F0A]/20 border border-[#FF9F0A]/40 flex items-center justify-center text-[#FF9F0A] shrink-0">
+                            <i class="fa-solid fa-sliders text-xs"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-[13px] font-bold text-white leading-tight truncate">Rekomendasi Mixer Fisik</h3>
+                            <p class="text-[10px] text-white/55 truncate">
+                                <span id="mixerModeSubtitle">Ch. Musik</span> • <span id="mixerPresetRefName" class="text-[#5AC8FA] font-semibold">Flat (Reference)</span>
+                            </p>
+                        </div>
+                    </div>
+                    <span id="mixerTrackingBadge" class="text-[9px] font-mono-tech font-bold px-2.5 py-1 rounded-full bg-white/10 text-[#FFD60A] border border-white/15 shrink-0">PRESET REF</span>
+                </div>
+
+                <!-- Segmented Control -->
+                <div class="grid grid-cols-2 gap-1 bg-black/45 p-1 rounded-2xl border border-white/10">
+                    <button type="button" id="mixerModeMusicBtn" onclick="setMixerChannelMode('MUSIC')" class="py-1.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 bg-white/18 text-white shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-music text-[10px] text-[#5AC8FA]"></i> Ch. Musik (Line)
+                    </button>
+                    <button type="button" id="mixerModeVocalBtn" onclick="setMixerChannelMode('VOCAL')" class="py-1.5 px-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-white/55 hover:text-white transition cursor-pointer">
+                        <i class="fa-solid fa-microphone-lines text-[10px]"></i> Ch. Vokal (Mic)
+                    </button>
+                </div>
+
+                <!-- Vocal Style Pills -->
+                <div id="vocalStyleSelector" class="hidden flex items-center justify-between gap-1.5 bg-white/5 border border-white/12 rounded-2xl px-2.5 py-1.5">
+                    <span class="text-[9px] font-mono-tech font-bold text-white/70 shrink-0">MIC:</span>
+                    <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                        <button type="button" onclick="setVocalStyle('POP')" data-vstyle="POP" class="vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-[#0A84FF] text-white whitespace-nowrap cursor-pointer">POP</button>
+                        <button type="button" onclick="setVocalStyle('DANGDUT')" data-vstyle="DANGDUT" class="vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-semibold text-white/65 whitespace-nowrap cursor-pointer">DANGDUT</button>
+                        <button type="button" onclick="setVocalStyle('ROCK')" data-vstyle="ROCK" class="vocal-style-btn px-2.5 py-0.5 rounded-full text-[9px] font-semibold text-white/65 whitespace-nowrap cursor-pointer">ROCK</button>
+                        <button type="button" id="micHpfToggleBtn" onclick="toggleMicHpf()" class="px-2.5 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 whitespace-nowrap cursor-pointer">HPF 80Hz: ON</button>
+                    </div>
+                </div>
+
+                <!-- 8 Rotary Knobs Grid -->
+                <div class="grid grid-cols-4 gap-2" id="physicalMixerGrid">
+                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <span id="mixerGainLabel" class="text-[9px] font-mono-tech font-bold text-[#FFD60A] mb-1">GAIN</span>
+                        <div class="mixer-knob-dial" id="knobGainDial" style="--knob-color: #FFD60A;"><div class="mixer-knob-pointer"></div></div>
+                        <span id="mixerGainVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
+                        <span id="mixerGainClock" class="text-[8px] font-mono-tech text-white/50">Jam 12:00</span>
+                    </div>
+
+                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <span class="text-[9px] font-mono-tech font-bold text-[#5AC8FA] mb-1">HIGH</span>
+                        <div class="mixer-knob-dial" id="knobHighDial" style="--knob-color: #5AC8FA;"><div class="mixer-knob-pointer"></div></div>
+                        <span id="mixerHighVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
+                        <span id="mixerHighClock" class="text-[8px] font-mono-tech text-white/50">Jam 12:00</span>
+                    </div>
+
+                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <span class="text-[9px] font-mono-tech font-bold text-[#30D158] mb-1">MID</span>
+                        <div class="mixer-knob-dial" id="knobMidDial" style="--knob-color: #30D158;"><div class="mixer-knob-pointer"></div></div>
+                        <span id="mixerMidVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
+                        <span id="mixerMidClock" class="text-[8px] font-mono-tech text-white/50">Jam 12:00</span>
+                    </div>
+
+                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <span class="text-[9px] font-mono-tech font-bold text-[#BF5AF2] mb-1">LOW</span>
+                        <div class="mixer-knob-dial" id="knobLowDial" style="--knob-color: #BF5AF2;"><div class="mixer-knob-pointer"></div></div>
+                        <span id="mixerLowVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
+                        <span id="mixerLowClock" class="text-[8px] font-mono-tech text-white/50">Jam 12:00</span>
+                    </div>
+
+                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <span id="mixerAuxLabel" class="text-[9px] font-mono-tech font-bold text-[#64D2FF] mb-1">AUX</span>
+                        <div class="mixer-knob-dial" id="knobAuxDial" style="--knob-color: #64D2FF;"><div class="mixer-knob-pointer"></div></div>
+                        <span id="mixerAuxVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">35%</span>
+                        <span id="mixerAuxClock" class="text-[8px] font-mono-tech text-white/50">Jam 10:39</span>
+                    </div>
+
+                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <span class="text-[9px] font-mono-tech font-bold text-[#FF9F0A] mb-1">REPEAT</span>
+                        <div class="mixer-knob-dial" id="knobRepeatDial" style="--knob-color: #FF9F0A;"><div class="mixer-knob-pointer"></div></div>
+                        <span id="mixerRepeatVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">25%</span>
+                        <span id="mixerRepeatClock" class="text-[8px] font-mono-tech text-white/50">Jam 09:45</span>
+                    </div>
+
+                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <span class="text-[9px] font-mono-tech font-bold text-[#FF375F] mb-1">FX</span>
+                        <div class="mixer-knob-dial" id="knobFxDial" style="--knob-color: #FF375F;"><div class="mixer-knob-pointer"></div></div>
+                        <span id="mixerFxVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">49%</span>
+                        <span id="mixerFxClock" class="text-[8px] font-mono-tech text-white/50">Jam 11:55</span>
+                    </div>
+
+                    <div class="bg-black/40 border border-white/10 rounded-2xl p-2 flex flex-col items-center text-center">
+                        <span class="text-[9px] font-mono-tech font-bold text-white mb-1">VOLUME</span>
+                        <div class="mixer-knob-dial" id="knobVolDial" style="--knob-color: #FFFFFF;"><div class="mixer-knob-pointer"></div></div>
+                        <span id="mixerVolVal" class="text-[10px] font-mono-tech font-bold text-white mt-1.5">0.0 dB</span>
+                        <span id="mixerVolClock" class="text-[8px] font-mono-tech text-white/50">Fader 75%</span>
                     </div>
                 </div>
             </div>
@@ -1526,11 +1669,14 @@ function youtubeQuickStop() {
     } else {
         showToast('Kontrol YouTube aktif di APK Android');
     }
+    window.onYtControlState(false);
 }
 
 window.onYtControlState = function(isPlaying) {
     const icon = document.getElementById('ytQuickPlayPauseIcon');
+    const dot = document.getElementById('ytActiveDot');
     if (icon) icon.className = isPlaying ? 'fa-solid fa-pause text-[10px]' : 'fa-solid fa-play text-[10px]';
+    if (dot) dot.classList.toggle('hidden', !isPlaying);
 };
 
 const BUILTIN_PRESETS = [
@@ -1632,20 +1778,20 @@ window.setInstalledAppVersion = function(ver) {
 
 function checkForAppUpdate() {
     const btn = document.getElementById('checkUpdateBtn'), statusText = document.getElementById('updateStatusText'), statusIcon = document.getElementById('updateStatusIcon');
-    if (updateCheckState === 'UP_TO_DATE') return;
+    if (updateCheckState === 'CHECKING' || updateCheckState === 'DOWNLOADING') return;
     if (updateCheckState === 'AVAILABLE') { startAppUpdateDownload(); return; }
     if (updateCheckState === 'READY') { if (window.AndroidDSP && typeof window.AndroidDSP.installDownloadedUpdate === 'function') window.AndroidDSP.installDownloadedUpdate(); return; }
     updateCheckState = 'CHECKING';
-    if (btn) { btn.textContent = 'Memeriksa...'; btn.classList.add('opacity-60'); }
+    if (btn) { btn.disabled = true; btn.textContent = 'Memeriksa...'; btn.className = 'glass-pill spring-tap px-3 py-1.5 rounded-full text-[10px] font-bold text-[#5AC8FA] shrink-0 opacity-60 pointer-events-none'; }
     if (statusIcon) statusIcon.className = 'fa-solid fa-rotate fa-spin text-xs';
-    if (statusText) statusText.textContent = 'Menghubungi server update...';
+    if (statusText) { statusText.textContent = 'Menghubungi server update...'; statusText.className = 'text-[10px] font-mono-tech text-white/55 truncate'; }
     if (window.AndroidDSP && typeof window.AndroidDSP.checkForUpdate === 'function') { try { window.AndroidDSP.checkForUpdate(APP_CURRENT_VERSION); return; } catch (_) {} }
     setTimeout(() => window.onUpdateCheckResult(false, APP_CURRENT_VERSION, ''), 900);
 }
 
 window.onUpdateCheckResult = function(hasUpdate, latestVersion, apkUrl) {
     const btn = document.getElementById('checkUpdateBtn'), statusText = document.getElementById('updateStatusText'), statusIcon = document.getElementById('updateStatusIcon');
-    if (btn) btn.classList.remove('opacity-60');
+    if (btn) btn.classList.remove('opacity-60', 'pointer-events-none');
     if (hasUpdate) {
         updateCheckState = 'AVAILABLE'; pendingUpdateUrl = apkUrl || '';
         if (statusIcon) statusIcon.className = 'fa-solid fa-wand-magic-sparkles text-xs text-[#30D158]';
@@ -1655,7 +1801,7 @@ window.onUpdateCheckResult = function(hasUpdate, latestVersion, apkUrl) {
         updateCheckState = 'UP_TO_DATE';
         if (statusIcon) statusIcon.className = 'fa-solid fa-circle-check text-xs text-[#30D158]';
         if (statusText) { statusText.textContent = `Versi terbaru (${APP_CURRENT_VERSION})`; statusText.className = 'text-[10px] font-mono-tech text-[#30D158] font-semibold truncate'; }
-        if (btn) { btn.disabled = true; btn.textContent = 'Terbaru'; btn.className = 'px-3 py-1.5 rounded-full text-[10px] font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0 pointer-events-none'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Cek Ulang'; btn.className = 'glass-pill spring-tap px-3 py-1.5 rounded-full text-[10px] font-bold text-[#30D158] border-[#30D158]/40 shrink-0 cursor-pointer'; }
     }
 };
 
@@ -2228,18 +2374,37 @@ function renderCustomWallpaper() {
     else { layer.style.opacity = '0'; overlay.style.opacity = '0'; }
 }
 
-let toastTimer = null;
-function showToast(msg) {
-    const toast = document.getElementById('toastNotification'), text = document.getElementById('toastMessage');
-    if (!toast || !text) return;
-    text.textContent = msg; toast.style.opacity = '1'; toast.style.transform = 'translate(-50%, 0)';
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translate(-50%, -10px)'; }, 1800);
+function openAboutModal() {
+    if (updateCheckState === 'UP_TO_DATE') {
+        updateCheckState = 'IDLE';
+        const btn = document.getElementById('checkUpdateBtn'), statusText = document.getElementById('updateStatusText'), statusIcon = document.getElementById('updateStatusIcon');
+        if (btn) { btn.disabled = false; btn.textContent = 'Cek Update'; btn.className = 'glass-pill spring-tap px-3 py-1.5 rounded-full text-[10px] font-bold text-[#5AC8FA] shrink-0 cursor-pointer'; }
+        if (statusIcon) statusIcon.className = 'fa-solid fa-cloud-arrow-down text-xs';
+        if (statusText) { statusText.textContent = `Versi terpasang: ${APP_CURRENT_VERSION}`; statusText.className = 'text-[10px] font-mono-tech text-white/55 truncate'; }
+    }
+    document.getElementById('aboutAppModal')?.classList.remove('hidden');
 }
-
-function openAboutModal() { document.getElementById('aboutAppModal')?.classList.remove('hidden'); }
 function closeAboutModal() { document.getElementById('aboutAppModal')?.classList.add('hidden'); }
 function openSavePresetModal() { document.getElementById('savePresetModal')?.classList.remove('hidden'); }
 function closeSavePresetModal() { document.getElementById('savePresetModal')?.classList.add('hidden'); }
+
+let toastTimer = null;
+function showToast(message) {
+    const toast = document.getElementById('toastNotification');
+    const msgEl = document.getElementById('toastMessage');
+    if (msgEl) msgEl.textContent = message || 'DSP Updated';
+    if (!toast) return;
+
+    toast.classList.remove('opacity-0', 'translate-y-[-10px]');
+    toast.classList.add('opacity-100', 'translate-y-0');
+
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-[-10px]');
+    }, 1800);
+}
+
 function confirmSavePreset() {
     const name = (document.getElementById('newPresetNameInput')?.value || '').trim();
     if (!name) return showToast('Masukkan nama preset');
@@ -2675,18 +2840,401 @@ function fabAction(action) {
     }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-    updateLiveClock(); setInterval(updateLiveClock, 15000);
-    syncCustomThemeObject(); renderCustomWallpaper(); applyAppTheme(state.themeKey, true);
-    build31BandUI(); setupMasterEqFader(); setupEqSideArrows(); setupSeekSlider();
-    setupDraggableBottomNav(); setupSideEdgeScrollers();
-    restoreDspStateFromLocal(); renderPresetsGrid(); setupRtaCanvas(); updatePhysicalMixerGuide();
-    if (window.AndroidDSP) {
-        if (typeof window.AndroidDSP.getAppVersion === 'function') window.setInstalledAppVersion(window.AndroidDSP.getAppVersion());
-        if (typeof window.AndroidDSP.isNativeCxxLoaded === 'function') window.onNativeEngineStatus(window.AndroidDSP.isNativeCxxLoaded());
-        syncNativeAndroidDsp(); syncAudiophileSuite();
+// =========================================================================
+// LIVE VOCAL FX ENGINE (AUX SEND MIC INPUT -> KRENYES / HARMONIC / ROTARY / DELAY / REVERB)
+// =========================================================================
+const vocalFxState = {
+    enabled: false,
+    sendOnly100Wet: true,
+    krenyesOn: true,
+    harmonicOn: true,
+    delayOn: true,
+    modOn: true,
+    harmonyOn: true,
+    wetMix: 85,
+    krenyes: 45,
+    harmonic: 35,
+    delayMs: 250,
+    delayFb: 32,
+    bpm: 120,
+    noteDiv: '1/8',
+    modMode: 'CHORUS', // CHORUS | FLANGER | ROTARY
+    rotary: 20,
+    harmony: 30
+};
+
+let vfxMicStream = null;
+let vfxMicSource = null;
+let vfxHpfNode = null;
+let vfxPresenceFilter = null;
+let vfxKrenyesFilter = null;
+let vfxHarmonicShaper = null;
+let vfxRotaryDelay = null;
+let vfxRotaryLfo = null;
+let vfxRotaryDepth = null;
+let vfxHarmonyDelayL = null;
+let vfxHarmonyDelayR = null;
+let vfxHarmonyGain = null;
+let vfxEchoDelay = null;
+let vfxEchoFeedback = null;
+let vfxEchoDamp = null;
+let vfxEchoWetGain = null;
+let vfxDryThruGain = null;
+let vfxMasterOutGain = null;
+let vfxTapTimes = [];
+
+function toggleVocalSubFx(fxKey) {
+    const propMap = {
+        krenyes: { prop: 'krenyesOn', btnId: 'vfxKrenyesToggleBtn', sliderId: 'vfxKrenyesSlider', label: 'Vocal Krenyes' },
+        harmonic: { prop: 'harmonicOn', btnId: 'vfxHarmonicToggleBtn', sliderId: 'vfxHarmonicSlider', label: 'Harmonic Tube' },
+        delay: { prop: 'delayOn', btnId: 'vfxDelayToggleBtn', sliderId: 'vfxDelayTimeSlider', label: 'Delay / Echo' },
+        mod: { prop: 'modOn', btnId: 'vfxModToggleBtn', sliderId: 'vfxRotarySlider', label: vocalFxState.modMode },
+        harmony: { prop: 'harmonyOn', btnId: 'vfxHarmonyToggleBtn', sliderId: 'vfxHarmonySlider', label: 'Harmony / Doubler' }
+    };
+    const cfg = propMap[fxKey];
+    if (!cfg) return;
+    vocalFxState[cfg.prop] = !vocalFxState[cfg.prop];
+    const isOn = vocalFxState[cfg.prop];
+
+    const btn = document.getElementById(cfg.btnId);
+    if (btn) {
+        btn.textContent = isOn ? 'ON' : 'OFF';
+        btn.className = isOn
+            ? 'px-1.5 py-0.5 rounded-md text-[8px] font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0 cursor-pointer'
+            : 'px-1.5 py-0.5 rounded-md text-[8px] font-mono-tech font-bold bg-white/10 text-white/45 border border-white/15 shrink-0 cursor-pointer';
     }
-});
+    const slider = document.getElementById(cfg.sliderId);
+    if (slider) slider.classList.toggle('opacity-40', !isOn);
+    if (fxKey === 'delay') {
+        document.getElementById('vfxDelayFbSlider')?.classList.toggle('opacity-40', !isOn);
+    }
+
+    updateVocalFxParams();
+    showToast(`${cfg.label}: ${isOn ? 'ON' : 'OFF'}`);
+}
+
+function applyVocalBpmSync() {
+    const bpmSlider = document.getElementById('vfxBpmSlider');
+    const bpm = Math.max(60, Math.min(180, parseInt(bpmSlider?.value || vocalFxState.bpm, 10) || 120));
+    vocalFxState.bpm = bpm;
+    const bpmLabel = document.getElementById('vfxBpmVal');
+    if (bpmLabel) bpmLabel.textContent = `${bpm} BPM`;
+
+    const quarterMs = 60000 / bpm;
+    const multMap = { '1/4': 1.0, '1/8': 0.5, '1/8D': 0.75, '1/16': 0.25 };
+    const mult = multMap[vocalFxState.noteDiv] || 0.5;
+    const syncedMs = Math.max(60, Math.min(600, Math.round((quarterMs * mult) / 10) * 10));
+
+    vocalFxState.delayMs = syncedMs;
+    const delaySlider = document.getElementById('vfxDelayTimeSlider');
+    if (delaySlider) delaySlider.value = syncedMs;
+    updateVocalFxParams();
+}
+
+function tapVocalTempo() {
+    const now = performance.now();
+    if (vfxTapTimes.length > 0 && now - vfxTapTimes[vfxTapTimes.length - 1] > 2000) {
+        vfxTapTimes = [];
+    }
+    vfxTapTimes.push(now);
+    if (vfxTapTimes.length > 4) vfxTapTimes.shift();
+
+    if (vfxTapTimes.length >= 2) {
+        let sum = 0;
+        for (let i = 1; i < vfxTapTimes.length; i++) sum += (vfxTapTimes[i] - vfxTapTimes[i - 1]);
+        const avgMs = sum / (vfxTapTimes.length - 1);
+        const bpm = Math.max(60, Math.min(180, Math.round(60000 / avgMs)));
+        const bpmSlider = document.getElementById('vfxBpmSlider');
+        if (bpmSlider) bpmSlider.value = bpm;
+        applyVocalBpmSync();
+        showToast(`Tempo: ${bpm} BPM`);
+    } else {
+        showToast('Tap lagi untuk deteksi BPM');
+    }
+}
+
+function cycleVocalModMode() {
+    const order = ['CHORUS', 'FLANGER', 'ROTARY'];
+    const nextIdx = (order.indexOf(vocalFxState.modMode) + 1) % order.length;
+    vocalFxState.modMode = order[nextIdx];
+    const btn = document.getElementById('vfxModModeBtn');
+    if (btn) btn.textContent = vocalFxState.modMode.charAt(0) + vocalFxState.modMode.slice(1).toLowerCase();
+    updateVocalFxParams();
+    showToast(`Modulasi: ${vocalFxState.modMode}`);
+}
+
+function createStudioReverbImpulse(ctx, durationSec = 1.8, decay = 2.4) {
+    const rate = ctx.sampleRate;
+    const length = Math.floor(rate * durationSec);
+    const impulse = ctx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+        const channel = impulse.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+            const env = Math.pow(1 - i / length, decay);
+            channel[i] = (Math.random() * 2 - 1) * env;
+        }
+    }
+    return impulse;
+}
+
+function makeVocalHarmonicCurve(amountPct) {
+    const samples = 4096;
+    const curve = new Float32Array(samples);
+    const k = (Math.max(0, Math.min(100, amountPct || 0)) / 100) * 3.2;
+    if (k <= 0.01) {
+        for (let i = 0; i < samples; i++) curve[i] = (i * 2) / samples - 1;
+        return curve;
+    }
+    const norm = Math.tanh(1 + k);
+    for (let i = 0; i < samples; i++) {
+        const x = (i * 2) / samples - 1;
+        curve[i] = Math.tanh((x + 0.1 * k * x * x) * (1 + k)) / norm;
+    }
+    return curve;
+}
+
+async function toggleVocalFxEngine(enabled) {
+    const wrapper = document.getElementById('vocalFxControlsWrapper');
+    const badge = document.getElementById('vocalFxBadge');
+    const sub = document.getElementById('vocalFxStatusSub');
+    const toggle = document.getElementById('vocalFxEnableToggle');
+
+    vocalFxState.enabled = !!enabled;
+
+    if (!enabled) {
+        if (vfxMasterOutGain && audioCtx) {
+            vfxMasterOutGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+        }
+        if (vfxMicStream) {
+            vfxMicStream.getTracks().forEach(t => t.stop());
+            vfxMicStream = null;
+        }
+        if (wrapper) wrapper.classList.add('opacity-55', 'pointer-events-none');
+        if (badge) {
+            badge.textContent = 'STANDBY';
+            badge.className = 'text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-full bg-white/10 text-white/55 border border-white/15';
+        }
+        if (sub) sub.textContent = 'Input Mic/USB • Delay, Harmonic, Rotary & Krenyes';
+        showToast('Live Vocal FX: OFF');
+        return;
+    }
+
+    initAudioEngine();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        vocalFxState.enabled = false;
+        if (toggle) toggle.checked = false;
+        showToast('Browser tidak mendukung input Mic/USB');
+        return;
+    }
+
+    try {
+        vfxMicStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false
+            }
+        });
+
+        vfxMicSource = audioCtx.createMediaStreamSource(vfxMicStream);
+        vfxHpfNode = audioCtx.createBiquadFilter();
+        vfxHpfNode.type = 'highpass';
+        vfxHpfNode.frequency.value = 85;
+
+        vfxPresenceFilter = audioCtx.createBiquadFilter();
+        vfxPresenceFilter.type = 'peaking';
+        vfxPresenceFilter.frequency.value = 3200;
+        vfxPresenceFilter.Q.value = 1.4;
+
+        vfxKrenyesFilter = audioCtx.createBiquadFilter();
+        vfxKrenyesFilter.type = 'highshelf';
+        vfxKrenyesFilter.frequency.value = 8200;
+
+        vfxHarmonicShaper = audioCtx.createWaveShaper();
+        vfxHarmonicShaper.oversample = '2x';
+
+        vfxRotaryDelay = audioCtx.createDelay(0.1);
+        vfxRotaryDelay.delayTime.value = 0.014;
+        vfxRotaryLfo = audioCtx.createOscillator();
+        vfxRotaryLfo.type = 'sine';
+        vfxRotaryLfo.frequency.value = 3.2;
+        vfxRotaryDepth = audioCtx.createGain();
+        vfxRotaryLfo.connect(vfxRotaryDepth);
+        vfxRotaryDepth.connect(vfxRotaryDelay.delayTime);
+        vfxRotaryLfo.start();
+
+        vfxHarmonyDelayL = audioCtx.createDelay(0.1);
+        vfxHarmonyDelayL.delayTime.value = 0.018;
+        vfxHarmonyDelayR = audioCtx.createDelay(0.1);
+        vfxHarmonyDelayR.delayTime.value = 0.027;
+        vfxHarmonyGain = audioCtx.createGain();
+
+        vfxEchoDelay = audioCtx.createDelay(1.0);
+        vfxEchoFeedback = audioCtx.createGain();
+        vfxEchoDamp = audioCtx.createBiquadFilter();
+        vfxEchoDamp.type = 'lowpass';
+        vfxEchoDamp.frequency.value = 4200;
+        vfxEchoWetGain = audioCtx.createGain();
+
+        vfxDryThruGain = audioCtx.createGain();
+        vfxMasterOutGain = audioCtx.createGain();
+
+        vfxMicSource.connect(vfxHpfNode);
+        vfxHpfNode.connect(vfxPresenceFilter);
+        vfxPresenceFilter.connect(vfxKrenyesFilter);
+        vfxKrenyesFilter.connect(vfxHarmonicShaper);
+        vfxHarmonicShaper.connect(vfxRotaryDelay);
+
+        // Harmony / Doubler parallel path
+        vfxRotaryDelay.connect(vfxHarmonyDelayL);
+        vfxRotaryDelay.connect(vfxHarmonyDelayR);
+        vfxHarmonyDelayL.connect(vfxHarmonyGain);
+        vfxHarmonyDelayR.connect(vfxHarmonyGain);
+        vfxHarmonyGain.connect(vfxMasterOutGain);
+
+        // Delay path
+        vfxRotaryDelay.connect(vfxEchoDelay);
+        vfxEchoDelay.connect(vfxEchoDamp);
+        vfxEchoDamp.connect(vfxEchoFeedback);
+        vfxEchoFeedback.connect(vfxEchoDelay);
+        vfxEchoDamp.connect(vfxEchoWetGain);
+        vfxEchoWetGain.connect(vfxMasterOutGain);
+
+        // Dry path
+        vfxRotaryDelay.connect(vfxDryThruGain);
+        vfxDryThruGain.connect(vfxMasterOutGain);
+
+        vfxMasterOutGain.connect(limiterNode || audioCtx.destination);
+
+        if (wrapper) wrapper.classList.remove('opacity-55', 'pointer-events-none');
+        if (badge) {
+            badge.textContent = 'LIVE ON';
+            badge.className = 'text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-full bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40';
+        }
+        if (sub) sub.textContent = 'AUX Send / Mic Input AKTIF • Real-time FX';
+        updateVocalFxParams();
+        showToast('Live Vocal FX: AKTIF');
+    } catch (err) {
+        vocalFxState.enabled = false;
+        if (toggle) toggle.checked = false;
+        showToast('Izin Mikrofon ditolak / tidak tersedia');
+    }
+}
+
+function updateVocalFxParams() {
+    const readInt = (id, fallback) => parseInt(document.getElementById(id)?.value ?? fallback, 10);
+    vocalFxState.wetMix = readInt('vfxWetMixSlider', vocalFxState.wetMix);
+    vocalFxState.krenyes = readInt('vfxKrenyesSlider', vocalFxState.krenyes);
+    vocalFxState.harmonic = readInt('vfxHarmonicSlider', vocalFxState.harmonic);
+    vocalFxState.delayMs = readInt('vfxDelayTimeSlider', vocalFxState.delayMs);
+    vocalFxState.delayFb = readInt('vfxDelayFbSlider', vocalFxState.delayFb);
+    vocalFxState.rotary = readInt('vfxRotarySlider', vocalFxState.rotary);
+    vocalFxState.harmony = readInt('vfxHarmonySlider', vocalFxState.harmony);
+
+    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    setTxt('vfxWetMixVal', `${vocalFxState.wetMix}%`);
+    setTxt('vfxKrenyesVal', `${vocalFxState.krenyes}%`);
+    setTxt('vfxHarmonicVal', `${vocalFxState.harmonic}%`);
+    setTxt('vfxDelayTimeVal', `${vocalFxState.delayMs} ms`);
+    setTxt('vfxDelayFbVal', `${vocalFxState.delayFb}%`);
+    setTxt('vfxRotaryVal', `${vocalFxState.rotary}%`);
+    setTxt('vfxHarmonyVal', `${vocalFxState.harmony}%`);
+
+    if (!audioCtx || !vfxMasterOutGain) return;
+    const t = audioCtx.currentTime;
+
+    const effKrenyes = vocalFxState.krenyesOn ? vocalFxState.krenyes : 0;
+    if (vfxPresenceFilter) vfxPresenceFilter.gain.setTargetAtTime((effKrenyes / 100) * 4.5, t, 0.02);
+    if (vfxKrenyesFilter) vfxKrenyesFilter.gain.setTargetAtTime((effKrenyes / 100) * 7.5, t, 0.02);
+
+    const effHarmonic = vocalFxState.harmonicOn ? vocalFxState.harmonic : 0;
+    if (vfxHarmonicShaper) vfxHarmonicShaper.curve = makeVocalHarmonicCurve(effHarmonic);
+
+    const effRotary = vocalFxState.modOn ? vocalFxState.rotary : 0;
+    if (vfxRotaryLfo && vfxRotaryDepth && vfxRotaryDelay) {
+        if (vocalFxState.modMode === 'FLANGER') {
+            vfxRotaryLfo.frequency.setTargetAtTime(0.45, t, 0.04);
+            vfxRotaryDelay.delayTime.setTargetAtTime(0.005, t, 0.03);
+            vfxRotaryDepth.gain.setTargetAtTime((effRotary / 100) * 0.0028, t, 0.02);
+        } else if (vocalFxState.modMode === 'ROTARY') {
+            vfxRotaryLfo.frequency.setTargetAtTime(5.4, t, 0.04);
+            vfxRotaryDelay.delayTime.setTargetAtTime(0.012, t, 0.03);
+            vfxRotaryDepth.gain.setTargetAtTime((effRotary / 100) * 0.0048, t, 0.02);
+        } else {
+            vfxRotaryLfo.frequency.setTargetAtTime(1.4, t, 0.04);
+            vfxRotaryDelay.delayTime.setTargetAtTime(0.016, t, 0.03);
+            vfxRotaryDepth.gain.setTargetAtTime((effRotary / 100) * 0.0035, t, 0.02);
+        }
+    }
+
+    const effHarmony = vocalFxState.harmonyOn ? vocalFxState.harmony : 0;
+    if (vfxHarmonyGain) vfxHarmonyGain.gain.setTargetAtTime((effHarmony / 100) * 0.55, t, 0.02);
+
+    const effDelayFb = vocalFxState.delayOn ? vocalFxState.delayFb : 0;
+    if (vfxEchoDelay) vfxEchoDelay.delayTime.setTargetAtTime(vocalFxState.delayMs / 1000, t, 0.03);
+    if (vfxEchoFeedback) vfxEchoFeedback.gain.setTargetAtTime(effDelayFb / 100, t, 0.02);
+    if (vfxEchoWetGain) vfxEchoWetGain.gain.setTargetAtTime((vocalFxState.delayOn && effDelayFb > 0) ? 0.55 : 0, t, 0.02);
+
+    if (vfxDryThruGain) vfxDryThruGain.gain.setTargetAtTime(vocalFxState.sendOnly100Wet ? 0.0 : 0.45, t, 0.02);
+    if (vfxMasterOutGain) vfxMasterOutGain.gain.setTargetAtTime(vocalFxState.enabled ? (vocalFxState.wetMix / 100) : 0, t, 0.02);
+}
+
+function applyVocalFxPreset(key) {
+    const map = {
+        CLEAN: { krenyes: 35, harmonic: 20, rotary: 10, harmony: 15, delayFb: 18, mod: 'CHORUS' },
+        KRENYES: { krenyes: 85, harmonic: 50, rotary: 15, harmony: 25, delayFb: 25, mod: 'CHORUS' },
+        DANGDUT: { krenyes: 65, harmonic: 45, rotary: 22, harmony: 30, delayFb: 48, mod: 'CHORUS' },
+        HARMONIC: { krenyes: 50, harmonic: 85, rotary: 30, harmony: 65, delayFb: 28, mod: 'FLANGER' },
+        ROTARY: { krenyes: 55, harmonic: 40, rotary: 85, harmony: 40, delayFb: 35, mod: 'ROTARY' }
+    };
+    const p = map[key];
+    if (!p) return;
+    document.querySelectorAll('.vfx-preset-btn').forEach(btn => {
+        const active = btn.dataset.vfxp === key;
+        btn.className = active
+            ? 'vfx-preset-btn glass-pill spring-tap px-2.5 py-1 rounded-full text-[10px] font-bold text-[#5AC8FA] border-white/35 whitespace-nowrap cursor-pointer'
+            : 'vfx-preset-btn glass-pill spring-tap px-2.5 py-1 rounded-full text-[10px] font-semibold text-white/70 whitespace-nowrap cursor-pointer';
+    });
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    setVal('vfxKrenyesSlider', p.krenyes);
+    setVal('vfxHarmonicSlider', p.harmonic);
+    setVal('vfxRotarySlider', p.rotary);
+    setVal('vfxHarmonySlider', p.harmony);
+    setVal('vfxDelayFbSlider', p.delayFb);
+    vocalFxState.modMode = p.mod;
+    const modBtn = document.getElementById('vfxModModeBtn');
+    if (modBtn) modBtn.textContent = p.mod.charAt(0) + p.mod.slice(1).toLowerCase();
+    updateVocalFxParams();
+    showToast(`Vocal FX: ${key}`);
+}
+
+function toggleVocalSendOnlyMode() {
+    vocalFxState.sendOnly100Wet = !vocalFxState.sendOnly100Wet;
+    const btn = document.getElementById('vfxSendOnlyBtn');
+    if (btn) {
+        btn.textContent = vocalFxState.sendOnly100Wet ? 'AUX LOOP: 100% WET' : 'DIRECT: DRY + WET';
+        btn.className = vocalFxState.sendOnly100Wet
+            ? 'px-2.5 py-0.5 rounded-full font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 cursor-pointer'
+            : 'px-2.5 py-0.5 rounded-full font-mono-tech font-bold bg-[#0A84FF]/20 text-[#5AC8FA] border border-[#0A84FF]/40 cursor-pointer';
+    }
+    updateVocalFxParams();
+}
+
+// App Boot Initialization
+updateLiveClock();
+setInterval(updateLiveClock, 15000);
+build31BandUI();
+setupMasterEqFader();
+setupEqSideArrows();
+setupSeekSlider();
+setupDraggableBottomNav();
+setupSideEdgeScrollers();
+applyAppTheme(state.themeKey, true);
+renderCustomWallpaper();
+restoreDspStateFromLocal();
+renderPresetsGrid();
+updatePhysicalMixerGuide();
+setupRtaCanvas();
 </script>
 </body>
 </html>
