@@ -112,6 +112,14 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
+            dspService?.setDeviceProfileListener { profile ->
+                runOnUiThread {
+                    if (::webView.isInitialized) {
+                        val safeProfile = profile.replace("'", "\\'")
+                        webView.evaluateJavascript("if(window.onAudioDeviceProfileChanged){window.onAudioDeviceProfileChanged('$safeProfile');}", null)
+                    }
+                }
+            }
             dspService?.initGlobalVisualizer()
             val isNativeSo = dspService?.isNativeSoLoaded() == true
             val appVer = getInstalledAppVersion()
@@ -140,6 +148,7 @@ class MainActivity : AppCompatActivity() {
         override fun onServiceDisconnected(name: ComponentName?) {
             dspService?.setRtaListener(null)
             dspService?.setPlaybackStateListener(null)
+            dspService?.setDeviceProfileListener(null)
             dspService = null
             isServiceBound = false
         }
@@ -1074,6 +1083,7 @@ class MainActivity : AppCompatActivity() {
         if (isServiceBound) {
             dspService?.setRtaListener(null)
             dspService?.setPlaybackStateListener(null)
+            dspService?.setDeviceProfileListener(null)
             try {
                 unbindService(serviceConnection)
             } catch (_: Exception) {

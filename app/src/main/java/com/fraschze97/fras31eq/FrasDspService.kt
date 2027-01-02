@@ -80,6 +80,7 @@ class FrasDspService : Service() {
     private var audioVisualizer: Visualizer? = null
     private var rtaCallback: ((String) -> Unit)? = null
     private var playbackStateCallback: ((Boolean) -> Unit)? = null
+    private var deviceProfileCallback: ((String) -> Unit)? = null
     @Volatile
     var isExternalPlaybackActive: Boolean = false
         private set
@@ -295,6 +296,13 @@ class FrasDspService : Service() {
         playbackStateCallback = listener
         listener?.invoke(isExternalPlaybackActive)
     }
+
+    fun setDeviceProfileListener(listener: ((String) -> Unit)?) {
+        deviceProfileCallback = listener
+        listener?.invoke(activeDeviceProfile)
+    }
+
+    fun getActiveDeviceProfile(): String = activeDeviceProfile
 
     fun initGlobalVisualizer() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -563,6 +571,7 @@ class FrasDspService : Service() {
             HiResDacManager.inspectConnectedDac(this)
         } catch (_: Exception) {
         }
+        deviceProfileCallback?.invoke(activeDeviceProfile)
         updateNotificationContent()
     }
 

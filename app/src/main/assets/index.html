@@ -2887,6 +2887,46 @@ function setupRtaCanvas() {
             if (grBar) grBar.style.width = `${Math.min(100, (Math.abs(smoothedGrDb) / 18) * 100)}%`;
         }
 
+        // Hitung energi frekuensi (Low/Mid/High) & update knob mixer di luar cek ukuran canvas
+        // agar tetap berputar (LIVE TRACK) saat berada di tab Amp & Comp
+        let rawLow = 0, rawMid = 0, rawHigh = 0;
+        const isLiveAudio = hasNativeFft || hasWebFft;
+        if (isLiveAudio) {
+            for (let i = 0; i < 64; i++) {
+                const rawBin = hasNativeFft
+                    ? Math.max(0, Math.min(1, nativeFftBins[i]))
+                    : (webFftArray[logBinIndices[i]] / 255);
+                if (i < 16) rawLow += rawBin;
+                else if (i < 42) rawMid += rawBin;
+                else rawHigh += rawBin;
+            }
+        }
+        if (now - lastMixerLiveUpdate > 65) {
+            lastMixerLiveUpdate = now;
+            if (isLiveAudio) {
+                const lowAvg = rawLow / 16;
+                const midAvg = rawMid / 26;
+                const highAvg = rawHigh / 22;
+                const targetLow = (lowAvg - 0.14) * 14.0;
+                const targetMid = (midAvg - 0.10) * 12.0;
+                const targetHigh = (highAvg - 0.07) * 13.0;
+                const targetGain = ((lowAvg + midAvg + highAvg) / 3 - 0.10) * 10.0;
+                liveLowSmooth += (targetLow - liveLowSmooth) * 0.36;
+                liveMidSmooth += (targetMid - liveMidSmooth) * 0.36;
+                liveHighSmooth += (targetHigh - liveHighSmooth) * 0.36;
+                liveGainSmooth += (targetGain - liveGainSmooth) * 0.36;
+                updatePhysicalMixerGuide({
+                    low: liveLowSmooth,
+                    mid: liveMidSmooth,
+                    high: liveHighSmooth,
+                    gain: liveGainSmooth
+                });
+            } else if (Math.abs(liveLowSmooth) > 0.05 || Math.abs(liveMidSmooth) > 0.05 || Math.abs(liveHighSmooth) > 0.05) {
+                liveLowSmooth = 0; liveMidSmooth = 0; liveHighSmooth = 0; liveGainSmooth = 0;
+                updatePhysicalMixerGuide(null);
+            }
+        }
+
         const r = canvas.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) {
             const w = r.width, h = r.height;
@@ -2905,52 +2945,17 @@ function setupRtaCanvas() {
 
             const barW = Math.max(1.5, (w - 63 * 2) / 64);
             ctx.fillStyle = cachedRtaGradient;
-            let lowSum = 0, midSum = 0, highSum = 0, rawLow = 0, rawMid = 0, rawHigh = 0;
             for (let i = 0; i < 64; i++) {
                 let target = 0.02;
-                let rawBin = 0;
                 if (hasNativeFft && nativeFftBins[i] > 0.001) {
-                    rawBin = Math.max(0, Math.min(1, nativeFftBins[i]));
-                    target = Math.max(0.02, rawBin);
+                    target = Math.max(0.02, Math.max(0, Math.min(1, nativeFftBins[i])));
                 } else if (hasWebFft) {
-                    rawBin = webFftArray[logBinIndices[i]] / 255;
-                    target = Math.max(0.02, rawBin);
+                    target = Math.max(0.02, webFftArray[logBinIndices[i]] / 255);
                 }
                 const val = smoothedRtaBins[i] + (target - smoothedRtaBins[i]) * 0.24;
                 smoothedRtaBins[i] = val;
-                if (i < 16) { lowSum += val; rawLow += rawBin; }
-                else if (i < 42) { midSum += val; rawMid += rawBin; }
-                else { highSum += val; rawHigh += rawBin; }
                 const bh = val * (h - 14);
                 ctx.fillRect(i * (barW + 2), h - bh - 4, barW, bh);
-            }
-
-            // Update Physical Mixer Knobs dynamically from live audio FFT (throttled ~15fps)
-            if (now - lastMixerLiveUpdate > 65) {
-                lastMixerLiveUpdate = now;
-                const isLiveAudio = hasNativeFft || hasWebFft;
-                if (isLiveAudio) {
-                    const lowAvg = rawLow / 16;
-                    const midAvg = rawMid / 26;
-                    const highAvg = rawHigh / 22;
-                    const targetLow = (lowAvg - 0.14) * 14.0;
-                    const targetMid = (midAvg - 0.10) * 12.0;
-                    const targetHigh = (highAvg - 0.07) * 13.0;
-                    const targetGain = ((lowAvg + midAvg + highAvg) / 3 - 0.10) * 10.0;
-                    liveLowSmooth += (targetLow - liveLowSmooth) * 0.36;
-                    liveMidSmooth += (targetMid - liveMidSmooth) * 0.36;
-                    liveHighSmooth += (targetHigh - liveHighSmooth) * 0.36;
-                    liveGainSmooth += (targetGain - liveGainSmooth) * 0.36;
-                    updatePhysicalMixerGuide({
-                        low: liveLowSmooth,
-                        mid: liveMidSmooth,
-                        high: liveHighSmooth,
-                        gain: liveGainSmooth
-                    });
-                } else if (Math.abs(liveLowSmooth) > 0.05 || Math.abs(liveMidSmooth) > 0.05 || Math.abs(liveHighSmooth) > 0.05) {
-                    liveLowSmooth = 0; liveMidSmooth = 0; liveHighSmooth = 0; liveGainSmooth = 0;
-                    updatePhysicalMixerGuide(null);
-                }
             }
 
             ctx.beginPath();
@@ -3393,6 +3398,26 @@ async function toggleVocalFxEngine(enabled) {
         vfxRotaryLfo.connect(vfxRotaryDepth);
         vfxRotaryDepth.connect(vfxRotaryDelay.delayTime);
         vfxRotaryLfo.start();
+
+        // 6. Harmony / Doubler Stereo Branch (TC-Helicon Style)
+        vfxHarmonyDelayL = vfxAudioCtx.createDelay(0.1);
+        vfxHarmonyDelayL.delayTime.value = 0.014;
+        vfxHarmonyDelayR = vfxAudioCtx.createDelay(0.1);
+        vfxHarmonyDelayR.delayTime.value = 0.023;
+        vfxHarmonyGain = vfxAudioCtx.createGain();
+        vfxHarmonyGain.gain.value = 0.15;
+
+        // 7. Echo / Delay Feedback Loop
+        vfxEchoDelay = vfxAudioCtx.createDelay(1.0);
+        vfxEchoDelay.delayTime.value = vocalFxState.delayMs / 1000;
+        vfxEchoDamp = vfxAudioCtx.createBiquadFilter();
+        vfxEchoDamp.type = 'lowpass';
+        vfxEchoDamp.frequency.value = 4200;
+        vfxEchoFeedback = vfxAudioCtx.createGain();
+        vfxEchoFeedback.gain.value = vocalFxState.delayFb / 100;
+        vfxEchoWetGain = vfxAudioCtx.createGain();
+        vfxEchoWetGain.gain.value = 0.5;
+
         // 8. Output Bus (Dry Thru untuk mode non-send-only) + AGC & Anti-Clip Scream Limiter
         vfxDryThruGain = vfxAudioCtx.createGain();
         vfxAgcCompNode = vfxAudioCtx.createDynamicsCompressor();
@@ -3781,41 +3806,85 @@ function runRoomAutoCalibration() {
 
 function toggleAutoProfileSwitching(enabled) {
     autoProfileEnabled = enabled;
+    localStorage.setItem('fras_auto_profile_enabled', enabled ? 'true' : 'false');
+    if (enabled && lastDetectedDeviceProfile) {
+        window.onAudioDeviceProfileChanged(lastDetectedDeviceProfile, true);
+    }
     showToast(enabled ? 'Auto Profile Switching: ON' : 'Auto Profile Switching: OFF');
 }
+
+let lastDetectedDeviceProfile = '';
+window.onAudioDeviceProfileChanged = function(deviceProfile, forceApply = false) {
+    const profile = String(deviceProfile || 'SPEAKER').toUpperCase();
+    const changed = profile !== lastDetectedDeviceProfile;
+    lastDetectedDeviceProfile = profile;
+
+    const statusEl = document.getElementById('autoProfileStatusText');
+    const profileLabelMap = {
+        BLUETOOTH_A2DP: 'BT TWS → AirPods & IEM Audiophile',
+        USB_DAC: 'USB DAC → Flat (Reference)',
+        WIRED: 'Wired 3.5mm → Harman Target 2024',
+        SPEAKER: 'Speaker → Studio Vocal Presence',
+        BT_SCO_BLOCKED: 'BT SCO → Media Mode Enforced'
+    };
+    if (statusEl) {
+        statusEl.textContent = profileLabelMap[profile] || `Output: ${profile}`;
+    }
+
+    if (!autoProfileEnabled || (!changed && !forceApply)) return;
+
+    const presetNameMap = {
+        BLUETOOTH_A2DP: 'AirPods & IEM Audiophile',
+        USB_DAC: 'Flat (Reference)',
+        WIRED: 'Harman Target 2024',
+        SPEAKER: 'Studio Vocal Presence'
+    };
+    const targetName = presetNameMap[profile];
+    if (!targetName) return;
+
+    const targetPreset = BUILTIN_PRESETS.find(p => p.name === targetName);
+    if (targetPreset) {
+        applyPresetObject(targetPreset);
+        showToast(`Auto-Switch (${profile}): ${targetName}`);
+    }
+};
+
+let html5QrScanner = null;
+let isQrScanning = false;
 
 function openSharePresetModal() {
     const modal = document.getElementById('sharePresetModal');
     const area = document.getElementById('sharePresetCodeArea');
     const qrContainer = document.getElementById('presetQrContainer');
-    if (!modal) return;
-    const payload = btoa(JSON.stringify({ n: state.activePreset, g: state.gains, c: state.clarity, b: state.bassBoost, w: state.stereoWidth }));
-    if (area) area.value = payload;
+    const payload = {
+        n: state.activePreset || 'Custom Preset',
+        g: state.gains,
+        c: state.clarity,
+        b: state.bassBoost,
+        w: state.stereoWidth
+    };
+    const encoded = btoa(JSON.stringify(payload));
+    if (area) area.value = encoded;
     if (qrContainer) {
         qrContainer.innerHTML = '';
         if (typeof QRCode !== 'undefined') {
             new QRCode(qrContainer, {
-                text: payload,
+                text: encoded,
                 width: 156,
                 height: 156,
                 colorDark: '#05070e',
                 colorLight: '#ffffff',
                 correctLevel: QRCode.CorrectLevel.L
             });
-        } else {
-            qrContainer.innerHTML = '<span class="text-[10px] text-black font-semibold text-center px-2">Library QR belum termuat (cek koneksi internet)</span>';
         }
     }
-    modal.classList.remove('hidden');
+    if (modal) modal.classList.remove('hidden');
 }
 
 function closeSharePresetModal() {
     stopQrCameraScanner();
     document.getElementById('sharePresetModal')?.classList.add('hidden');
 }
-
-let html5QrScanner = null;
-let isQrScanning = false;
 
 async function toggleQrCameraScanner() {
     if (isQrScanning) {
