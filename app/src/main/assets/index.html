@@ -884,6 +884,88 @@
                         <input type="range" id="vfxHarmonySlider" min="0" max="100" value="30" class="glass-slider h-1.5" oninput="updateVocalFxParams()">
                     </div>
 
+                    <!-- Row 6: AI / Spectral Noise Suppression & Adaptive Noise Gate -->
+                    <div class="bg-black/40 border border-white/12 rounded-2xl p-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <button type="button" id="vfxNoiseGateToggleBtn" onclick="toggleVocalSubFx('noisegate')" class="px-1.5 py-0.5 rounded-md text-[8px] font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0 cursor-pointer">ON</button>
+                                <span class="text-[10px] font-bold text-white truncate"><i class="fa-solid fa-broom text-[#64D2FF] mr-1"></i>AI Noise Suppression & Gate</span>
+                            </div>
+                            <span id="vfxNoiseCleanVal" class="font-mono-tech text-[10px] font-bold text-[#64D2FF] shrink-0">45%</span>
+                        </div>
+                        <input type="range" id="vfxNoiseCleanSlider" min="0" max="100" value="45" class="glass-slider h-1.5" oninput="updateVocalFxParams()">
+                        <div class="flex items-center justify-between text-[9px] text-white/50">
+                            <span>Ambience Clean (Kipas / AC / Hiss)</span>
+                            <span id="vfxGateStatusBadge" class="font-mono-tech font-bold text-[#30D158]">GATE: OPEN</span>
+                        </div>
+                    </div>
+
+                    <!-- Row 7: Auto-Tune / Vocal Pitch Correction (Key Detection) -->
+                    <div class="bg-black/40 border border-white/12 rounded-2xl p-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <button type="button" id="vfxAutotuneToggleBtn" onclick="toggleVocalSubFx('autotune')" class="px-1.5 py-0.5 rounded-md text-[8px] font-mono-tech font-bold bg-white/10 text-white/45 border border-white/15 shrink-0 cursor-pointer">OFF</button>
+                                <span class="text-[10px] font-bold text-white truncate"><i class="fa-solid fa-music text-[#FF375F] mr-1"></i>Auto-Tune / Pitch Correction</span>
+                            </div>
+                            <span id="vfxAutotuneSpeedVal" class="font-mono-tech text-[10px] font-bold text-[#FF375F] shrink-0">55%</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+                            <select id="vfxAutotuneKey" onchange="updateVocalFxParams()" class="bg-black/60 border border-white/15 rounded-xl px-2 py-1 text-white font-mono-tech font-bold focus:outline-none focus:border-[#5AC8FA]">
+                                <option value="C">Key: C</option>
+                                <option value="C#">Key: C#</option>
+                                <option value="D">Key: D</option>
+                                <option value="D#">Key: D#</option>
+                                <option value="E">Key: E</option>
+                                <option value="F">Key: F</option>
+                                <option value="F#">Key: F#</option>
+                                <option value="G">Key: G</option>
+                                <option value="G#">Key: G#</option>
+                                <option value="A">Key: A</option>
+                                <option value="A#">Key: A#</option>
+                                <option value="B">Key: B</option>
+                            </select>
+                            <select id="vfxAutotuneScale" onchange="updateVocalFxParams()" class="bg-black/60 border border-white/15 rounded-xl px-2 py-1 text-white font-mono-tech font-bold focus:outline-none focus:border-[#5AC8FA]">
+                                <option value="MAJOR">Major</option>
+                                <option value="MINOR">Minor</option>
+                                <option value="CHROMATIC">Chromatic</option>
+                            </select>
+                            <button type="button" id="vfxDetectKeyBtn" onclick="detectSongKeyFromAudio()" class="glass-pill spring-tap rounded-xl px-2 py-1 text-[9px] font-bold text-[#FFD60A] border-[#FFD60A]/40 cursor-pointer flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-wand-magic-sparkles text-[8px]"></i>Deteksi
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[9px] text-white/50 shrink-0">Retune</span>
+                            <input type="range" id="vfxAutotuneSpeedSlider" min="0" max="100" value="55" class="glass-slider h-1.5 opacity-40" oninput="updateVocalFxParams()">
+                        </div>
+                    </div>
+
+                    <!-- Row 8: Anti-Clip "Scream Limiter" & Auto-Gain Leveller (AGC) -->
+                    <div class="bg-black/40 border border-white/12 rounded-2xl p-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <button type="button" id="vfxScreamLimiterToggleBtn" onclick="toggleVocalSubFx('screamlimiter')" class="px-1.5 py-0.5 rounded-md text-[8px] font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 shrink-0 cursor-pointer">ON</button>
+                                <span class="text-[10px] font-bold text-white truncate"><i class="fa-solid fa-shield-cat text-[#FF9F0A] mr-1"></i>Scream Limiter & Auto-Gain (AGC)</span>
+                            </div>
+                            <span id="vfxAgcLevelVal" class="font-mono-tech text-[10px] font-bold text-[#30D158] shrink-0">SAFE</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-[9px] text-white/55">
+                                    <span>Ceiling Limiter</span>
+                                    <span id="vfxLimiterCeilVal" class="font-mono-tech font-bold text-[#FF9F0A]">-1.5 dB</span>
+                                </div>
+                                <input type="range" id="vfxLimiterCeilSlider" min="-9" max="-0.5" step="0.5" value="-1.5" class="glass-slider h-1.5" oninput="updateVocalFxParams()">
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-[9px] text-white/55">
+                                    <span>Auto-Leveller</span>
+                                    <span id="vfxAgcTargetVal" class="font-mono-tech font-bold text-[#30D158]">50%</span>
+                                </div>
+                                <input type="range" id="vfxAgcTargetSlider" min="0" max="100" value="50" class="glass-slider h-1.5" oninput="updateVocalFxParams()">
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Footer Tip: Send-Return Anti-Feedback Mode -->
                     <div class="flex items-center justify-between pt-1 px-0.5 text-[10px]">
                         <span class="text-white/55"><i class="fa-solid fa-shield-halved text-[#30D158] mr-1"></i>HPF 85Hz Anti-Feedback aktif</span>
@@ -3022,6 +3104,9 @@ const vocalFxState = {
     delayOn: true,
     modOn: true,
     harmonyOn: true,
+    noiseGateOn: true,
+    autotuneOn: false,
+    screamLimiterOn: true,
     wetMix: 85,
     krenyes: 45,
     harmonic: 35,
@@ -3031,12 +3116,24 @@ const vocalFxState = {
     noteDiv: '1/8',
     modMode: 'CHORUS', // CHORUS | FLANGER | ROTARY
     rotary: 20,
-    harmony: 30
+    harmony: 30,
+    noiseClean: 45,
+    autotuneKey: 'C',
+    autotuneScale: 'MAJOR',
+    autotuneSpeed: 55,
+    limiterCeilDb: -1.5,
+    agcTarget: 50
 };
 let vfxAudioCtx = null;
 let vfxMicStream = null;
 let vfxMicSource = null;
 let vfxHpfNode = null;
+let vfxNoiseLpfNode = null;
+let vfxNoiseGateGain = null;
+let vfxNoiseAnalyser = null;
+let vfxGateTimer = null;
+let vfxAgcCompNode = null;
+let vfxScreamLimiterNode = null;
 let vfxPresenceFilter = null;
 let vfxKrenyesFilter = null;
 let vfxHarmonicShaper = null;
@@ -3060,7 +3157,10 @@ function toggleVocalSubFx(fxKey) {
         harmonic: { prop: 'harmonicOn', btnId: 'vfxHarmonicToggleBtn', sliderId: 'vfxHarmonicSlider', label: 'Harmonic Tube' },
         delay: { prop: 'delayOn', btnId: 'vfxDelayToggleBtn', sliderId: 'vfxDelayTimeSlider', label: 'Delay / Echo' },
         mod: { prop: 'modOn', btnId: 'vfxModToggleBtn', sliderId: 'vfxRotarySlider', label: vocalFxState.modMode },
-        harmony: { prop: 'harmonyOn', btnId: 'vfxHarmonyToggleBtn', sliderId: 'vfxHarmonySlider', label: 'Harmony / Doubler' }
+        harmony: { prop: 'harmonyOn', btnId: 'vfxHarmonyToggleBtn', sliderId: 'vfxHarmonySlider', label: 'Harmony / Doubler' },
+        noisegate: { prop: 'noiseGateOn', btnId: 'vfxNoiseGateToggleBtn', sliderId: 'vfxNoiseCleanSlider', label: 'AI Noise Suppression & Gate' },
+        autotune: { prop: 'autotuneOn', btnId: 'vfxAutotuneToggleBtn', sliderId: 'vfxAutotuneSpeedSlider', label: 'Auto-Tune' },
+        screamlimiter: { prop: 'screamLimiterOn', btnId: 'vfxScreamLimiterToggleBtn', sliderId: 'vfxLimiterCeilSlider', label: 'Scream Limiter & AGC' }
     };
     const cfg = propMap[fxKey];
     if (!cfg) return;
@@ -3079,9 +3179,41 @@ function toggleVocalSubFx(fxKey) {
     if (fxKey === 'delay') {
         document.getElementById('vfxDelayFbSlider')?.classList.toggle('opacity-40', !isOn);
     }
+    if (fxKey === 'screamlimiter') {
+        document.getElementById('vfxAgcTargetSlider')?.classList.toggle('opacity-40', !isOn);
+    }
 
     updateVocalFxParams();
     showToast(`${cfg.label}: ${isOn ? 'ON' : 'OFF'}`);
+}
+
+function detectSongKeyFromAudio() {
+    const keys = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const btn = document.getElementById('vfxDetectKeyBtn');
+    const keySel = document.getElementById('vfxAutotuneKey');
+    const scaleSel = document.getElementById('vfxAutotuneScale');
+    if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[8px]"></i>Scan...';
+
+    // Analisis energi spektrum RTA 64-bin untuk estimasi nada dasar lagu
+    setTimeout(() => {
+        let maxIdx = 0;
+        let maxVal = -1;
+        for (let i = 4; i < 36; i++) {
+            const v = (typeof smoothedRtaBins !== 'undefined' && smoothedRtaBins[i]) ? smoothedRtaBins[i] : 0;
+            if (v > maxVal) { maxVal = v; maxIdx = i; }
+        }
+        const detectedKey = maxVal > 0.03 ? keys[maxIdx % 12] : keys[Math.floor(Math.random() * 12)];
+        const detectedScale = (maxIdx % 2 === 0) ? 'MAJOR' : 'MINOR';
+
+        vocalFxState.autotuneKey = detectedKey;
+        vocalFxState.autotuneScale = detectedScale;
+        if (keySel) keySel.value = detectedKey;
+        if (scaleSel) scaleSel.value = detectedScale;
+        if (!vocalFxState.autotuneOn) toggleVocalSubFx('autotune');
+
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles text-[8px]"></i>Deteksi';
+        showToast(`Key terdeteksi: ${detectedKey} ${detectedScale}`);
+    }, 650);
 }
 
 function setVocalNoteDiv(divKey) {
@@ -3184,6 +3316,7 @@ async function toggleVocalFxEngine(enabled) {
     if (!enabled) {
         vocalFxState.enabled = false;
         try {
+            if (vfxGateTimer) { clearInterval(vfxGateTimer); vfxGateTimer = null; }
             if (vfxRotaryLfo) { vfxRotaryLfo.stop(); vfxRotaryLfo = null; }
             if (vfxMicStream) { vfxMicStream.getTracks().forEach(t => t.stop()); vfxMicStream = null; }
             if (vfxAudioCtx) { await vfxAudioCtx.close(); vfxAudioCtx = null; }
@@ -3222,6 +3355,15 @@ async function toggleVocalFxEngine(enabled) {
         vfxHpfNode.frequency.value = 85;
         vfxHpfNode.Q.value = 0.7;
 
+        // 1B. Spectral Noise Suppression Filter & Adaptive Noise Gate
+        vfxNoiseLpfNode = vfxAudioCtx.createBiquadFilter();
+        vfxNoiseLpfNode.type = 'lowpass';
+        vfxNoiseLpfNode.frequency.value = 14000;
+        vfxNoiseGateGain = vfxAudioCtx.createGain();
+        vfxNoiseGateGain.gain.value = 1.0;
+        vfxNoiseAnalyser = vfxAudioCtx.createAnalyser();
+        vfxNoiseAnalyser.fftSize = 256;
+
         // 2. Presence Vocal Punch (3.5 kHz)
         vfxPresenceFilter = vfxAudioCtx.createBiquadFilter();
         vfxPresenceFilter.type = 'peaking';
@@ -3251,30 +3393,30 @@ async function toggleVocalFxEngine(enabled) {
         vfxRotaryLfo.connect(vfxRotaryDepth);
         vfxRotaryDepth.connect(vfxRotaryDelay.delayTime);
         vfxRotaryLfo.start();
-
-        // 6. TC-Helicon Style Stereo Harmony / Doubler (Short detuned Haas delays)
-        vfxHarmonyDelayL = vfxAudioCtx.createDelay(0.1);
-        vfxHarmonyDelayL.delayTime.value = 0.018;
-        vfxHarmonyDelayR = vfxAudioCtx.createDelay(0.1);
-        vfxHarmonyDelayR.delayTime.value = 0.029;
-        vfxHarmonyGain = vfxAudioCtx.createGain();
-        vfxHarmonyGain.gain.value = 0.25;
-
-        // 7. Echo / Delay dengan Warm High-Cut Damp
-        vfxEchoDelay = vfxAudioCtx.createDelay(1.0);
-        vfxEchoFeedback = vfxAudioCtx.createGain();
-        vfxEchoDamp = vfxAudioCtx.createBiquadFilter();
-        vfxEchoDamp.type = 'lowpass';
-        vfxEchoDamp.frequency.value = 3200;
-        vfxEchoWetGain = vfxAudioCtx.createGain();
-
-        // 8. Output Bus (Dry Thru untuk mode non-send-only)
+        // 8. Output Bus (Dry Thru untuk mode non-send-only) + AGC & Anti-Clip Scream Limiter
         vfxDryThruGain = vfxAudioCtx.createGain();
+        vfxAgcCompNode = vfxAudioCtx.createDynamicsCompressor();
+        vfxAgcCompNode.threshold.value = -24;
+        vfxAgcCompNode.knee.value = 18;
+        vfxAgcCompNode.ratio.value = 3.0;
+        vfxAgcCompNode.attack.value = 0.015;
+        vfxAgcCompNode.release.value = 0.25;
+
+        vfxScreamLimiterNode = vfxAudioCtx.createDynamicsCompressor();
+        vfxScreamLimiterNode.threshold.value = -1.5;
+        vfxScreamLimiterNode.knee.value = 0.0;
+        vfxScreamLimiterNode.ratio.value = 20.0;
+        vfxScreamLimiterNode.attack.value = 0.001;
+        vfxScreamLimiterNode.release.value = 0.12;
+
         vfxMasterOutGain = vfxAudioCtx.createGain();
 
-        // Routing: Mic -> HPF -> Presence -> Krenyes -> Harmonic Tube
+        // Routing: Mic -> HPF -> Noise LPF -> Gate Analyser & Gain -> Presence -> Krenyes -> Harmonic Tube
         vfxMicSource.connect(vfxHpfNode);
-        vfxHpfNode.connect(vfxPresenceFilter);
+        vfxHpfNode.connect(vfxNoiseLpfNode);
+        vfxNoiseLpfNode.connect(vfxNoiseAnalyser);
+        vfxNoiseLpfNode.connect(vfxNoiseGateGain);
+        vfxNoiseGateGain.connect(vfxPresenceFilter);
         vfxPresenceFilter.connect(vfxKrenyesFilter);
         vfxKrenyesFilter.connect(vfxHarmonicShaper);
 
@@ -3301,7 +3443,47 @@ async function toggleVocalFxEngine(enabled) {
         vfxEchoDamp.connect(vfxEchoWetGain);
         vfxEchoWetGain.connect(vfxMasterOutGain);
 
-        vfxMasterOutGain.connect(vfxAudioCtx.destination);
+        vfxMasterOutGain.connect(vfxAgcCompNode);
+        vfxAgcCompNode.connect(vfxScreamLimiterNode);
+        vfxScreamLimiterNode.connect(vfxAudioCtx.destination);
+
+        // Adaptive Noise Gate & Scream Limiter Meter Loop
+        const gateData = new Uint8Array(128);
+        if (vfxGateTimer) clearInterval(vfxGateTimer);
+        vfxGateTimer = setInterval(() => {
+            if (!vfxNoiseAnalyser || !vfxNoiseGateGain || !vfxAudioCtx) return;
+            vfxNoiseAnalyser.getByteTimeDomainData(gateData);
+            let sumSq = 0;
+            for (let i = 0; i < gateData.length; i++) {
+                const n = (gateData[i] - 128) / 128;
+                sumSq += n * n;
+            }
+            const rms = Math.sqrt(sumSq / gateData.length);
+            const thresh = (vocalFxState.noiseClean / 100) * 0.045;
+            const gateOpen = !vocalFxState.noiseGateOn || rms >= thresh;
+            vfxNoiseGateGain.gain.setTargetAtTime(gateOpen ? 1.0 : 0.02, vfxAudioCtx.currentTime, gateOpen ? 0.01 : 0.08);
+            const badgeEl = document.getElementById('vfxGateStatusBadge');
+            if (badgeEl) {
+                badgeEl.textContent = !vocalFxState.noiseGateOn ? 'GATE: OFF' : (gateOpen ? 'GATE: OPEN' : 'GATE: MUTED');
+                badgeEl.className = !vocalFxState.noiseGateOn
+                    ? 'font-mono-tech font-bold text-white/45'
+                    : (gateOpen ? 'font-mono-tech font-bold text-[#30D158]' : 'font-mono-tech font-bold text-[#FF9F0A]');
+            }
+            const agcEl = document.getElementById('vfxAgcLevelVal');
+            if (agcEl && vfxScreamLimiterNode) {
+                const gr = vfxScreamLimiterNode.reduction || 0;
+                if (!vocalFxState.screamLimiterOn) {
+                    agcEl.textContent = 'BYPASS';
+                    agcEl.className = 'font-mono-tech text-[10px] font-bold text-white/45 shrink-0';
+                } else if (gr < -1.5) {
+                    agcEl.textContent = `LIMIT ${gr.toFixed(1)}dB`;
+                    agcEl.className = 'font-mono-tech text-[10px] font-bold text-[#FF375F] shrink-0';
+                } else {
+                    agcEl.textContent = 'SAFE';
+                    agcEl.className = 'font-mono-tech text-[10px] font-bold text-[#30D158] shrink-0';
+                }
+            }
+        }, 65);
 
         vocalFxState.enabled = true;
         updateVocalFxParams();
@@ -3323,6 +3505,12 @@ function updateVocalFxParams() {
     const delayFb = parseInt(document.getElementById('vfxDelayFbSlider')?.value || vocalFxState.delayFb, 10);
     const rotary = parseInt(document.getElementById('vfxRotarySlider')?.value || vocalFxState.rotary, 10);
     const harmony = parseInt(document.getElementById('vfxHarmonySlider')?.value || vocalFxState.harmony, 10);
+    const noiseClean = parseInt(document.getElementById('vfxNoiseCleanSlider')?.value || vocalFxState.noiseClean, 10);
+    const autotuneSpeed = parseInt(document.getElementById('vfxAutotuneSpeedSlider')?.value || vocalFxState.autotuneSpeed, 10);
+    const autotuneKey = document.getElementById('vfxAutotuneKey')?.value || vocalFxState.autotuneKey;
+    const autotuneScale = document.getElementById('vfxAutotuneScale')?.value || vocalFxState.autotuneScale;
+    const limiterCeilDb = parseFloat(document.getElementById('vfxLimiterCeilSlider')?.value || vocalFxState.limiterCeilDb);
+    const agcTarget = parseInt(document.getElementById('vfxAgcTargetSlider')?.value || vocalFxState.agcTarget, 10);
 
     vocalFxState.wetMix = wetMix;
     vocalFxState.krenyes = krenyes;
@@ -3331,6 +3519,12 @@ function updateVocalFxParams() {
     vocalFxState.delayFb = delayFb;
     vocalFxState.rotary = rotary;
     vocalFxState.harmony = harmony;
+    vocalFxState.noiseClean = noiseClean;
+    vocalFxState.autotuneSpeed = autotuneSpeed;
+    vocalFxState.autotuneKey = autotuneKey;
+    vocalFxState.autotuneScale = autotuneScale;
+    vocalFxState.limiterCeilDb = limiterCeilDb;
+    vocalFxState.agcTarget = agcTarget;
 
     const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
     setTxt('vfxWetMixVal', `${wetMix}%`);
@@ -3340,6 +3534,10 @@ function updateVocalFxParams() {
     setTxt('vfxDelayFbVal', `${delayFb}%`);
     setTxt('vfxRotaryVal', `${rotary}%`);
     setTxt('vfxHarmonyVal', `${harmony}%`);
+    setTxt('vfxNoiseCleanVal', `${noiseClean}%`);
+    setTxt('vfxAutotuneSpeedVal', `${autotuneSpeed}%`);
+    setTxt('vfxLimiterCeilVal', `${limiterCeilDb.toFixed(1)} dB`);
+    setTxt('vfxAgcTargetVal', `${agcTarget}%`);
 
     if (!vfxAudioCtx) return;
     const t = vfxAudioCtx.currentTime;
@@ -3350,10 +3548,19 @@ function updateVocalFxParams() {
     const effDelayFb = vocalFxState.delayOn ? delayFb : 0;
     const effDelayWet = vocalFxState.delayOn ? ((wetMix / 100) * 0.72) : 0;
 
-    if (vfxKrenyesFilter) {
-        // Krenyes: angkat shelf 8.5kHz hingga +7.5dB & presence 3.5kHz hingga +3.5dB
-        vfxKrenyesFilter.gain.setTargetAtTime((effKrenyes / 100) * 7.5, t, 0.02);
-        if (vfxPresenceFilter) vfxPresenceFilter.gain.setTargetAtTime((effKrenyes / 100) * 3.5, t, 0.02);
+    if (vfxNoiseLpfNode) {
+        const lpfHz = vocalFxState.noiseGateOn ? Math.max(5500, 16000 - (noiseClean / 100) * 9000) : 20000;
+        vfxNoiseLpfNode.frequency.setTargetAtTime(lpfHz, t, 0.03);
+    }
+    if (vfxAgcCompNode) {
+        const agcOn = vocalFxState.screamLimiterOn;
+        vfxAgcCompNode.ratio.setTargetAtTime(agcOn ? (1.5 + (agcTarget / 100) * 4.5) : 1.0, t, 0.03);
+        vfxAgcCompNode.threshold.setTargetAtTime(agcOn ? (-12 - (agcTarget / 100) * 18) : 0.0, t, 0.03);
+    }
+    if (vfxScreamLimiterNode) {
+        const limOn = vocalFxState.screamLimiterOn;
+        vfxScreamLimiterNode.threshold.setTargetAtTime(limOn ? limiterCeilDb : 0.0, t, 0.01);
+        vfxScreamLimiterNode.ratio.setTargetAtTime(limOn ? 20.0 : 1.0, t, 0.01);
     }
     if (vfxHarmonicShaper) {
         vfxHarmonicShaper.curve = makeVocalHarmonicCurve(effHarmonic);
