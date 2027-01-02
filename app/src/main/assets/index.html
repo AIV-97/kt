@@ -1599,9 +1599,9 @@
     </div>
 
     <!-- Sheet Modal for About App & OTA Update -->
-    <div id="aboutAppModal" class="hidden fixed sm:absolute inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-center justify-center p-5">
-        <div class="liquid-glass w-full max-w-sm rounded-[32px] p-5 space-y-4">
-            <div class="flex items-center justify-between pb-2 border-b border-white/10">
+    <div id="aboutAppModal" class="hidden fixed sm:absolute inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="liquid-glass w-full max-w-sm max-h-[88vh] rounded-[32px] p-5 flex flex-col gap-3.5">
+            <div class="flex items-center justify-between pb-2.5 border-b border-white/10 shrink-0">
                 <div class="flex items-center gap-2.5">
                     <div class="w-10 h-10 rounded-2xl bg-[#0A84FF]/20 border border-[#0A84FF]/40 flex items-center justify-center text-[#5AC8FA]">
                         <i class="fa-solid fa-wave-square text-base"></i>
@@ -1616,9 +1616,12 @@
                 </button>
             </div>
 
-            <div class="space-y-2 text-[11px] text-white/75 leading-relaxed">
-                <p>Mesin pemroses audio 64-bit presisi tinggi dengan <b>31-Band ISO Graphic EQ</b>, <b>Class-A Tube Amp</b>, <b>Mastering Compressor</b>, <b>Sub-Harmonic Synthesizer</b>, dan <b>Live Vocal FX</b>.</p>
-                <div class="grid grid-cols-2 gap-2 pt-1 text-[10px] font-mono-tech">
+            <div class="flex-1 overflow-y-auto no-scrollbar space-y-3 pr-0.5">
+                <p class="text-[11px] text-white/75 leading-relaxed">
+                    Mesin pemroses audio <b>64-bit presisi tinggi</b> untuk audiophile, operator sound system, dan live streaming dengan latensi ultra-rendah.
+                </p>
+
+                <div class="grid grid-cols-2 gap-2 text-[10px] font-mono-tech">
                     <div class="bg-black/40 border border-white/10 rounded-xl p-2">
                         <span class="text-white/45 block">Sample Rate</span>
                         <span class="text-[#30D158] font-bold">48kHz / 24-Bit</span>
@@ -1628,29 +1631,93 @@
                         <span class="text-[#5AC8FA] font-bold">C++ NDK 64-bit</span>
                     </div>
                 </div>
+
+                <!-- Daftar Fitur Lengkap -->
+                <div class="space-y-2 text-[11px] text-white/80">
+                    <div class="bg-white/[0.05] border border-white/10 rounded-2xl p-2.5 space-y-1">
+                        <div class="font-bold text-[#5AC8FA] flex items-center gap-1.5 text-[11px]">
+                            <i class="fa-solid fa-sliders text-[10px]"></i> Equalizer & Analisis Real-Time
+                        </div>
+                        <ul class="text-[10px] text-white/70 space-y-0.5 pl-4 list-disc">
+                            <li><b>31-Band ISO Graphic EQ</b> (20Hz – 20kHz) + Master Preamp</li>
+                            <li><b>Pro-Q 4 RTA Spectrum</b> 64-bin & Direct Touch-Curve EQ</li>
+                            <li><b>A/B Instant Snapshot Compare</b> & Salin Slot</li>
+                            <li><b>Meter LUFS & True-Peak (dBTP)</b> standar mastering</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-white/[0.05] border border-white/10 rounded-2xl p-2.5 space-y-1">
+                        <div class="font-bold text-[#FF9F0A] flex items-center gap-1.5 text-[11px]">
+                            <i class="fa-solid fa-fire-flame-curved text-[10px]"></i> Amp, Kompresor & Mixer Fisik
+                        </div>
+                        <ul class="text-[10px] text-white/70 space-y-0.5 pl-4 list-disc">
+                            <li><b>Class-A Vacuum Tube Amplifier</b> (Preamp Drive & Warmth)</li>
+                            <li><b>Pro Mastering Compressor</b> + Live Gain Reduction Meter</li>
+                            <li><b>Brickwall Speaker Limiter</b> (-1.0 dBFS anti-clipping)</li>
+                            <li><b>Panduan Mixer Fisik Real-Time</b> (Ch. Musik & Ch. Vokal + HPF)</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-white/[0.05] border border-white/10 rounded-2xl p-2.5 space-y-1">
+                        <div class="font-bold text-[#BF5AF2] flex items-center gap-1.5 text-[11px]">
+                            <i class="fa-solid fa-headphones text-[10px]"></i> Audiophile Suite & Sound System
+                        </div>
+                        <ul class="text-[10px] text-white/70 space-y-0.5 pl-4 list-disc">
+                            <li><b>Binaural Crossfeed</b> & <b>DSEE-HX Upsampler</b> (&gt;12kHz)</li>
+                            <li><b>Fletcher-Munson Dynamic Loudness</b> & <b>3D Stereo Widener</b></li>
+                            <li><b>Dynamic Head-Tracking 3D</b> (Gyroscope + Recenter)</li>
+                            <li><b>Sub-Harmonic Synthesizer</b>, <b>Dynamic EQ</b> & <b>2-Way Active Crossover</b> (Phase & Delay)</li>
+                            <li><b>Room Auto-Calibration</b> (Mic Sweep) & Deteksi USB-C Hi-Res DAC</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-white/[0.05] border border-white/10 rounded-2xl p-2.5 space-y-1">
+                        <div class="font-bold text-[#FF375F] flex items-center gap-1.5 text-[11px]">
+                            <i class="fa-solid fa-microphone-lines text-[10px]"></i> Live Vocal FX (AUX Send)
+                        </div>
+                        <ul class="text-[10px] text-white/70 space-y-0.5 pl-4 list-disc">
+                            <li><b>Vocal Krenyes</b>, <b>Harmonic Tube</b> & <b>HPF 85Hz Anti-Feedback</b></li>
+                            <li><b>Delay / Echo</b> dengan <b>Auto BPM Tempo Sync</b> (Tap Tempo)</li>
+                            <li><b>Modulasi</b> (Chorus / Flanger / Rotary) & <b>Harmony Doubler</b></li>
+                            <li><b>AI Noise Suppression & Gate</b>, <b>Auto-Tune Key Detection</b> & <b>Scream Limiter (AGC)</b></li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-white/[0.05] border border-white/10 rounded-2xl p-2.5 space-y-1">
+                        <div class="font-bold text-[#30D158] flex items-center gap-1.5 text-[11px]">
+                            <i class="fa-solid fa-layer-group text-[10px]"></i> Presets, Media & Kustomisasi
+                        </div>
+                        <ul class="text-[10px] text-white/70 space-y-0.5 pl-4 list-disc">
+                            <li><b>29 Preset Pro & Auto-EQ</b> + <b>Auto Profile Switching</b> per perangkat</li>
+                            <li><b>QR Code & Kode Preset Sharing</b> (Scan Kamera & Impor)</li>
+                            <li><b>Pemutar Audio & YouTube Native</b> (Latar belakang & bebas iklan)</li>
+                            <li><b>9 Tema Studio</b>, <b>Dynamic Color</b>, Custom Warna & Wallpaper Galeri</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- OTA Update Card -->
+                <div class="bg-black/40 border border-white/12 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i id="updateStatusIcon" class="fa-solid fa-cloud-arrow-down text-xs text-[#5AC8FA]"></i>
+                            <span id="updateStatusText" class="text-[10px] font-mono-tech text-white/65 truncate">Versi terpasang: v3.2.0</span>
+                        </div>
+                        <button type="button" id="checkUpdateBtn" onclick="checkForAppUpdate()" class="glass-pill spring-tap px-3 py-1.5 rounded-full text-[10px] font-bold text-[#5AC8FA] shrink-0 cursor-pointer">Cek Update</button>
+                    </div>
+                    <div id="updateProgressWrapper" class="hidden space-y-1">
+                        <div class="flex justify-between text-[9px] font-mono-tech text-white/55">
+                            <span>Mengunduh APK...</span>
+                            <span id="updateProgressPct">0%</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                            <div id="updateProgressBar" class="h-full bg-[#30D158] rounded-full transition-all" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <!-- OTA Update Card -->
-            <div class="bg-black/40 border border-white/12 rounded-2xl p-3 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <i id="updateStatusIcon" class="fa-solid fa-cloud-arrow-down text-xs text-[#5AC8FA]"></i>
-                        <span id="updateStatusText" class="text-[10px] font-mono-tech text-white/65 truncate">Versi terpasang: v3.2.0</span>
-                    </div>
-                    <button type="button" id="checkUpdateBtn" onclick="checkForAppUpdate()" class="glass-pill spring-tap px-3 py-1.5 rounded-full text-[10px] font-bold text-[#5AC8FA] shrink-0 cursor-pointer">Cek Update</button>
-                </div>
-                <div id="updateProgressWrapper" class="hidden space-y-1">
-                    <div class="flex justify-between text-[9px] font-mono-tech text-white/55">
-                        <span>Mengunduh APK...</span>
-                        <span id="updateProgressPct">0%</span>
-                    </div>
-                    <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-                        <div id="updateProgressBar" class="h-full bg-[#30D158] rounded-full transition-all" style="width: 0%;"></div>
-                    </div>
-                </div>
-            </div>
-
-            <button type="button" onclick="closeAboutModal()" class="w-full py-2.5 rounded-2xl text-[13px] font-bold bg-[#0A84FF] text-white spring-tap cursor-pointer">Tutup</button>
+            <button type="button" onclick="closeAboutModal()" class="w-full py-2.5 rounded-2xl text-[13px] font-bold bg-[#0A84FF] text-white spring-tap cursor-pointer shrink-0">Tutup</button>
         </div>
     </div>
 
@@ -2569,6 +2636,26 @@ function applyAppTheme(key, silent = false) {
     const root = document.documentElement;
     root.style.setProperty('--theme-primary', theme.primary); root.style.setProperty('--theme-secondary', theme.secondary);
     root.style.setProperty('--theme-glow-1', theme.glow1); root.style.setProperty('--theme-glow-2', theme.glow2); root.style.setProperty('--theme-glow-3', theme.glow3);
+
+    // Perbarui outline, background, dan ikon ceklis pada daftar pilihan tema
+    document.querySelectorAll('.theme-choice-btn').forEach(btn => {
+        const isActive = btn.dataset.themekey === key;
+        const checkIcon = btn.querySelector('.theme-check-icon');
+        if (isActive) {
+            btn.style.borderColor = theme.secondary;
+            btn.style.backgroundColor = 'rgba(255, 255, 255, 0.12)';
+            btn.classList.remove('border-white/12', 'bg-white/[0.05]');
+            btn.classList.add('bg-white/10');
+            if (checkIcon) checkIcon.classList.remove('hidden');
+        } else {
+            btn.style.borderColor = '';
+            btn.style.backgroundColor = '';
+            btn.classList.remove('border-[#5AC8FA]/70', 'bg-white/10');
+            btn.classList.add('border-white/12', 'bg-white/[0.05]');
+            if (checkIcon) checkIcon.classList.add('hidden');
+        }
+    });
+
     for (let i = 0; i < 31; i++) setBandGain(i, state.gains[i], false);
     if (!silent) showToast(`Tema: ${theme.name}`);
 }
