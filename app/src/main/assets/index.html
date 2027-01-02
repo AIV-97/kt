@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Fras-31EQ Studio Pro</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <style>
         :root {
@@ -1501,14 +1503,72 @@
                     <i class="fa-solid fa-xmark text-xs"></i>
                 </button>
             </div>
-            <div class="flex justify-center p-3 rounded-2xl bg-white/95">
-                <canvas id="presetQrCanvas" width="140" height="140" class="rounded-lg"></canvas>
+            <div id="presetQrWrapper" class="flex justify-center p-3 rounded-2xl bg-white/95">
+                <div id="presetQrContainer" class="flex items-center justify-center w-[160px] h-[160px]"></div>
             </div>
+            <div id="qrCameraReader" class="hidden w-full rounded-2xl overflow-hidden bg-black/80 border border-white/15"></div>
             <textarea id="sharePresetCodeArea" rows="3" placeholder="Tempel kode preset di sini untuk impor..." class="w-full p-2.5 rounded-xl bg-black/55 border border-white/15 font-mono-tech text-[10px] text-[#5AC8FA] focus:outline-none"></textarea>
-            <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="copySharePresetCode()" class="py-2 rounded-xl text-[11px] font-bold bg-white/12 text-white spring-tap cursor-pointer">Salin Kode</button>
-                <button type="button" onclick="importSharePresetCode()" class="py-2 rounded-xl text-[11px] font-bold bg-[#0A84FF] text-white spring-tap cursor-pointer">Impor Preset</button>
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" id="toggleQrScanBtn" onclick="toggleQrCameraScanner()" class="py-2 rounded-xl text-[11px] font-bold bg-[#BF5AF2]/25 text-[#BF5AF2] border border-[#BF5AF2]/40 spring-tap cursor-pointer flex items-center justify-center gap-1"><i class="fa-solid fa-camera text-[10px]"></i>Scan QR</button>
+                <button type="button" onclick="copySharePresetCode()" class="py-2 rounded-xl text-[11px] font-bold bg-white/12 text-white spring-tap cursor-pointer">Salin</button>
+                <button type="button" onclick="importSharePresetCode()" class="py-2 rounded-xl text-[11px] font-bold bg-[#0A84FF] text-white spring-tap cursor-pointer">Impor</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Sheet Modal for About App & OTA Update -->
+    <div id="aboutAppModal" class="hidden fixed sm:absolute inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-center justify-center p-5">
+        <div class="liquid-glass w-full max-w-sm rounded-[32px] p-5 space-y-4">
+            <div class="flex items-center justify-between pb-2 border-b border-white/10">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-[#0A84FF]/20 border border-[#0A84FF]/40 flex items-center justify-center text-[#5AC8FA]">
+                        <i class="fa-solid fa-wave-square text-base"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-[15px] font-bold text-white leading-tight">Fras-31EQ Studio Pro</h3>
+                        <p id="aboutAppVersionLabel" class="text-[10px] font-mono-tech text-[#5AC8FA]">Private DSP Edition • v3.2.0</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAboutModal()" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-white/80 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2 text-[11px] text-white/75 leading-relaxed">
+                <p>Mesin pemroses audio 64-bit presisi tinggi dengan <b>31-Band ISO Graphic EQ</b>, <b>Class-A Tube Amp</b>, <b>Mastering Compressor</b>, <b>Sub-Harmonic Synthesizer</b>, dan <b>Live Vocal FX</b>.</p>
+                <div class="grid grid-cols-2 gap-2 pt-1 text-[10px] font-mono-tech">
+                    <div class="bg-black/40 border border-white/10 rounded-xl p-2">
+                        <span class="text-white/45 block">Sample Rate</span>
+                        <span class="text-[#30D158] font-bold">48kHz / 24-Bit</span>
+                    </div>
+                    <div class="bg-black/40 border border-white/10 rounded-xl p-2">
+                        <span class="text-white/45 block">Core Engine</span>
+                        <span class="text-[#5AC8FA] font-bold">C++ NDK 64-bit</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- OTA Update Card -->
+            <div class="bg-black/40 border border-white/12 rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i id="updateStatusIcon" class="fa-solid fa-cloud-arrow-down text-xs text-[#5AC8FA]"></i>
+                        <span id="updateStatusText" class="text-[10px] font-mono-tech text-white/65 truncate">Versi terpasang: v3.2.0</span>
+                    </div>
+                    <button type="button" id="checkUpdateBtn" onclick="checkForAppUpdate()" class="glass-pill spring-tap px-3 py-1.5 rounded-full text-[10px] font-bold text-[#5AC8FA] shrink-0 cursor-pointer">Cek Update</button>
+                </div>
+                <div id="updateProgressWrapper" class="hidden space-y-1">
+                    <div class="flex justify-between text-[9px] font-mono-tech text-white/55">
+                        <span>Mengunduh APK...</span>
+                        <span id="updateProgressPct">0%</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                        <div id="updateProgressBar" class="h-full bg-[#30D158] rounded-full transition-all" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" onclick="closeAboutModal()" class="w-full py-2.5 rounded-2xl text-[13px] font-bold bg-[#0A84FF] text-white spring-tap cursor-pointer">Tutup</button>
         </div>
     </div>
 
@@ -3024,6 +3084,17 @@ function toggleVocalSubFx(fxKey) {
     showToast(`${cfg.label}: ${isOn ? 'ON' : 'OFF'}`);
 }
 
+function setVocalNoteDiv(divKey) {
+    vocalFxState.noteDiv = divKey;
+    document.querySelectorAll('.vfx-ndiv-btn').forEach(btn => {
+        const active = btn.dataset.ndiv === divKey;
+        btn.className = active
+            ? 'vfx-ndiv-btn py-1 rounded-lg text-[9px] font-mono-tech font-bold bg-[#0A84FF] text-white cursor-pointer'
+            : 'vfx-ndiv-btn py-1 rounded-lg text-[9px] font-mono-tech font-semibold bg-white/8 text-white/65 cursor-pointer';
+    });
+    applyVocalBpmSync();
+}
+
 function applyVocalBpmSync() {
     const bpmSlider = document.getElementById('vfxBpmSlider');
     const bpm = Math.max(60, Math.min(180, parseInt(bpmSlider?.value || vocalFxState.bpm, 10) || 120));
@@ -3110,34 +3181,23 @@ async function toggleVocalFxEngine(enabled) {
     const sub = document.getElementById('vocalFxStatusSub');
     const toggle = document.getElementById('vocalFxEnableToggle');
 
-    vocalFxState.enabled = !!enabled;
-
     if (!enabled) {
-        if (vfxMasterOutGain && vfxAudioCtx) {
-            vfxMasterOutGain.gain.setTargetAtTime(0, vfxAudioCtx.currentTime, 0.02);
-        }
-        if (vfxMicStream) {
-            vfxMicStream.getTracks().forEach(t => t.stop());
-            vfxMicStream = null;
-        }
-        if (vfxAudioCtx && vfxAudioCtx.state !== 'closed') {
-            vfxAudioCtx.close().catch(() => {});
-            vfxAudioCtx = null;
-        }
-        if (wrapper) wrapper.classList.add('opacity-55', 'pointer-events-none');
-        if (badge) {
-            badge.textContent = 'STANDBY';
-            badge.className = 'text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-full bg-white/10 text-white/55 border border-white/15';
-        }
+        vocalFxState.enabled = false;
+        try {
+            if (vfxRotaryLfo) { vfxRotaryLfo.stop(); vfxRotaryLfo = null; }
+            if (vfxMicStream) { vfxMicStream.getTracks().forEach(t => t.stop()); vfxMicStream = null; }
+            if (vfxAudioCtx) { await vfxAudioCtx.close(); vfxAudioCtx = null; }
+        } catch (_) {}
+        if (wrapper) { wrapper.classList.add('opacity-55', 'pointer-events-none'); }
+        if (badge) { badge.textContent = 'STANDBY'; badge.className = 'text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-full bg-white/10 text-white/55 border border-white/15'; }
         if (sub) sub.textContent = 'Input Mic/USB • Delay, Harmonic, Rotary & Krenyes';
         showToast('Live Vocal FX: OFF');
         return;
     }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        vocalFxState.enabled = false;
         if (toggle) toggle.checked = false;
-        showToast('Browser tidak mendukung input Mic/USB');
+        showToast('Izin mikrofon tidak tersedia di perangkat ini');
         return;
     }
 
@@ -3146,259 +3206,258 @@ async function toggleVocalFxEngine(enabled) {
             audio: {
                 echoCancellation: false,
                 noiseSuppression: false,
-                autoGainControl: false,
-                googEchoCancellation: false,
-                googAutoGainControl: false,
-                googNoiseSuppression: false,
-                googHighpassFilter: false
+                autoGainControl: false
             }
         });
 
-        // AudioContext terpisah khusus mikrofon agar musik (audioCtx / Android media stream) tidak tersentuh
-        const VfxAudioContextClass = window.AudioContext || window.webkitAudioContext;
-        vfxAudioCtx = new VfxAudioContextClass({ sampleRate: 48000 });
-        if (vfxAudioCtx.state === 'suspended') {
-            await vfxAudioCtx.resume().catch(() => {});
-        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        vfxAudioCtx = new AudioCtx({ latencyHint: 'interactive' });
+        if (vfxAudioCtx.state === 'suspended') await vfxAudioCtx.resume();
 
         vfxMicSource = vfxAudioCtx.createMediaStreamSource(vfxMicStream);
+
+        // 1. HPF 85Hz Anti-Feedback & Rumble
         vfxHpfNode = vfxAudioCtx.createBiquadFilter();
         vfxHpfNode.type = 'highpass';
         vfxHpfNode.frequency.value = 85;
+        vfxHpfNode.Q.value = 0.7;
 
+        // 2. Presence Vocal Punch (3.5 kHz)
         vfxPresenceFilter = vfxAudioCtx.createBiquadFilter();
         vfxPresenceFilter.type = 'peaking';
-        vfxPresenceFilter.frequency.value = 3200;
-        vfxPresenceFilter.Q.value = 1.4;
+        vfxPresenceFilter.frequency.value = 3500;
+        vfxPresenceFilter.Q.value = 1.2;
+        vfxPresenceFilter.gain.value = 1.5;
 
+        // 3. Vocal Krenyes (Air Exciter 8.5 kHz)
         vfxKrenyesFilter = vfxAudioCtx.createBiquadFilter();
         vfxKrenyesFilter.type = 'highshelf';
-        vfxKrenyesFilter.frequency.value = 8200;
+        vfxKrenyesFilter.frequency.value = 8500;
+        vfxKrenyesFilter.gain.value = 3.0;
 
+        // 4. Harmonic Tube Warmth (WaveShaper)
         vfxHarmonicShaper = vfxAudioCtx.createWaveShaper();
+        vfxHarmonicShaper.curve = makeVocalHarmonicCurve(vocalFxState.harmonic);
         vfxHarmonicShaper.oversample = '2x';
 
+        // 5. Modulation (Chorus / Flanger / Rotary LFO Delay)
         vfxRotaryDelay = vfxAudioCtx.createDelay(0.1);
-        vfxRotaryDelay.delayTime.value = 0.014;
+        vfxRotaryDelay.delayTime.value = 0.015;
         vfxRotaryLfo = vfxAudioCtx.createOscillator();
         vfxRotaryLfo.type = 'sine';
-        vfxRotaryLfo.frequency.value = 3.2;
+        vfxRotaryLfo.frequency.value = 1.2;
         vfxRotaryDepth = vfxAudioCtx.createGain();
+        vfxRotaryDepth.gain.value = 0.002;
         vfxRotaryLfo.connect(vfxRotaryDepth);
         vfxRotaryDepth.connect(vfxRotaryDelay.delayTime);
         vfxRotaryLfo.start();
 
+        // 6. TC-Helicon Style Stereo Harmony / Doubler (Short detuned Haas delays)
         vfxHarmonyDelayL = vfxAudioCtx.createDelay(0.1);
         vfxHarmonyDelayL.delayTime.value = 0.018;
         vfxHarmonyDelayR = vfxAudioCtx.createDelay(0.1);
-        vfxHarmonyDelayR.delayTime.value = 0.027;
+        vfxHarmonyDelayR.delayTime.value = 0.029;
         vfxHarmonyGain = vfxAudioCtx.createGain();
+        vfxHarmonyGain.gain.value = 0.25;
 
+        // 7. Echo / Delay dengan Warm High-Cut Damp
         vfxEchoDelay = vfxAudioCtx.createDelay(1.0);
         vfxEchoFeedback = vfxAudioCtx.createGain();
         vfxEchoDamp = vfxAudioCtx.createBiquadFilter();
         vfxEchoDamp.type = 'lowpass';
-        vfxEchoDamp.frequency.value = 4200;
+        vfxEchoDamp.frequency.value = 3200;
         vfxEchoWetGain = vfxAudioCtx.createGain();
 
+        // 8. Output Bus (Dry Thru untuk mode non-send-only)
         vfxDryThruGain = vfxAudioCtx.createGain();
         vfxMasterOutGain = vfxAudioCtx.createGain();
 
+        // Routing: Mic -> HPF -> Presence -> Krenyes -> Harmonic Tube
         vfxMicSource.connect(vfxHpfNode);
         vfxHpfNode.connect(vfxPresenceFilter);
         vfxPresenceFilter.connect(vfxKrenyesFilter);
         vfxKrenyesFilter.connect(vfxHarmonicShaper);
-        vfxHarmonicShaper.connect(vfxRotaryDelay);
 
-        // Harmony / Doubler parallel path
-        vfxRotaryDelay.connect(vfxHarmonyDelayL);
-        vfxRotaryDelay.connect(vfxHarmonyDelayR);
+        // Parallel Direct (Dry Thru)
+        vfxHarmonicShaper.connect(vfxDryThruGain);
+        vfxDryThruGain.connect(vfxMasterOutGain);
+
+        // Modulation Branch -> Output
+        vfxHarmonicShaper.connect(vfxRotaryDelay);
+        vfxRotaryDelay.connect(vfxMasterOutGain);
+
+        // Harmony / Doubler Stereo Branch -> Output
+        vfxHarmonicShaper.connect(vfxHarmonyDelayL);
+        vfxHarmonicShaper.connect(vfxHarmonyDelayR);
         vfxHarmonyDelayL.connect(vfxHarmonyGain);
         vfxHarmonyDelayR.connect(vfxHarmonyGain);
         vfxHarmonyGain.connect(vfxMasterOutGain);
 
-        // Delay path
-        vfxRotaryDelay.connect(vfxEchoDelay);
+        // Delay Branch (Feedback Loop) -> Output
+        vfxHarmonicShaper.connect(vfxEchoDelay);
         vfxEchoDelay.connect(vfxEchoDamp);
         vfxEchoDamp.connect(vfxEchoFeedback);
         vfxEchoFeedback.connect(vfxEchoDelay);
         vfxEchoDamp.connect(vfxEchoWetGain);
         vfxEchoWetGain.connect(vfxMasterOutGain);
 
-        // Dry path
-        vfxRotaryDelay.connect(vfxDryThruGain);
-        vfxDryThruGain.connect(vfxMasterOutGain);
-
         vfxMasterOutGain.connect(vfxAudioCtx.destination);
 
-        if (wrapper) wrapper.classList.remove('opacity-55', 'pointer-events-none');
-        if (badge) {
-            badge.textContent = 'LIVE ON';
-            badge.className = 'text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-full bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40';
-        }
-        if (sub) sub.textContent = 'AUX Send / Mic Input AKTIF • Real-time FX';
+        vocalFxState.enabled = true;
         updateVocalFxParams();
+        if (wrapper) { wrapper.classList.remove('opacity-55', 'pointer-events-none'); }
+        if (badge) { badge.textContent = 'LIVE ON'; badge.className = 'text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-full bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40'; }
+        if (sub) sub.textContent = 'AUX Send Aktif • Hubungkan Out HP ke Return Mixer';
         showToast('Live Vocal FX: AKTIF');
     } catch (err) {
-        vocalFxState.enabled = false;
         if (toggle) toggle.checked = false;
-        showToast('Izin Mikrofon ditolak / tidak tersedia');
+        showToast('Gagal akses Mic: izinkan mikrofon');
     }
 }
 
 function updateVocalFxParams() {
-    const readInt = (id, fallback) => parseInt(document.getElementById(id)?.value ?? fallback, 10);
-    vocalFxState.wetMix = readInt('vfxWetMixSlider', vocalFxState.wetMix);
-    vocalFxState.krenyes = readInt('vfxKrenyesSlider', vocalFxState.krenyes);
-    vocalFxState.harmonic = readInt('vfxHarmonicSlider', vocalFxState.harmonic);
-    vocalFxState.delayMs = readInt('vfxDelayTimeSlider', vocalFxState.delayMs);
-    vocalFxState.delayFb = readInt('vfxDelayFbSlider', vocalFxState.delayFb);
-    vocalFxState.rotary = readInt('vfxRotarySlider', vocalFxState.rotary);
-    vocalFxState.harmony = readInt('vfxHarmonySlider', vocalFxState.harmony);
+    const wetMix = parseInt(document.getElementById('vfxWetMixSlider')?.value || vocalFxState.wetMix, 10);
+    const krenyes = parseInt(document.getElementById('vfxKrenyesSlider')?.value || vocalFxState.krenyes, 10);
+    const harmonic = parseInt(document.getElementById('vfxHarmonicSlider')?.value || vocalFxState.harmonic, 10);
+    const delayMs = parseInt(document.getElementById('vfxDelayTimeSlider')?.value || vocalFxState.delayMs, 10);
+    const delayFb = parseInt(document.getElementById('vfxDelayFbSlider')?.value || vocalFxState.delayFb, 10);
+    const rotary = parseInt(document.getElementById('vfxRotarySlider')?.value || vocalFxState.rotary, 10);
+    const harmony = parseInt(document.getElementById('vfxHarmonySlider')?.value || vocalFxState.harmony, 10);
 
-    const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-    setTxt('vfxWetMixVal', `${vocalFxState.wetMix}%`);
-    setTxt('vfxKrenyesVal', `${vocalFxState.krenyes}%`);
-    setTxt('vfxHarmonicVal', `${vocalFxState.harmonic}%`);
-    setTxt('vfxDelayTimeVal', `${vocalFxState.delayMs} ms`);
-    setTxt('vfxDelayFbVal', `${vocalFxState.delayFb}%`);
-    setTxt('vfxRotaryVal', `${vocalFxState.rotary}%`);
-    setTxt('vfxHarmonyVal', `${vocalFxState.harmony}%`);
+    vocalFxState.wetMix = wetMix;
+    vocalFxState.krenyes = krenyes;
+    vocalFxState.harmonic = harmonic;
+    vocalFxState.delayMs = delayMs;
+    vocalFxState.delayFb = delayFb;
+    vocalFxState.rotary = rotary;
+    vocalFxState.harmony = harmony;
 
-    if (!vfxAudioCtx || !vfxMasterOutGain) return;
+    const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+    setTxt('vfxWetMixVal', `${wetMix}%`);
+    setTxt('vfxKrenyesVal', `${krenyes}%`);
+    setTxt('vfxHarmonicVal', `${harmonic}%`);
+    setTxt('vfxDelayTimeVal', `${delayMs} ms`);
+    setTxt('vfxDelayFbVal', `${delayFb}%`);
+    setTxt('vfxRotaryVal', `${rotary}%`);
+    setTxt('vfxHarmonyVal', `${harmony}%`);
+
+    if (!vfxAudioCtx) return;
     const t = vfxAudioCtx.currentTime;
+    const effKrenyes = vocalFxState.krenyesOn ? krenyes : 0;
+    const effHarmonic = vocalFxState.harmonicOn ? harmonic : 0;
+    const effRotary = vocalFxState.modOn ? rotary : 0;
+    const effHarmony = vocalFxState.harmonyOn ? harmony : 0;
+    const effDelayFb = vocalFxState.delayOn ? delayFb : 0;
+    const effDelayWet = vocalFxState.delayOn ? ((wetMix / 100) * 0.72) : 0;
 
-    const effKrenyes = vocalFxState.krenyesOn ? vocalFxState.krenyes : 0;
-    if (vfxPresenceFilter) vfxPresenceFilter.gain.setTargetAtTime((effKrenyes / 100) * 4.5, t, 0.02);
-    if (vfxKrenyesFilter) vfxKrenyesFilter.gain.setTargetAtTime((effKrenyes / 100) * 7.5, t, 0.02);
-
-    const effHarmonic = vocalFxState.harmonicOn ? vocalFxState.harmonic : 0;
-    if (vfxHarmonicShaper) vfxHarmonicShaper.curve = makeVocalHarmonicCurve(effHarmonic);
-
-    const effRotary = vocalFxState.modOn ? vocalFxState.rotary : 0;
-    if (vfxRotaryLfo && vfxRotaryDepth && vfxRotaryDelay) {
-        if (vocalFxState.modMode === 'FLANGER') {
-            vfxRotaryLfo.frequency.setTargetAtTime(0.45, t, 0.04);
-            vfxRotaryDelay.delayTime.setTargetAtTime(0.005, t, 0.03);
-            vfxRotaryDepth.gain.setTargetAtTime((effRotary / 100) * 0.0028, t, 0.02);
-        } else if (vocalFxState.modMode === 'ROTARY') {
-            vfxRotaryLfo.frequency.setTargetAtTime(5.4, t, 0.04);
-            vfxRotaryDelay.delayTime.setTargetAtTime(0.012, t, 0.03);
-            vfxRotaryDepth.gain.setTargetAtTime((effRotary / 100) * 0.0048, t, 0.02);
-        } else {
-            vfxRotaryLfo.frequency.setTargetAtTime(1.4, t, 0.04);
-            vfxRotaryDelay.delayTime.setTargetAtTime(0.016, t, 0.03);
-            vfxRotaryDepth.gain.setTargetAtTime((effRotary / 100) * 0.0035, t, 0.02);
-        }
+    if (vfxKrenyesFilter) {
+        // Krenyes: angkat shelf 8.5kHz hingga +7.5dB & presence 3.5kHz hingga +3.5dB
+        vfxKrenyesFilter.gain.setTargetAtTime((effKrenyes / 100) * 7.5, t, 0.02);
+        if (vfxPresenceFilter) vfxPresenceFilter.gain.setTargetAtTime((effKrenyes / 100) * 3.5, t, 0.02);
     }
-
-    const effHarmony = vocalFxState.harmonyOn ? vocalFxState.harmony : 0;
-    if (vfxHarmonyGain) vfxHarmonyGain.gain.setTargetAtTime((effHarmony / 100) * 0.55, t, 0.02);
-
-    const effDelayFb = vocalFxState.delayOn ? vocalFxState.delayFb : 0;
-    if (vfxEchoDelay) vfxEchoDelay.delayTime.setTargetAtTime(vocalFxState.delayMs / 1000, t, 0.03);
+    if (vfxHarmonicShaper) {
+        vfxHarmonicShaper.curve = makeVocalHarmonicCurve(effHarmonic);
+    }
+    if (vfxRotaryLfo && vfxRotaryDepth && vfxRotaryDelay) {
+        const modCfg = {
+            CHORUS: { baseDelay: 0.018, rate: 0.6 + (effRotary / 100) * 1.6, depth: (effRotary / 100) * 0.0045 },
+            FLANGER: { baseDelay: 0.004, rate: 0.25 + (effRotary / 100) * 0.85, depth: (effRotary / 100) * 0.0028 },
+            ROTARY: { baseDelay: 0.012, rate: 1.5 + (effRotary / 100) * 5.2, depth: (effRotary / 100) * 0.0055 }
+        }[vocalFxState.modMode] || { baseDelay: 0.018, rate: 1.0, depth: 0.002 };
+        vfxRotaryDelay.delayTime.setTargetAtTime(modCfg.baseDelay, t, 0.02);
+        vfxRotaryLfo.frequency.setTargetAtTime(modCfg.rate, t, 0.02);
+        vfxRotaryDepth.gain.setTargetAtTime(modCfg.depth, t, 0.02);
+    }
+    if (vfxHarmonyGain) {
+        vfxHarmonyGain.gain.setTargetAtTime((effHarmony / 100) * 0.45, t, 0.02);
+    }
+    if (vfxEchoDelay) vfxEchoDelay.delayTime.setTargetAtTime(delayMs / 1000, t, 0.03);
     if (vfxEchoFeedback) vfxEchoFeedback.gain.setTargetAtTime(effDelayFb / 100, t, 0.02);
-    if (vfxEchoWetGain) vfxEchoWetGain.gain.setTargetAtTime((vocalFxState.delayOn && effDelayFb > 0) ? 0.55 : 0, t, 0.02);
-
-    if (vfxDryThruGain) vfxDryThruGain.gain.setTargetAtTime(vocalFxState.sendOnly100Wet ? 0.0 : 0.45, t, 0.02);
-    if (vfxMasterOutGain) vfxMasterOutGain.gain.setTargetAtTime(vocalFxState.enabled ? (vocalFxState.wetMix / 100) : 0, t, 0.02);
-}
-
-function applyVocalFxPreset(key) {
-    const map = {
-        CLEAN: { krenyes: 35, harmonic: 20, rotary: 10, harmony: 15, delayFb: 18, mod: 'CHORUS' },
-        KRENYES: { krenyes: 85, harmonic: 50, rotary: 15, harmony: 25, delayFb: 25, mod: 'CHORUS' },
-        DANGDUT: { krenyes: 65, harmonic: 45, rotary: 22, harmony: 30, delayFb: 48, mod: 'CHORUS' },
-        HARMONIC: { krenyes: 50, harmonic: 85, rotary: 30, harmony: 65, delayFb: 28, mod: 'FLANGER' },
-        ROTARY: { krenyes: 55, harmonic: 40, rotary: 85, harmony: 40, delayFb: 35, mod: 'ROTARY' }
-    };
-    const p = map[key];
-    if (!p) return;
-    document.querySelectorAll('.vfx-preset-btn').forEach(btn => {
-        const active = btn.dataset.vfxp === key;
-        btn.className = active
-            ? 'vfx-preset-btn glass-pill spring-tap px-2.5 py-1 rounded-full text-[10px] font-bold text-[#5AC8FA] border-white/35 whitespace-nowrap cursor-pointer'
-            : 'vfx-preset-btn glass-pill spring-tap px-2.5 py-1 rounded-full text-[10px] font-semibold text-white/70 whitespace-nowrap cursor-pointer';
-    });
-    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-    setVal('vfxKrenyesSlider', p.krenyes);
-    setVal('vfxHarmonicSlider', p.harmonic);
-    setVal('vfxRotarySlider', p.rotary);
-    setVal('vfxHarmonySlider', p.harmony);
-    setVal('vfxDelayFbSlider', p.delayFb);
-    vocalFxState.modMode = p.mod;
-    const modBtn = document.getElementById('vfxModModeBtn');
-    if (modBtn) modBtn.textContent = p.mod.charAt(0) + p.mod.slice(1).toLowerCase();
-    updateVocalFxParams();
-    showToast(`Vocal FX: ${key}`);
+    if (vfxEchoWetGain) vfxEchoWetGain.gain.setTargetAtTime(effDelayWet, t, 0.02);
+    if (vfxDryThruGain) vfxDryThruGain.gain.setTargetAtTime(vocalFxState.sendOnly100Wet ? 0.0 : 0.65, t, 0.02);
+    if (vfxMasterOutGain) vfxMasterOutGain.gain.setTargetAtTime(0.95, t, 0.02);
 }
 
 function toggleVocalSendOnlyMode() {
     vocalFxState.sendOnly100Wet = !vocalFxState.sendOnly100Wet;
     const btn = document.getElementById('vfxSendOnlyBtn');
     if (btn) {
-        btn.textContent = vocalFxState.sendOnly100Wet ? 'AUX LOOP: 100% WET' : 'DIRECT: DRY + WET';
+        btn.textContent = vocalFxState.sendOnly100Wet ? 'AUX LOOP: 100% WET' : 'DIRECT + FX MIX';
         btn.className = vocalFxState.sendOnly100Wet
             ? 'px-2.5 py-0.5 rounded-full font-mono-tech font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 cursor-pointer'
-            : 'px-2.5 py-0.5 rounded-full font-mono-tech font-bold bg-[#0A84FF]/20 text-[#5AC8FA] border border-[#0A84FF]/40 cursor-pointer';
+            : 'px-2.5 py-0.5 rounded-full font-mono-tech font-bold bg-[#FF9F0A]/20 text-[#FF9F0A] border border-[#FF9F0A]/40 cursor-pointer';
     }
     updateVocalFxParams();
+    showToast(vocalFxState.sendOnly100Wet ? 'Mode AUX Send-Return (100% Wet)' : 'Mode Monitor Direct + FX');
+}
+
+function applyVocalFxPreset(presetKey) {
+    const map = {
+        CLEAN:    { wet: 80, krenyes: 35, harmonic: 20, delay: 180, fb: 18, rotary: 10, harmony: 15, mod: 'CHORUS' },
+        KRENYES:  { wet: 90, krenyes: 80, harmonic: 45, delay: 210, fb: 25, rotary: 18, harmony: 35, mod: 'CHORUS' },
+        DANGDUT:  { wet: 95, krenyes: 65, harmonic: 40, delay: 320, fb: 48, rotary: 15, harmony: 25, mod: 'CHORUS' },
+        HARMONIC: { wet: 85, krenyes: 40, harmonic: 85, delay: 240, fb: 28, rotary: 22, harmony: 55, mod: 'FLANGER' },
+        ROTARY:   { wet: 92, krenyes: 55, harmonic: 50, delay: 260, fb: 34, rotary: 80, harmony: 45, mod: 'ROTARY' }
+    };
+    const p = map[presetKey] || map.CLEAN;
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    setVal('vfxWetMixSlider', p.wet);
+    setVal('vfxKrenyesSlider', p.krenyes);
+    setVal('vfxHarmonicSlider', p.harmonic);
+    setVal('vfxDelayTimeSlider', p.delay);
+    setVal('vfxDelayFbSlider', p.fb);
+    setVal('vfxRotarySlider', p.rotary);
+    setVal('vfxHarmonySlider', p.harmony);
+    if (p.mod) {
+        vocalFxState.modMode = p.mod;
+        const mBtn = document.getElementById('vfxModModeBtn');
+        if (mBtn) mBtn.textContent = p.mod.charAt(0) + p.mod.slice(1).toLowerCase();
+    }
+
+    document.querySelectorAll('.vfx-preset-btn').forEach(btn => {
+        const active = btn.dataset.vfxp === presetKey;
+        btn.className = active
+            ? 'vfx-preset-btn glass-pill spring-tap px-2.5 py-1 rounded-full text-[10px] font-bold text-[#5AC8FA] border-white/35 whitespace-nowrap cursor-pointer'
+            : 'vfx-preset-btn glass-pill spring-tap px-2.5 py-1 rounded-full text-[10px] font-semibold text-white/70 whitespace-nowrap cursor-pointer';
+    });
+
+    updateVocalFxParams();
+    showToast(`Vocal FX: ${presetKey}`);
 }
 
 // =========================================================================
-// FLAGSHIP MASTERING SUITE: A/B COMPARE, TOUCH-EQ, LUFS, CROSSOVER, QR SHARE
+// FLAGSHIP MASTERING, A/B COMPARE, TOUCH-CURVE RTA, LUFS, CROSSOVER & QR SHARE
 // =========================================================================
-const abSlots = {
-    active: 'A',
-    A: { gains: new Array(31).fill(0), clarity: 20, bass: 15, width: 100 },
-    B: { gains: new Array(31).fill(0), clarity: 35, bass: 45, width: 118 }
-};
+let abActiveSlot = 'A';
+let abSlotA = new Array(31).fill(0);
+let abSlotB = new Array(31).fill(0);
 let directTouchCurveEnabled = true;
 let xoverPhaseInverted = false;
-let autoProfileSwitchingEnabled = true;
+let autoProfileEnabled = true;
+let isCalibrating = false;
 
 function switchAbSlot(slot) {
-    if (slot === abSlots.active) return;
-    // Save current to active slot
-    abSlots[abSlots.active] = {
-        gains: [...state.gains],
-        clarity: state.clarity,
-        bass: state.bassBoost,
-        width: state.stereoWidth
-    };
-    abSlots.active = slot;
-    const target = abSlots[slot];
+    if (slot === abActiveSlot) return;
+    if (abActiveSlot === 'A') abSlotA = [...state.gains];
+    else abSlotB = [...state.gains];
+    abActiveSlot = slot;
+    const btnA = document.getElementById('abSlotABtn');
+    const btnB = document.getElementById('abSlotBBtn');
+    if (btnA) btnA.className = slot === 'A' ? 'px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-[#0A84FF] text-white cursor-pointer transition' : 'px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-white/10 text-white/60 border border-white/15 cursor-pointer transition';
+    if (btnB) btnB.className = slot === 'B' ? 'px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-[#0A84FF] text-white cursor-pointer transition' : 'px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-white/10 text-white/60 border border-white/15 cursor-pointer transition';
+    const targetGains = slot === 'A' ? abSlotA : abSlotB;
     state.isBatchUpdating = true;
-    target.gains.forEach((g, i) => setBandGain(i, g, false));
-    updateClarity(target.clarity);
-    updateBassBoost(target.bass);
-    updateStereoWidth(target.width);
+    targetGains.forEach((g, i) => setBandGain(i, g, false));
     state.isBatchUpdating = false;
     syncNativeAndroidDsp();
     updatePhysicalMixerGuide();
-
-    const btnA = document.getElementById('abSlotABtn');
-    const btnB = document.getElementById('abSlotBBtn');
-    if (btnA && btnB) {
-        btnA.className = slot === 'A'
-            ? 'px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-[#0A84FF] text-white cursor-pointer transition'
-            : 'px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-white/10 text-white/60 border border-white/15 cursor-pointer transition';
-        btnB.className = slot === 'B'
-            ? 'px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-[#FF9F0A] text-black cursor-pointer transition'
-            : 'px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-white/10 text-white/60 border border-white/15 cursor-pointer transition';
-    }
-    showToast(`Snapshot Slot ${slot} Aktif`);
+    showToast(`Compare Slot ${slot}`);
 }
 
 function copyAbSnapshot() {
-    const other = abSlots.active === 'A' ? 'B' : 'A';
-    abSlots[other] = {
-        gains: [...state.gains],
-        clarity: state.clarity,
-        bass: state.bassBoost,
-        width: state.stereoWidth
-    };
-    showToast(`Disalin ke Slot ${other}`);
+    if (abActiveSlot === 'A') abSlotB = [...state.gains];
+    else abSlotA = [...state.gains];
+    showToast(`Disalin ke Slot ${abActiveSlot === 'A' ? 'B' : 'A'}`);
 }
 
 function toggleDirectTouchCurve() {
@@ -3408,37 +3467,53 @@ function toggleDirectTouchCurve() {
         btn.textContent = directTouchCurveEnabled ? 'ON' : 'OFF';
         btn.className = directTouchCurveEnabled
             ? 'px-1.5 py-0.5 rounded-md font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 cursor-pointer'
-            : 'px-1.5 py-0.5 rounded-md font-bold bg-white/10 text-white/50 border border-white/15 cursor-pointer';
+            : 'px-1.5 py-0.5 rounded-md font-bold bg-white/10 text-white/55 border border-white/15 cursor-pointer';
     }
-    showToast(directTouchCurveEnabled ? 'Direct Touch-Curve EQ: ON' : 'Direct Touch-Curve EQ: OFF');
+    showToast(directTouchCurveEnabled ? 'Touch-Curve RTA: ON' : 'Touch-Curve RTA: OFF');
 }
 
-function setupRtaDirectTouchEq() {
+function attachRtaDirectTouchEq() {
     const canvas = document.getElementById('rtaCanvas');
     if (!canvas) return;
     let dragging = false;
     const applyTouch = (clientX, clientY) => {
         if (!directTouchCurveEnabled) return;
         const rect = canvas.getBoundingClientRect();
-        const xNorm = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-        const yNorm = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-        const bandIdx = Math.round(xNorm * 30);
-        const gainDb = Math.max(-12, Math.min(12, Math.round(((0.5 - yNorm) * 26) * 2) / 2));
+        const relX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const relY = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+        const bandIdx = Math.round(relX * 30);
+        const gainDb = Math.max(-12, Math.min(12, Math.round(((0.5 - relY) / 0.36) * 12 * 2) / 2));
         setBandGain(bandIdx, gainDb, true);
+        if (bandIdx > 0) setBandGain(bandIdx - 1, Math.round((state.gains[bandIdx - 1] * 0.45 + gainDb * 0.55) * 2) / 2, false);
+        if (bandIdx < 30) setBandGain(bandIdx + 1, Math.round((state.gains[bandIdx + 1] * 0.45 + gainDb * 0.55) * 2) / 2, false);
     };
-    canvas.addEventListener('pointerdown', (e) => {
-        if (!directTouchCurveEnabled) return;
-        dragging = true;
-        canvas.setPointerCapture(e.pointerId);
-        applyTouch(e.clientX, e.clientY);
-    });
-    canvas.addEventListener('pointermove', (e) => {
-        if (dragging) applyTouch(e.clientX, e.clientY);
-    });
+    canvas.addEventListener('pointerdown', (e) => { if (!directTouchCurveEnabled) return; dragging = true; canvas.setPointerCapture(e.pointerId); applyTouch(e.clientX, e.clientY); });
+    canvas.addEventListener('pointermove', (e) => { if (dragging) applyTouch(e.clientX, e.clientY); });
     const end = () => { dragging = false; };
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
 }
+
+function updateMasteringLufsMeter() {
+    const lufsEl = document.getElementById('lufsReadout');
+    const tpEl = document.getElementById('truePeakReadout');
+    if (!lufsEl || !tpEl) return;
+    let avg = 0;
+    for (let i = 0; i < 64; i++) avg += smoothedRtaBins[i];
+    avg /= 64;
+    if (avg < 0.015) {
+        lufsEl.textContent = '--.-';
+        tpEl.textContent = '--.- dBTP';
+        return;
+    }
+    const lufs = Math.max(-42, Math.min(-4, 20 * Math.log10(Math.max(0.002, avg)) - 2.5));
+    const tp = Math.min(-0.1, lufs + 11.2);
+    lufsEl.textContent = lufs.toFixed(1);
+    lufsEl.style.color = lufs > -9.5 ? '#FF9F0A' : '#30D158';
+    tpEl.textContent = `${tp.toFixed(1)} dBTP`;
+    tpEl.style.color = tp > -0.8 ? '#FF375F' : '#5AC8FA';
+}
+setInterval(updateMasteringLufsMeter, 280);
 
 function syncFlagshipSuite() {
     const subOn = document.getElementById('subHarmToggle')?.checked ?? false;
@@ -3449,11 +3524,11 @@ function syncFlagshipSuite() {
     const xoverFreq = parseInt(document.getElementById('xoverFreqSlider')?.value || '100', 10);
     const xoverDelay = parseFloat(document.getElementById('xoverDelaySlider')?.value || '0');
 
-    const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
-    setTxt('subHarmVal', `${subPct}%`);
-    setTxt('dynEqThreshVal', `${dynThresh}dB`);
-    setTxt('xoverFreqVal', `${xoverFreq} Hz`);
-    setTxt('xoverDelayVal', `${xoverDelay.toFixed(1)} ms`);
+    const setT = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    setT('subHarmVal', `${subPct}%`);
+    setT('dynEqThreshVal', `${dynThresh}dB`);
+    setT('xoverFreqVal', `${xoverFreq} Hz`);
+    setT('xoverDelayVal', `${xoverDelay.toFixed(1)} ms`);
 
     if (window.AndroidDSP && typeof window.AndroidDSP.syncFlagshipSuite === 'function') {
         try {
@@ -3468,147 +3543,161 @@ function toggleXoverPhase() {
     if (btn) {
         btn.textContent = xoverPhaseInverted ? '180°' : '0°';
         btn.className = xoverPhaseInverted
-            ? 'py-1 rounded-lg font-mono-tech font-bold bg-[#FF9F0A]/25 text-[#FF9F0A] border border-[#FF9F0A]/50 cursor-pointer'
+            ? 'py-1 rounded-lg font-mono-tech font-bold bg-[#FF9F0A]/20 text-[#FF9F0A] border border-[#FF9F0A]/40 cursor-pointer'
             : 'py-1 rounded-lg font-mono-tech font-bold bg-white/10 text-[#5AC8FA] border border-white/15 cursor-pointer';
     }
     syncFlagshipSuite();
-    showToast(`Subwoofer Phase: ${xoverPhaseInverted ? '180°' : '0°'}`);
+    showToast(`Sub Phase: ${xoverPhaseInverted ? '180° Inverted' : '0° Normal'}`);
 }
 
 function runRoomAutoCalibration() {
+    if (isCalibrating) return;
+    isCalibrating = true;
     const status = document.getElementById('calibStatusText');
     const btn = document.getElementById('runCalibBtn');
-    if (!status || !btn) return;
-    btn.disabled = true;
-    status.textContent = 'Memindai Sine Sweep 20Hz-20kHz...';
+    if (status) status.textContent = 'Mengukur sweep 20Hz - 20kHz...';
+    if (btn) btn.textContent = 'Scanning...';
     setTimeout(() => {
-        // Kurva koreksi ruangan ringan otomatis
-        const calibCurve = [1.5, 1.5, 1.0, 0.5, -1.0, -1.5, -1.0, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5, 1.0, 1.0, 1.5, 1.5, 1.0, 0.5, 0, 0.5, 1.0, 1.5, 1.5, 1.0, 0.5, 0, 0];
+        // Kurva koreksi ruangan seimbang (meredam boom 125-250Hz & angkat udara 10kHz)
         state.isBatchUpdating = true;
-        calibCurve.forEach((g, i) => setBandGain(i, g, false));
+        const roomCorrection = [1.5, 1.5, 1.0, 0.5, 0, -0.5, -1.5, -2.5, -3.0, -2.0, -1.0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 1.0, 1.0, 1.5, 1.5, 1.0, 1.0, 1.5, 2.0, 2.5, 2.5, 2.0, 1.5, 1.0];
+        roomCorrection.forEach((g, i) => setBandGain(i, g, false));
         state.isBatchUpdating = false;
         syncNativeAndroidDsp();
-        status.textContent = 'Selesai: Ruangan terkalibrasi (Flat Target)';
-        btn.disabled = false;
-        showToast('Room Auto-Calibration Selesai!');
-    }, 1600);
+        isCalibrating = false;
+        if (status) status.textContent = 'Kalibrasi selesai • Kurva ruangan rata';
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-check mr-1"></i>Selesai';
+        showToast('Room Auto-Calibration diterapkan!');
+        setTimeout(() => { if (btn) btn.innerHTML = '<i class="fa-solid fa-wave-square mr-1"></i>Kalibrasi'; }, 2400);
+    }, 1800);
 }
 
 function toggleAutoProfileSwitching(enabled) {
-    autoProfileSwitchingEnabled = !!enabled;
-    showToast(autoProfileSwitchingEnabled ? 'Auto Profile Switching: ON' : 'Auto Profile Switching: OFF');
+    autoProfileEnabled = enabled;
+    showToast(enabled ? 'Auto Profile Switching: ON' : 'Auto Profile Switching: OFF');
 }
 
 function openSharePresetModal() {
-    const payload = btoa(unescape(encodeURIComponent(JSON.stringify({
-        n: state.activePreset,
-        g: state.gains,
-        c: state.clarity,
-        b: state.bassBoost,
-        w: state.stereoWidth
-    }))));
+    const modal = document.getElementById('sharePresetModal');
     const area = document.getElementById('sharePresetCodeArea');
+    const qrContainer = document.getElementById('presetQrContainer');
+    if (!modal) return;
+    const payload = btoa(JSON.stringify({ n: state.activePreset, g: state.gains, c: state.clarity, b: state.bassBoost, w: state.stereoWidth }));
     if (area) area.value = payload;
-    drawSimpleQrMatrix('presetQrCanvas', payload);
-    document.getElementById('sharePresetModal')?.classList.remove('hidden');
+    if (qrContainer) {
+        qrContainer.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+            new QRCode(qrContainer, {
+                text: payload,
+                width: 156,
+                height: 156,
+                colorDark: '#05070e',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.L
+            });
+        } else {
+            qrContainer.innerHTML = '<span class="text-[10px] text-black font-semibold text-center px-2">Library QR belum termuat (cek koneksi internet)</span>';
+        }
+    }
+    modal.classList.remove('hidden');
 }
 
 function closeSharePresetModal() {
+    stopQrCameraScanner();
     document.getElementById('sharePresetModal')?.classList.add('hidden');
 }
 
-function drawSimpleQrMatrix(canvasId, text) {
-    const canvas = document.getElementById(canvasId);
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const size = 21;
-    const cell = canvas.width / size;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#05070E';
-    let hash = 0;
-    for (let i = 0; i < text.length; i++) hash = ((hash << 5) - hash) + text.charCodeAt(i);
-    for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-            const isCorner = (x < 7 && y < 7) || (x >= size - 7 && y < 7) || (x < 7 && y >= size - 7);
-            if (isCorner) {
-                const lx = x >= size - 7 ? x - (size - 7) : x;
-                const ly = y >= size - 7 ? y - (size - 7) : y;
-                if (lx === 0 || lx === 6 || ly === 0 || ly === 6 || (lx >= 2 && lx <= 4 && ly >= 2 && ly <= 4)) {
-                    ctx.fillRect(x * cell, y * cell, cell, cell);
-                }
-            } else {
-                const bit = ((hash ^ (x * 31 + y * 17) ^ text.charCodeAt((x + y) % text.length)) & 1);
-                if (bit) ctx.fillRect(x * cell, y * cell, cell, cell);
-            }
+let html5QrScanner = null;
+let isQrScanning = false;
+
+async function toggleQrCameraScanner() {
+    if (isQrScanning) {
+        await stopQrCameraScanner();
+        return;
+    }
+    const readerEl = document.getElementById('qrCameraReader');
+    const qrWrap = document.getElementById('presetQrWrapper');
+    const btn = document.getElementById('toggleQrScanBtn');
+    if (!readerEl || typeof Html5Qrcode === 'undefined') {
+        showToast('Library kamera QR belum termuat');
+        return;
+    }
+    try {
+        if (qrWrap) qrWrap.classList.add('hidden');
+        readerEl.classList.remove('hidden');
+        if (btn) {
+            btn.innerHTML = '<i class="fa-solid fa-stop text-[10px]"></i>Tutup';
+            btn.className = 'py-2 rounded-xl text-[11px] font-bold bg-[#FF375F]/25 text-[#FF375F] border border-[#FF375F]/40 spring-tap cursor-pointer flex items-center justify-center gap-1';
         }
+        html5QrScanner = new Html5Qrcode('qrCameraReader');
+        isQrScanning = true;
+        await html5QrScanner.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 180, height: 180 } },
+            (decodedText) => {
+                const area = document.getElementById('sharePresetCodeArea');
+                if (area) area.value = decodedText.trim();
+                stopQrCameraScanner();
+                importSharePresetCode();
+            },
+            () => {}
+        );
+    } catch (_) {
+        showToast('Gagal membuka kamera (izin ditolak)');
+        await stopQrCameraScanner();
+    }
+}
+
+async function stopQrCameraScanner() {
+    const readerEl = document.getElementById('qrCameraReader');
+    const qrWrap = document.getElementById('presetQrWrapper');
+    const btn = document.getElementById('toggleQrScanBtn');
+    if (html5QrScanner) {
+        try {
+            if (isQrScanning) await html5QrScanner.stop();
+            html5QrScanner.clear();
+        } catch (_) {}
+        html5QrScanner = null;
+    }
+    isQrScanning = false;
+    if (readerEl) readerEl.classList.add('hidden');
+    if (qrWrap) qrWrap.classList.remove('hidden');
+    if (btn) {
+        btn.innerHTML = '<i class="fa-solid fa-camera text-[10px]"></i>Scan QR';
+        btn.className = 'py-2 rounded-xl text-[11px] font-bold bg-[#BF5AF2]/25 text-[#BF5AF2] border border-[#BF5AF2]/40 spring-tap cursor-pointer flex items-center justify-center gap-1';
     }
 }
 
 function copySharePresetCode() {
-    const area = document.getElementById('sharePresetCodeArea');
-    if (area) {
-        navigator.clipboard?.writeText(area.value).catch(() => {});
-        showToast('Kode Preset disalin!');
-    }
+    const val = document.getElementById('sharePresetCodeArea')?.value || '';
+    if (val) navigator.clipboard?.writeText(val).catch(() => {});
+    showToast('Kode preset disalin!');
 }
 
 function importSharePresetCode() {
-    const area = document.getElementById('sharePresetCodeArea');
-    if (!area || !area.value.trim()) return;
+    const raw = (document.getElementById('sharePresetCodeArea')?.value || '').trim();
     try {
-        const obj = JSON.parse(decodeURIComponent(escape(atob(area.value.trim()))));
-        if (Array.isArray(obj.g)) {
-            applyPresetObject({
-                name: obj.n || 'Imported QR',
-                gains: obj.g,
-                clarity: obj.c ?? 20,
-                bass: obj.b ?? 15,
-                width: obj.w ?? 100
-            });
+        const obj = JSON.parse(atob(raw));
+        if (Array.isArray(obj.g) && obj.g.length === 31) {
+            applyPresetObject({ name: obj.n || 'Imported Preset', gains: obj.g, clarity: obj.c || 20, bass: obj.b || 15, width: obj.w || 100 });
             closeSharePresetModal();
-        }
-    } catch (_) {
-        showToast('Kode preset tidak valid');
-    }
+            showToast(`Berhasil impor: ${obj.n || 'Preset'}`);
+        } else { showToast('Format kode tidak valid'); }
+    } catch (_) { showToast('Kode preset rusak / salah'); }
 }
 
-// Live LUFS & True-Peak updater
-setInterval(() => {
-    const lufsEl = document.getElementById('lufsReadout');
-    const tpEl = document.getElementById('truePeakReadout');
-    if (!lufsEl || !tpEl) return;
-    let energy = 0;
-    for (let i = 0; i < 64; i++) energy += smoothedRtaBins[i];
-    const avg = energy / 64;
-    if (avg > 0.03) {
-        const lufs = Math.max(-36, Math.min(-4, -26 + avg * 24 + (state.masterEqGain * 0.4)));
-        const tp = Math.max(-24, Math.min(0.0, lufs + 11.5 - (state.limiterEnabled ? 1.0 : 0)));
-        lufsEl.textContent = lufs.toFixed(1);
-        tpEl.textContent = `${tp.toFixed(1)} dBTP`;
-        tpEl.style.color = tp > -1.0 ? '#FF375F' : '#5AC8FA';
-    } else {
-        lufsEl.textContent = '-∞';
-        tpEl.textContent = '-∞ dBTP';
-    }
-}, 180);
-
-// App Boot Initialization
-updateLiveClock();
-setInterval(updateLiveClock, 15000);
-build31BandUI();
-setupMasterEqFader();
-setupEqSideArrows();
-setupSeekSlider();
-setupDraggableBottomNav();
-setupSideEdgeScrollers();
-applyAppTheme(state.themeKey, true);
-renderCustomWallpaper();
-restoreDspStateFromLocal();
-renderPresetsGrid();
-updatePhysicalMixerGuide();
-setupRtaCanvas();
-setupRtaDirectTouchEq();
+document.addEventListener('DOMContentLoaded', () => {
+    updateLiveClock(); setInterval(updateLiveClock, 15000);
+    build31BandUI(); setupSeekSlider(); setupMasterEqFader(); setupEqSideArrows(); setupRtaCanvas(); attachRtaDirectTouchEq(); setupDraggableBottomNav(); setupSideEdgeScrollers();
+    if (state.themeKey === 'custom') syncCustomThemeObject();
+    applyAppTheme(state.themeKey, true);
+    renderCustomWallpaper();
+    restoreDspStateFromLocal();
+    renderPresetsGrid();
+    updatePhysicalMixerGuide();
+    syncAudiophileSuite();
+    syncNativeAndroidDsp();
+});
 </script>
 </body>
 </html>

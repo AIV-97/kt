@@ -714,6 +714,9 @@ class MainActivity : AppCompatActivity() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             permsToRequest.add(Manifest.permission.RECORD_AUDIO)
         }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            permsToRequest.add(Manifest.permission.CAMERA)
+        }
         if (permsToRequest.isNotEmpty()) {
             permissionLauncher.launch(permsToRequest.toTypedArray())
         }
