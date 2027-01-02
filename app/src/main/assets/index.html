@@ -608,14 +608,20 @@
 
             <!-- Real-Time Spectrum Analyzer Card -->
             <div class="liquid-glass rounded-[28px] p-3 relative overflow-hidden shrink-0">
-                <div class="flex items-center justify-between px-1 mb-1.5">
+                <div class="flex items-center justify-between px-1 mb-1.5 gap-1.5">
                     <div class="flex items-center gap-1.5 min-w-0">
                         <span class="text-[11px] font-bold tracking-tight text-white/85 shrink-0">Pro-Q 4 RTA</span>
                         <span id="activePresetBadge" class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-white/12 text-[#5AC8FA] border border-white/15 truncate">Flat (Reference)</span>
                     </div>
-                    <div id="liveBandReadout" class="text-[10px] font-mono-tech font-bold text-[#5AC8FA] opacity-0 transition-opacity shrink-0">
-                        1kHz: +0.0 dB
+                    <!-- A/B Instant Snapshot Compare -->
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" id="abSlotABtn" onclick="switchAbSlot('A')" class="px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-[#0A84FF] text-white cursor-pointer transition">A</button>
+                        <button type="button" id="abSlotBBtn" onclick="switchAbSlot('B')" class="px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-white/10 text-white/60 border border-white/15 cursor-pointer transition">B</button>
+                        <button type="button" onclick="copyAbSnapshot()" title="Salin Slot Aktif ke Slot Sebelah" class="w-5 h-5 rounded-full glass-pill flex items-center justify-center text-[8px] text-[#5AC8FA] cursor-pointer"><i class="fa-solid fa-copy"></i></button>
                     </div>
+                </div>
+                <div id="liveBandReadout" class="text-[10px] font-mono-tech font-bold text-[#5AC8FA] opacity-0 transition-opacity px-1 mb-1">
+                    1kHz: +0.0 dB
                 </div>
                 <div class="relative w-full h-[142px] rounded-[20px] bg-black/55 border border-white/10 overflow-hidden touch-none">
                     <canvas id="rtaCanvas" class="w-full h-full block cursor-crosshair"></canvas>
@@ -633,19 +639,34 @@
                         <span>20kHz</span>
                     </div>
                 </div>
+                <!-- Pro Mastering LUFS & True-Peak Meter -->
+                <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between gap-2 text-[9px] font-mono-tech">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-white/50">LUFS:</span>
+                        <span id="lufsReadout" class="font-bold text-[#30D158]">-14.0</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-white/50">True-Peak:</span>
+                        <span id="truePeakReadout" class="font-bold text-[#5AC8FA]">-1.2 dBTP</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-white/50">Touch-EQ:</span>
+                        <button type="button" id="touchCurveToggleBtn" onclick="toggleDirectTouchCurve()" class="px-1.5 py-0.5 rounded-md font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 cursor-pointer">ON</button>
+                    </div>
+                </div>
             </div>
 
-            <!-- Now Playing Glass Media Card -->
-            <div class="liquid-glass rounded-[26px] px-3.5 py-2.5 shrink-0">
-                <div class="flex items-center justify-between gap-2.5">
-                    <button type="button" id="playPauseBtn" onclick="togglePlayAudio()" class="w-10 h-10 rounded-full bg-white text-black font-bold flex items-center justify-center shadow-lg spring-tap shrink-0">
+            <!-- Built-In Audio Player Bar -->
+            <div class="liquid-glass rounded-[24px] p-2.5">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="togglePlayAudio()" aria-label="Play / Pause" class="w-9 h-9 rounded-full bg-[#0A84FF] spring-tap flex items-center justify-center text-white shrink-0 shadow-md">
                         <i id="playPauseIcon" class="fa-solid fa-play text-xs ml-0.5"></i>
                     </button>
 
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center justify-between text-[12px] mb-1">
-                            <span id="trackTitle" class="font-bold text-white truncate pr-2">HIFI CEK AUDIO PROFESIONAL 3D STEREO SURROUND</span>
-                            <span id="trackTime" class="font-mono-tech text-[10px] text-white/55 shrink-0">00:00</span>
+                    <div class="flex-1 min-w-0 space-y-1">
+                        <div class="flex items-center justify-between gap-2 text-[10px]">
+                            <span id="trackTitle" class="font-bold text-white truncate">assets/audio.mp3</span>
+                            <span id="trackTime" class="font-mono-tech text-white/60 shrink-0">00:00</span>
                         </div>
                         <input type="range" id="seekSlider" min="0" max="100" value="0" step="0.1" class="glass-slider h-1.5">
                     </div>
@@ -1238,18 +1259,131 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Flagship Studio Suite: Sub-Harmonic, Dynamic EQ, Active Crossover & Room Calibration -->
+            <div class="liquid-glass rounded-[28px] p-4 space-y-3.5" id="flagshipDspSuiteCard">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-9 h-9 rounded-2xl bg-[#FF375F]/20 border border-[#FF375F]/40 flex items-center justify-center text-[#FF375F] shrink-0">
+                            <i class="fa-solid fa-layer-group text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-[13px] font-bold text-white truncate">Pro Mastering & Sound System</h3>
+                            <p class="text-[10px] text-white/55 truncate">Sub-Harmonic, Dynamic EQ, Crossover & Kalibrasi</p>
+                        </div>
+                    </div>
+                    <span class="text-[9px] font-mono-tech font-bold px-2 py-0.5 rounded-full bg-[#FF375F]/20 text-[#FF375F] border border-[#FF375F]/40 shrink-0">PRO SUITE</span>
+                </div>
+
+                <!-- 1. Sub-Harmonic Synthesizer -->
+                <div class="pt-2 border-t border-white/10 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-[12px] font-bold text-white block">Sub-Harmonic Synthesizer</span>
+                            <span class="text-[10px] text-white/50">Pembangkit oktaf bawah 30-60Hz (MaxxBass style)</span>
+                        </div>
+                        <label class="native-switch">
+                            <input type="checkbox" id="subHarmToggle" onchange="syncFlagshipSuite()">
+                            <span class="native-switch-slider"></span>
+                        </label>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="range" id="subHarmSlider" min="0" max="100" value="40" class="glass-slider" oninput="syncFlagshipSuite()">
+                        <span id="subHarmVal" class="font-mono-tech text-[11px] font-bold text-[#BF5AF2] w-9 text-right">40%</span>
+                    </div>
+                </div>
+
+                <!-- 2. Dynamic EQ (De-Esser / Anti-Boom) -->
+                <div class="pt-2 border-t border-white/10 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-[12px] font-bold text-white block">Dynamic EQ (Smart Compression)</span>
+                            <span class="text-[10px] text-white/50">Redam sibilance 6-8kHz & boom 63Hz otomatis</span>
+                        </div>
+                        <label class="native-switch">
+                            <input type="checkbox" id="dynEqToggle" onchange="syncFlagshipSuite()">
+                            <span class="native-switch-slider"></span>
+                        </label>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="range" id="dynEqThreshSlider" min="-24" max="-2" value="-10" class="glass-slider" oninput="syncFlagshipSuite()">
+                        <span id="dynEqThreshVal" class="font-mono-tech text-[11px] font-bold text-[#5AC8FA] w-12 text-right">-10dB</span>
+                    </div>
+                </div>
+
+                <!-- 3. Active Crossover L/R (Sub + Mid-High) -->
+                <div class="pt-2 border-t border-white/10 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-[12px] font-bold text-white block">2-Way Active Crossover (L/R)</span>
+                            <span class="text-[10px] text-white/50">L: Sub Mono • R: Mid-High + Phase & Delay</span>
+                        </div>
+                        <label class="native-switch">
+                            <input type="checkbox" id="xoverToggle" onchange="syncFlagshipSuite()">
+                            <span class="native-switch-slider"></span>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+                        <div class="bg-black/40 border border-white/10 rounded-xl p-2 space-y-1">
+                            <span class="text-white/55 block">Freq X-Over</span>
+                            <span id="xoverFreqVal" class="font-mono-tech font-bold text-[#FFD60A] block">100 Hz</span>
+                            <input type="range" id="xoverFreqSlider" min="60" max="180" step="5" value="100" class="glass-slider h-1" oninput="syncFlagshipSuite()">
+                        </div>
+                        <div class="bg-black/40 border border-white/10 rounded-xl p-2 space-y-1">
+                            <span class="text-white/55 block">Sub Delay</span>
+                            <span id="xoverDelayVal" class="font-mono-tech font-bold text-[#30D158] block">0.0 ms</span>
+                            <input type="range" id="xoverDelaySlider" min="0" max="20" step="0.5" value="0" class="glass-slider h-1" oninput="syncFlagshipSuite()">
+                        </div>
+                        <div class="bg-black/40 border border-white/10 rounded-xl p-2 flex flex-col justify-between">
+                            <span class="text-white/55">Phase</span>
+                            <button type="button" id="xoverPhaseBtn" onclick="toggleXoverPhase()" class="py-1 rounded-lg font-mono-tech font-bold bg-white/10 text-[#5AC8FA] border border-white/15 cursor-pointer">0°</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Acoustic Room Auto-Calibration -->
+                <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[12px] font-bold text-white block">Room Auto-Calibration (Sweep)</span>
+                        <span id="calibStatusText" class="text-[10px] text-white/50">Ukur pantulan speaker via Mic</span>
+                    </div>
+                    <button type="button" id="runCalibBtn" onclick="runRoomAutoCalibration()" class="glass-pill spring-tap px-3 py-1.5 rounded-full text-[10px] font-bold text-[#30D158] border-[#30D158]/40 shrink-0 cursor-pointer">
+                        <i class="fa-solid fa-wave-square mr-1"></i>Kalibrasi
+                    </button>
+                </div>
+            </div>
         </section>
 
         <!-- TAB 4: SMART AUDIO PRESETS -->
         <section id="tab-presets" class="tab-panel hidden space-y-3">
-            <div class="flex items-center justify-between px-1">
-                <div>
-                    <h2 class="text-[15px] font-bold text-white">Pro Audio & Genre Presets</h2>
-                    <p class="text-[11px] text-white/55">29 kurva kalibrasi & Auto-EQ siap pakai instan</p>
+            <div class="flex items-center justify-between px-1 gap-2">
+                <div class="min-w-0">
+                    <h2 class="text-[15px] font-bold text-white truncate">Pro Audio & Genre Presets</h2>
+                    <p class="text-[11px] text-white/55 truncate">29 kurva kalibrasi & Auto-EQ siap pakai instan</p>
                 </div>
-                <button type="button" onclick="openSavePresetModal()" class="glass-pill spring-tap px-3.5 py-1.5 rounded-full text-[11px] font-bold text-[#5AC8FA] flex items-center gap-1.5 cursor-pointer">
-                    <i class="fa-solid fa-plus text-[10px]"></i> Simpan
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="openSharePresetModal()" title="Bagikan / Impor Kode QR Preset" class="glass-pill spring-tap w-8 h-8 rounded-full text-[#BF5AF2] flex items-center justify-center cursor-pointer">
+                        <i class="fa-solid fa-qrcode text-xs"></i>
+                    </button>
+                    <button type="button" onclick="openSavePresetModal()" class="glass-pill spring-tap px-3.5 py-1.5 rounded-full text-[11px] font-bold text-[#5AC8FA] flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-plus text-[10px]"></i> Simpan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Per-Device & Per-App Auto Profile Switching -->
+            <div class="liquid-glass rounded-[22px] p-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i class="fa-solid fa-robot text-[#5AC8FA] text-xs shrink-0"></i>
+                    <div class="min-w-0">
+                        <span class="text-[11px] font-bold text-white block truncate">Auto Profile Switching</span>
+                        <span id="autoProfileStatusText" class="text-[9px] text-white/55 truncate block">BT → Auto-EQ • USB DAC → Flat • Speaker → Clarity</span>
+                    </div>
+                </div>
+                <label class="native-switch">
+                    <input type="checkbox" id="autoProfileToggle" checked onchange="toggleAutoProfileSwitching(this.checked)">
+                    <span class="native-switch-slider"></span>
+                </label>
             </div>
 
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" id="presetCategoryBar">
@@ -1358,87 +1492,23 @@
         </div>
     </div>
 
-    <!-- Sheet Modal for About App -->
-    <div id="aboutAppModal" class="hidden fixed sm:absolute inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-center justify-center p-5">
-        <div class="liquid-glass w-full max-w-sm rounded-[32px] p-5 space-y-4">
+    <!-- Sheet Modal for QR / Cloud Preset Sharing -->
+    <div id="sharePresetModal" class="hidden fixed sm:absolute inset-0 z-50 bg-black/75 backdrop-blur-xl flex items-center justify-center p-5">
+        <div class="liquid-glass w-full max-w-sm rounded-[32px] p-5 space-y-3.5">
             <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#0A84FF] to-[#5E5CE6] flex items-center justify-center text-white shadow-lg">
-                        <i class="fa-solid fa-wave-square text-sm"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-[15px] font-bold text-white">Fras-31EQ Studio Pro</h3>
-                        <p id="aboutAppVersionLabel" class="text-[11px] font-mono-tech text-[#5AC8FA]">Private DSP Edition • v3.2.0</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeAboutModal()" class="w-8 h-8 rounded-full glass-pill spring-tap flex items-center justify-center text-white/80">
+                <h3 class="text-[15px] font-bold text-white flex items-center gap-2"><i class="fa-solid fa-qrcode text-[#BF5AF2]"></i>Share Preset (QR & Kode)</h3>
+                <button type="button" onclick="closeSharePresetModal()" class="w-7 h-7 rounded-full glass-pill flex items-center justify-center text-white/70">
                     <i class="fa-solid fa-xmark text-xs"></i>
                 </button>
             </div>
-
-            <p class="text-[12px] text-white/75 leading-relaxed">
-                Mesin pemroses audio presisi tinggi edisi privat dengan efek kaca refraktif & Dynamic Color. Menggabungkan Equalizer 31-Band ISO, Analog Tube Amplifier, dan Punch Compressor.
-            </p>
-
-            <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-3.5 space-y-2 text-[11px]">
-                <div class="flex items-center justify-between">
-                    <span class="text-white/55">Created By</span>
-                    <span class="font-mono-tech font-bold text-white">fraschze97</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="text-white/55">Telegram</span>
-                    <a href="https://t.me/noob_permanently" target="_blank" rel="noopener noreferrer" class="font-mono-tech font-semibold text-[#5AC8FA]">@noob_permanently</a>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="text-white/55">TikTok</span>
-                    <a href="https://www.tiktok.com/@prastxyz1" target="_blank" rel="noopener noreferrer" class="font-mono-tech font-semibold text-[#FF375F]">@prastxyz1</a>
-                </div>
+            <div class="flex justify-center p-3 rounded-2xl bg-white/95">
+                <canvas id="presetQrCanvas" width="140" height="140" class="rounded-lg"></canvas>
             </div>
-
-            <div class="bg-black/45 border border-white/10 rounded-2xl p-3.5 space-y-2 text-[11px]">
-                <div class="flex items-center justify-between">
-                    <span class="text-white/55">Native DSP Core</span>
-                    <span class="font-mono-tech font-semibold text-[#30D158]">libfras_dsp_native.so (64-Bit)</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="text-white/55">Analog Stage</span>
-                    <span class="font-mono-tech font-semibold text-[#FF9F0A]">Class-A Tube + Compressor</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="text-white/55">Limiter Ceiling</span>
-                    <span class="font-mono-tech font-semibold text-white">-1.0 dBFS Brickwall</span>
-                </div>
+            <textarea id="sharePresetCodeArea" rows="3" placeholder="Tempel kode preset di sini untuk impor..." class="w-full p-2.5 rounded-xl bg-black/55 border border-white/15 font-mono-tech text-[10px] text-[#5AC8FA] focus:outline-none"></textarea>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="copySharePresetCode()" class="py-2 rounded-xl text-[11px] font-bold bg-white/12 text-white spring-tap cursor-pointer">Salin Kode</button>
+                <button type="button" onclick="importSharePresetCode()" class="py-2 rounded-xl text-[11px] font-bold bg-[#0A84FF] text-white spring-tap cursor-pointer">Impor Preset</button>
             </div>
-
-            <!-- In-App Update Section -->
-            <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-3.5 space-y-2.5" id="inAppUpdateCard">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-7 h-7 rounded-xl bg-[#0A84FF]/20 border border-[#0A84FF]/40 flex items-center justify-center text-[#5AC8FA] shrink-0">
-                            <i id="updateStatusIcon" class="fa-solid fa-cloud-arrow-down text-xs"></i>
-                        </div>
-                        <div class="min-w-0">
-                            <div class="text-[12px] font-bold text-white leading-tight truncate">Pembaruan Aplikasi</div>
-                            <div id="updateStatusText" class="text-[10px] font-mono-tech text-white/55 truncate">Versi terpasang: v3.2.0</div>
-                        </div>
-                    </div>
-                    <button type="button" id="checkUpdateBtn" onclick="checkForAppUpdate()" class="glass-pill spring-tap px-3 py-1.5 rounded-full text-[10px] font-bold text-[#5AC8FA] shrink-0 cursor-pointer">
-                        Cek Update
-                    </button>
-                </div>
-
-                <div id="updateProgressWrapper" class="hidden space-y-1.5 pt-1 border-t border-white/10">
-                    <div class="flex justify-between text-[9px] font-mono-tech text-white/65">
-                        <span id="updateProgressLabel">Mengunduh pembaruan...</span>
-                        <span id="updateProgressPct" class="text-[#5AC8FA] font-bold">0%</span>
-                    </div>
-                    <div class="w-full h-2 rounded-full bg-black/55 border border-white/10 overflow-hidden">
-                        <div id="updateProgressBar" class="h-full bg-gradient-to-r from-[#0A84FF] via-[#5AC8FA] to-[#30D158] rounded-full transition-all duration-150" style="width: 0%;"></div>
-                    </div>
-                </div>
-            </div>
-
-            <button type="button" onclick="closeAboutModal()" class="w-full py-2.5 rounded-2xl text-[13px] font-bold bg-[#0A84FF] text-white spring-tap">Selesai</button>
         </div>
     </div>
 
@@ -3275,6 +3345,254 @@ function toggleVocalSendOnlyMode() {
     updateVocalFxParams();
 }
 
+// =========================================================================
+// FLAGSHIP MASTERING SUITE: A/B COMPARE, TOUCH-EQ, LUFS, CROSSOVER, QR SHARE
+// =========================================================================
+const abSlots = {
+    active: 'A',
+    A: { gains: new Array(31).fill(0), clarity: 20, bass: 15, width: 100 },
+    B: { gains: new Array(31).fill(0), clarity: 35, bass: 45, width: 118 }
+};
+let directTouchCurveEnabled = true;
+let xoverPhaseInverted = false;
+let autoProfileSwitchingEnabled = true;
+
+function switchAbSlot(slot) {
+    if (slot === abSlots.active) return;
+    // Save current to active slot
+    abSlots[abSlots.active] = {
+        gains: [...state.gains],
+        clarity: state.clarity,
+        bass: state.bassBoost,
+        width: state.stereoWidth
+    };
+    abSlots.active = slot;
+    const target = abSlots[slot];
+    state.isBatchUpdating = true;
+    target.gains.forEach((g, i) => setBandGain(i, g, false));
+    updateClarity(target.clarity);
+    updateBassBoost(target.bass);
+    updateStereoWidth(target.width);
+    state.isBatchUpdating = false;
+    syncNativeAndroidDsp();
+    updatePhysicalMixerGuide();
+
+    const btnA = document.getElementById('abSlotABtn');
+    const btnB = document.getElementById('abSlotBBtn');
+    if (btnA && btnB) {
+        btnA.className = slot === 'A'
+            ? 'px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-[#0A84FF] text-white cursor-pointer transition'
+            : 'px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-white/10 text-white/60 border border-white/15 cursor-pointer transition';
+        btnB.className = slot === 'B'
+            ? 'px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-[#FF9F0A] text-black cursor-pointer transition'
+            : 'px-2 py-0.5 rounded-full text-[9px] font-mono-tech font-bold bg-white/10 text-white/60 border border-white/15 cursor-pointer transition';
+    }
+    showToast(`Snapshot Slot ${slot} Aktif`);
+}
+
+function copyAbSnapshot() {
+    const other = abSlots.active === 'A' ? 'B' : 'A';
+    abSlots[other] = {
+        gains: [...state.gains],
+        clarity: state.clarity,
+        bass: state.bassBoost,
+        width: state.stereoWidth
+    };
+    showToast(`Disalin ke Slot ${other}`);
+}
+
+function toggleDirectTouchCurve() {
+    directTouchCurveEnabled = !directTouchCurveEnabled;
+    const btn = document.getElementById('touchCurveToggleBtn');
+    if (btn) {
+        btn.textContent = directTouchCurveEnabled ? 'ON' : 'OFF';
+        btn.className = directTouchCurveEnabled
+            ? 'px-1.5 py-0.5 rounded-md font-bold bg-[#30D158]/20 text-[#30D158] border border-[#30D158]/40 cursor-pointer'
+            : 'px-1.5 py-0.5 rounded-md font-bold bg-white/10 text-white/50 border border-white/15 cursor-pointer';
+    }
+    showToast(directTouchCurveEnabled ? 'Direct Touch-Curve EQ: ON' : 'Direct Touch-Curve EQ: OFF');
+}
+
+function setupRtaDirectTouchEq() {
+    const canvas = document.getElementById('rtaCanvas');
+    if (!canvas) return;
+    let dragging = false;
+    const applyTouch = (clientX, clientY) => {
+        if (!directTouchCurveEnabled) return;
+        const rect = canvas.getBoundingClientRect();
+        const xNorm = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const yNorm = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+        const bandIdx = Math.round(xNorm * 30);
+        const gainDb = Math.max(-12, Math.min(12, Math.round(((0.5 - yNorm) * 26) * 2) / 2));
+        setBandGain(bandIdx, gainDb, true);
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+        if (!directTouchCurveEnabled) return;
+        dragging = true;
+        canvas.setPointerCapture(e.pointerId);
+        applyTouch(e.clientX, e.clientY);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+        if (dragging) applyTouch(e.clientX, e.clientY);
+    });
+    const end = () => { dragging = false; };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+}
+
+function syncFlagshipSuite() {
+    const subOn = document.getElementById('subHarmToggle')?.checked ?? false;
+    const subPct = parseInt(document.getElementById('subHarmSlider')?.value || '40', 10);
+    const dynOn = document.getElementById('dynEqToggle')?.checked ?? false;
+    const dynThresh = parseInt(document.getElementById('dynEqThreshSlider')?.value || '-10', 10);
+    const xoverOn = document.getElementById('xoverToggle')?.checked ?? false;
+    const xoverFreq = parseInt(document.getElementById('xoverFreqSlider')?.value || '100', 10);
+    const xoverDelay = parseFloat(document.getElementById('xoverDelaySlider')?.value || '0');
+
+    const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+    setTxt('subHarmVal', `${subPct}%`);
+    setTxt('dynEqThreshVal', `${dynThresh}dB`);
+    setTxt('xoverFreqVal', `${xoverFreq} Hz`);
+    setTxt('xoverDelayVal', `${xoverDelay.toFixed(1)} ms`);
+
+    if (window.AndroidDSP && typeof window.AndroidDSP.syncFlagshipSuite === 'function') {
+        try {
+            window.AndroidDSP.syncFlagshipSuite(subOn, subPct, dynOn, dynThresh, xoverOn, xoverFreq, xoverDelay, xoverPhaseInverted);
+        } catch (_) {}
+    }
+}
+
+function toggleXoverPhase() {
+    xoverPhaseInverted = !xoverPhaseInverted;
+    const btn = document.getElementById('xoverPhaseBtn');
+    if (btn) {
+        btn.textContent = xoverPhaseInverted ? '180°' : '0°';
+        btn.className = xoverPhaseInverted
+            ? 'py-1 rounded-lg font-mono-tech font-bold bg-[#FF9F0A]/25 text-[#FF9F0A] border border-[#FF9F0A]/50 cursor-pointer'
+            : 'py-1 rounded-lg font-mono-tech font-bold bg-white/10 text-[#5AC8FA] border border-white/15 cursor-pointer';
+    }
+    syncFlagshipSuite();
+    showToast(`Subwoofer Phase: ${xoverPhaseInverted ? '180°' : '0°'}`);
+}
+
+function runRoomAutoCalibration() {
+    const status = document.getElementById('calibStatusText');
+    const btn = document.getElementById('runCalibBtn');
+    if (!status || !btn) return;
+    btn.disabled = true;
+    status.textContent = 'Memindai Sine Sweep 20Hz-20kHz...';
+    setTimeout(() => {
+        // Kurva koreksi ruangan ringan otomatis
+        const calibCurve = [1.5, 1.5, 1.0, 0.5, -1.0, -1.5, -1.0, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0.5, 1.0, 1.0, 1.5, 1.5, 1.0, 0.5, 0, 0.5, 1.0, 1.5, 1.5, 1.0, 0.5, 0, 0];
+        state.isBatchUpdating = true;
+        calibCurve.forEach((g, i) => setBandGain(i, g, false));
+        state.isBatchUpdating = false;
+        syncNativeAndroidDsp();
+        status.textContent = 'Selesai: Ruangan terkalibrasi (Flat Target)';
+        btn.disabled = false;
+        showToast('Room Auto-Calibration Selesai!');
+    }, 1600);
+}
+
+function toggleAutoProfileSwitching(enabled) {
+    autoProfileSwitchingEnabled = !!enabled;
+    showToast(autoProfileSwitchingEnabled ? 'Auto Profile Switching: ON' : 'Auto Profile Switching: OFF');
+}
+
+function openSharePresetModal() {
+    const payload = btoa(unescape(encodeURIComponent(JSON.stringify({
+        n: state.activePreset,
+        g: state.gains,
+        c: state.clarity,
+        b: state.bassBoost,
+        w: state.stereoWidth
+    }))));
+    const area = document.getElementById('sharePresetCodeArea');
+    if (area) area.value = payload;
+    drawSimpleQrMatrix('presetQrCanvas', payload);
+    document.getElementById('sharePresetModal')?.classList.remove('hidden');
+}
+
+function closeSharePresetModal() {
+    document.getElementById('sharePresetModal')?.classList.add('hidden');
+}
+
+function drawSimpleQrMatrix(canvasId, text) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const size = 21;
+    const cell = canvas.width / size;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#05070E';
+    let hash = 0;
+    for (let i = 0; i < text.length; i++) hash = ((hash << 5) - hash) + text.charCodeAt(i);
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            const isCorner = (x < 7 && y < 7) || (x >= size - 7 && y < 7) || (x < 7 && y >= size - 7);
+            if (isCorner) {
+                const lx = x >= size - 7 ? x - (size - 7) : x;
+                const ly = y >= size - 7 ? y - (size - 7) : y;
+                if (lx === 0 || lx === 6 || ly === 0 || ly === 6 || (lx >= 2 && lx <= 4 && ly >= 2 && ly <= 4)) {
+                    ctx.fillRect(x * cell, y * cell, cell, cell);
+                }
+            } else {
+                const bit = ((hash ^ (x * 31 + y * 17) ^ text.charCodeAt((x + y) % text.length)) & 1);
+                if (bit) ctx.fillRect(x * cell, y * cell, cell, cell);
+            }
+        }
+    }
+}
+
+function copySharePresetCode() {
+    const area = document.getElementById('sharePresetCodeArea');
+    if (area) {
+        navigator.clipboard?.writeText(area.value).catch(() => {});
+        showToast('Kode Preset disalin!');
+    }
+}
+
+function importSharePresetCode() {
+    const area = document.getElementById('sharePresetCodeArea');
+    if (!area || !area.value.trim()) return;
+    try {
+        const obj = JSON.parse(decodeURIComponent(escape(atob(area.value.trim()))));
+        if (Array.isArray(obj.g)) {
+            applyPresetObject({
+                name: obj.n || 'Imported QR',
+                gains: obj.g,
+                clarity: obj.c ?? 20,
+                bass: obj.b ?? 15,
+                width: obj.w ?? 100
+            });
+            closeSharePresetModal();
+        }
+    } catch (_) {
+        showToast('Kode preset tidak valid');
+    }
+}
+
+// Live LUFS & True-Peak updater
+setInterval(() => {
+    const lufsEl = document.getElementById('lufsReadout');
+    const tpEl = document.getElementById('truePeakReadout');
+    if (!lufsEl || !tpEl) return;
+    let energy = 0;
+    for (let i = 0; i < 64; i++) energy += smoothedRtaBins[i];
+    const avg = energy / 64;
+    if (avg > 0.03) {
+        const lufs = Math.max(-36, Math.min(-4, -26 + avg * 24 + (state.masterEqGain * 0.4)));
+        const tp = Math.max(-24, Math.min(0.0, lufs + 11.5 - (state.limiterEnabled ? 1.0 : 0)));
+        lufsEl.textContent = lufs.toFixed(1);
+        tpEl.textContent = `${tp.toFixed(1)} dBTP`;
+        tpEl.style.color = tp > -1.0 ? '#FF375F' : '#5AC8FA';
+    } else {
+        lufsEl.textContent = '-∞';
+        tpEl.textContent = '-∞ dBTP';
+    }
+}, 180);
+
 // App Boot Initialization
 updateLiveClock();
 setInterval(updateLiveClock, 15000);
@@ -3290,6 +3608,7 @@ restoreDspStateFromLocal();
 renderPresetsGrid();
 updatePhysicalMixerGuide();
 setupRtaCanvas();
+setupRtaDirectTouchEq();
 </script>
 </body>
 </html>

@@ -105,6 +105,16 @@ class FrasDspService : Service() {
     private var loudnessEnabled = true
     private var spatial3dWidth = 1.08f
 
+    // Flagship Mastering & Sound System Suite State
+    private var subHarmEnabled = false
+    private var subHarmPercent = 40
+    private var dynEqEnabled = false
+    private var dynEqThreshDb = -10
+    private var xoverEnabled = false
+    private var xoverFreqHz = 100
+    private var xoverDelayMs = 0.0f
+    private var xoverPhaseInverted = false
+
     // Head-Tracking 3D State
     private var headTrackingEnabled = false
     private var headYawDeg = 0f
@@ -616,6 +626,29 @@ class FrasDspService : Service() {
         sessionEffectsMap.values.forEach { applyParametersToSession(it) }
     }
 
+    fun updateFlagshipSuiteFromJs(
+        subHarmEnabled: Boolean,
+        subHarmPercent: Int,
+        dynEqEnabled: Boolean,
+        dynEqThreshDb: Int,
+        xoverEnabled: Boolean,
+        xoverFreqHz: Int,
+        xoverDelayMs: Float,
+        xoverPhaseInverted: Boolean
+    ) {
+        this.subHarmEnabled = subHarmEnabled
+        this.subHarmPercent = subHarmPercent.coerceIn(0, 100)
+        this.dynEqEnabled = dynEqEnabled
+        this.dynEqThreshDb = dynEqThreshDb.coerceIn(-24, -2)
+        this.xoverEnabled = xoverEnabled
+        this.xoverFreqHz = xoverFreqHz.coerceIn(60, 180)
+        this.xoverDelayMs = xoverDelayMs.coerceIn(0f, 20f)
+        this.xoverPhaseInverted = xoverPhaseInverted
+
+        attachEffectsToSession(0)
+        sessionEffectsMap.values.forEach { applyParametersToSession(it) }
+    }
+
     fun updateHeadTrackingFromJs(enabled: Boolean, yawDeg: Float) {
         headTrackingEnabled = enabled
         headYawDeg = yawDeg.coerceIn(-75f, 75f)
@@ -704,6 +737,21 @@ class FrasDspService : Service() {
                         freq in 200f..315f -> -(bassBoostPercent / 100f) * 1.0f
                         else -> 0f
                     }
+                    val subHarmonicBoost = if (dspEnabled && subHarmEnabled) {
+                        when {
+                            freq in 25f..63f -> (subHarmPercent / 100f) * 3.8f
+                            freq == 80f -> (subHarmPercent / 100f) * 1.6f
+                            else -> 0f
+                        }
+                    } else 0f
+                    val dynEqDip = if (dspEnabled && dynEqEnabled) {
+                        val strength = ((-dynEqThreshDb) / 24f).coerceIn(0.15f, 1.0f)
+                        when {
+                            freq in 6300f..8000f -> -2.2f * strength // De-esser sibilance control
+                            freq in 50f..63f -> -1.4f * strength     // Anti-boom kick control
+                            else -> 0f
+                        }
+                    } else 0f
                     val tubeTone = when {
                         freq in 63f..160f -> warmthFactor * 2.4f
                         freq in 250f..400f -> -warmthFactor * 0.6f
@@ -725,7 +773,7 @@ class FrasDspService : Service() {
                         else -> 0f
                     }
 
-                    val totalGain = (bandGains[i] + subPunch + tubeTone + crystalAir + suiteTone).coerceIn(-12f, 12f)
+                    val totalGain = (bandGains[i] + subPunch + subHarmonicBoost + dynEqDip + tubeTone + crystalAir + suiteTone).coerceIn(-12f, 12f)
                     preEq.setBand(i, DynamicsProcessing.EqBand(true, freq, totalGain))
                 }
 

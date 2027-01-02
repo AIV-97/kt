@@ -965,6 +965,32 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun syncFlagshipSuite(
+            subHarmEnabled: Boolean,
+            subHarmPercent: Int,
+            dynEqEnabled: Boolean,
+            dynEqThreshDb: Int,
+            xoverEnabled: Boolean,
+            xoverFreqHz: Int,
+            xoverDelayMs: Float,
+            xoverPhaseInverted: Boolean
+        ) {
+            try {
+                dspService?.updateFlagshipSuiteFromJs(
+                    subHarmEnabled = subHarmEnabled,
+                    subHarmPercent = subHarmPercent,
+                    dynEqEnabled = dynEqEnabled,
+                    dynEqThreshDb = dynEqThreshDb,
+                    xoverEnabled = xoverEnabled,
+                    xoverFreqHz = xoverFreqHz,
+                    xoverDelayMs = xoverDelayMs,
+                    xoverPhaseInverted = xoverPhaseInverted
+                )
+            } catch (_: Exception) {
+            }
+        }
+
+        @JavascriptInterface
         fun getDacHardwareStatus(): String {
             return try {
                 val info = HiResDacManager.inspectConnectedDac(this@MainActivity)
